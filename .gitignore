@@ -1,0 +1,25 @@
+# Dépendances et builds
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Secrets et environnements
+.env
+.env.*
+!.env.example
+
+# Données personnelles locales (profil de démonstration réel)
+seed/*.local.json
+*.cvsbackup
+*.db
+*.db-wal
+*.db-shm
+
+# Outils
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/settings.local.json
+*.log
+Thumbs.db

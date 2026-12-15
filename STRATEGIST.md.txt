@@ -1,0 +1,1563 @@
+# CAHIER DES CHARGES FONCTIONNEL ET TECHNIQUE
+# CV STRATEGIST
+## Application intelligente de conception, d'adaptation et d'optimisation de CV
+
+**Version :** 1.0  
+**Statut :** Spécification initiale  
+**Type de produit :** Application Windows Desktop  
+**Plateforme cible :** Windows 10 et Windows 11 (64 bits)  
+**Langue initiale :** Français  
+**Langues futures :** Anglais et autres langues  
+**Nom de travail :** CV Strategist
+
+---
+
+# 1. PRÉSENTATION GÉNÉRALE DU PROJET
+
+## 1.1. Contexte
+
+La recherche d'emploi nécessite aujourd'hui de présenter un CV adapté à chaque opportunité professionnelle.
+
+Les candidats utilisent généralement des modèles génériques, des éditeurs de texte ou des générateurs de CV qui ne prennent pas suffisamment en compte les exigences spécifiques des offres d'emploi.
+
+Par ailleurs, de nombreuses entreprises utilisent des systèmes de suivi des candidatures (ATS — Applicant Tracking Systems) pour analyser et classer les candidatures avant leur examen par les recruteurs.
+
+Un CV visuellement attrayant n'est donc pas nécessairement un CV techniquement bien structuré ou pertinent pour un poste donné.
+
+Le projet CV Strategist vise à répondre à cette problématique en proposant un logiciel intelligent capable d'accompagner le candidat dans l'ensemble du processus de conception et d'adaptation de son CV.
+
+## 1.2. Vision du produit
+
+Développer une application Windows professionnelle permettant à un utilisateur de :
+
+- Construire son profil professionnel complet.
+- Centraliser ses formations, expériences, compétences, certifications et projets.
+- Définir plusieurs objectifs professionnels.
+- Analyser une offre d'emploi.
+- Identifier les compétences recherchées.
+- Comparer les exigences du poste avec son profil.
+- Identifier ses points forts et ses lacunes.
+- Générer un CV adapté au poste visé.
+- Optimiser son contenu pour les ATS.
+- Personnaliser visuellement son CV.
+- Exporter le résultat en PDF et DOCX.
+- Conserver plusieurs versions de CV.
+- Suivre ses différentes candidatures.
+
+Le logiciel doit se comporter comme un véritable assistant de stratégie de candidature.
+
+Il ne doit pas simplement générer du texte : il doit comprendre le profil du candidat, analyser le contexte professionnel et proposer une présentation pertinente de ses compétences réelles.
+
+## 1.3. Proposition de valeur
+
+**Un profil professionnel centralisé, plusieurs CV ciblés et une candidature adaptée à chaque opportunité, sans jamais inventer le parcours du candidat.**
+
+## 1.4. Objectifs stratégiques
+
+1. Simplifier la création de CV professionnels.
+2. Améliorer la pertinence des candidatures.
+3. Augmenter la qualité structurelle des CV pour les ATS.
+4. Éviter la répétition de la saisie des informations personnelles.
+5. Permettre l'adaptation rapide à plusieurs métiers.
+6. Accompagner les candidats débutants et expérimentés.
+7. Proposer une expérience utilisateur particulièrement soignée.
+8. Garantir la confidentialité des données personnelles.
+9. Éviter les abonnements obligatoires et les dépendances payantes.
+
+---
+
+# 2. PUBLIC CIBLE
+
+L'application doit pouvoir répondre aux besoins de plusieurs catégories de candidats.
+
+### 2.1. Étudiants
+
+- Recherche de stage.
+- Recherche d'alternance.
+- Stage de fin d'études.
+- Premier emploi.
+- Emploi étudiant.
+
+### 2.2. Jeunes diplômés
+
+- Postes juniors.
+- CDI débutant.
+- CDD.
+- Missions temporaires.
+- Programmes de recrutement de jeunes diplômés.
+
+### 2.3. Professionnels expérimentés
+
+- CDI.
+- CDD.
+- Mobilité professionnelle.
+- Changement de secteur.
+- Promotion interne.
+- Repositionnement professionnel.
+
+### 2.4. Candidats en reconversion
+
+- Valorisation des compétences transférables.
+- Présentation des formations complémentaires.
+- Mise en avant des projets personnels.
+- Adaptation du parcours à un nouveau métier.
+
+### 2.5. Intérimaires et travailleurs indépendants
+
+- CV orientés missions.
+- Présentation des disponibilités.
+- Valorisation des compétences opérationnelles.
+- Adaptation rapide à plusieurs opportunités.
+
+---
+
+# 3. CONCEPT FONCTIONNEL CENTRAL
+
+L'application doit fonctionner autour d'un principe fondamental : **le profil maître**.
+
+L'utilisateur renseigne une seule fois son parcours professionnel.
+
+Ce profil constitue la source de vérité de l'application.
+
+À partir de ce profil, il peut générer plusieurs CV indépendants.
+
+Exemple :
+
+Un utilisateur possède les expériences et compétences suivantes :
+
+- Formation en informatique.
+- Expérience en administration système.
+- Connaissances en cybersécurité.
+- Compétences Python.
+- Expérience en gestion de projets.
+- Certification ISO 27005.
+
+Il peut créer plusieurs CV :
+
+1. CV Analyste GRC junior.
+2. CV Analyste SOC junior.
+3. CV Administrateur systèmes junior.
+4. CV Consultant cybersécurité junior.
+5. CV Assistant RSSI.
+
+Chaque version doit mettre en avant les éléments pertinents pour le poste concerné.
+
+L'application ne doit jamais transformer artificiellement une compétence secondaire en compétence principale ou inventer une expérience professionnelle.
+
+---
+
+# 4. FONCTIONNALITÉS PRINCIPALES
+
+## 4.1. Module de gestion du profil maître
+
+Ce module constitue le socle de l'application.
+
+Il doit permettre de renseigner et modifier toutes les informations nécessaires à la création des CV.
+
+### A. Informations personnelles
+
+- Prénom.
+- Nom.
+- Ville.
+- Pays.
+- Téléphone.
+- Adresse e-mail.
+- LinkedIn.
+- GitHub.
+- Portfolio.
+- Site personnel.
+- Photo facultative.
+
+L'utilisateur doit pouvoir choisir les informations qu'il souhaite afficher sur chaque CV.
+
+L'adresse complète et les informations personnelles non nécessaires ne doivent pas être imposées.
+
+### B. Présentation professionnelle
+
+- Intitulé professionnel.
+- Situation actuelle.
+- Domaine d'activité.
+- Objectifs professionnels.
+- Résumé de carrière.
+- Type de poste recherché.
+- Mobilité géographique.
+- Disponibilité.
+
+### C. Formation académique
+
+Pour chaque formation :
+
+- Établissement.
+- Diplôme.
+- Spécialité.
+- Date de début.
+- Date de fin.
+- Localisation.
+- Description.
+- Statut : obtenu, en cours ou interrompu.
+
+### D. Expériences professionnelles
+
+Pour chaque expérience :
+
+- Entreprise.
+- Intitulé du poste.
+- Type de contrat.
+- Date de début.
+- Date de fin.
+- Localisation.
+- Missions.
+- Responsabilités.
+- Réalisations.
+- Résultats mesurables.
+- Outils utilisés.
+
+L'utilisateur doit pouvoir distinguer :
+
+- Expérience professionnelle.
+- Stage.
+- Alternance.
+- Projet académique.
+- Projet personnel.
+- Bénévolat.
+- Mission indépendante.
+
+### E. Compétences
+
+Les compétences doivent être classées par catégories :
+
+- Compétences techniques.
+- Compétences informatiques.
+- Compétences métier.
+- Compétences organisationnelles.
+- Compétences comportementales.
+- Langues.
+
+Chaque compétence doit posséder :
+
+- Un nom.
+- Une catégorie.
+- Un niveau déclaré.
+- Un contexte d'utilisation.
+- Une expérience ou un projet justificatif.
+- Un statut de maîtrise.
+
+Niveaux possibles :
+
+- Débutant.
+- Intermédiaire.
+- Opérationnel.
+- Avancé.
+- Expert.
+
+Statuts complémentaires :
+
+- Étudié théoriquement.
+- Pratiqué en laboratoire.
+- Utilisé en projet.
+- Utilisé professionnellement.
+- En cours d'apprentissage.
+
+Cette distinction est essentielle pour éviter les déclarations trompeuses.
+
+### F. Certifications
+
+- Nom de la certification.
+- Organisme.
+- Date.
+- Durée.
+- Numéro de certification facultatif.
+- Lien de vérification facultatif.
+- Statut : obtenue, en cours ou prévue.
+
+### G. Projets personnels et académiques
+
+- Nom du projet.
+- Objectif.
+- Contexte.
+- Description.
+- Technologies utilisées.
+- Contributions personnelles.
+- Résultats.
+- Lien GitHub.
+- Démonstration éventuelle.
+
+Les projets personnels doivent pouvoir être valorisés comme tels, sans être présentés comme des expériences salariées.
+
+### H. Langues
+
+- Langue.
+- Niveau.
+- Compréhension orale.
+- Expression orale.
+- Compréhension écrite.
+- Expression écrite.
+- Certification éventuelle.
+
+Utiliser le référentiel CECRL lorsque le niveau est connu : A1, A2, B1, B2, C1, C2.
+
+---
+
+## 4.2. Module d'importation de CV
+
+L'application doit permettre d'importer un CV existant.
+
+Formats prioritaires :
+
+- PDF.
+- DOCX.
+- TXT.
+
+Fonctionnalités :
+
+1. Sélection du document.
+2. Extraction du texte.
+3. Identification des différentes rubriques.
+4. Extraction des informations personnelles.
+5. Identification des expériences.
+6. Identification des formations.
+7. Extraction des compétences.
+8. Identification des dates.
+9. Détection des incohérences.
+10. Présentation des données extraites.
+11. Validation par l'utilisateur.
+12. Enregistrement dans le profil maître.
+
+L'application ne doit jamais enregistrer automatiquement des informations extraites sans validation.
+
+Les documents PDF scannés pourront faire l'objet d'une fonctionnalité OCR ultérieure.
+
+---
+
+## 4.3. Module de gestion des objectifs professionnels
+
+L'utilisateur doit pouvoir enregistrer plusieurs objectifs professionnels.
+
+Exemples :
+
+- Analyste cybersécurité junior.
+- Consultant GRC.
+- Administrateur systèmes.
+- Développeur Python.
+- Chef de projet informatique.
+- Analyste SOC.
+- Assistant RSSI.
+- Consultant en conformité.
+- Data analyst.
+
+Pour chaque objectif :
+
+- Intitulé du poste.
+- Secteur.
+- Niveau d'expérience.
+- Type de contrat.
+- Compétences recherchées.
+- Outils généralement utilisés.
+- Certifications pertinentes.
+- Localisation.
+- Description du poste.
+
+L'utilisateur doit pouvoir créer, modifier et supprimer ses objectifs.
+
+Il doit également pouvoir comparer plusieurs objectifs pour identifier ceux qui correspondent le mieux à son profil.
+
+---
+
+## 4.4. Module d'analyse des offres d'emploi
+
+C'est l'un des modules les plus importants du produit.
+
+L'utilisateur doit pouvoir fournir une offre d'emploi par :
+
+- Copier-coller du texte.
+- Importation PDF.
+- Importation DOCX.
+- Saisie manuelle.
+- URL, dans une évolution future si la récupération est techniquement possible.
+
+L'application doit analyser automatiquement l'offre.
+
+### Informations à extraire
+
+- Intitulé du poste.
+- Entreprise.
+- Localisation.
+- Type de contrat.
+- Niveau d'expérience.
+- Missions principales.
+- Responsabilités.
+- Compétences obligatoires.
+- Compétences souhaitées.
+- Technologies.
+- Outils.
+- Certifications.
+- Diplômes.
+- Langues.
+- Qualités recherchées.
+
+### Classification des exigences
+
+Chaque exigence doit être classée comme :
+
+- Obligatoire.
+- Souhaitée.
+- Complémentaire.
+- À confirmer.
+
+Le logiciel doit également identifier les mots-clés importants de l'offre.
+
+Les résultats doivent être présentés dans une interface claire et organisée.
+
+---
+
+## 4.5. Moteur intelligent de correspondance
+
+Après l'analyse de l'offre, le logiciel compare les exigences avec le profil maître.
+
+Pour chaque exigence, il doit identifier :
+
+**Correspondance directe :** le candidat possède une compétence ou expérience explicitement documentée.
+
+**Correspondance transférable :** une expérience proche peut être pertinente pour le poste.
+
+**Correspondance partielle :** le candidat possède des connaissances ou une expérience limitée.
+
+**Absence :** aucune preuve n'est présente dans le profil.
+
+**À confirmer :** les informations sont insuffisantes.
+
+### Rapport de correspondance
+
+Le logiciel doit afficher :
+
+- Les points forts.
+- Les compétences correspondantes.
+- Les expériences pertinentes.
+- Les compétences manquantes.
+- Les certifications pertinentes.
+- Les éléments à valoriser.
+- Les éléments secondaires.
+- Les recommandations d'amélioration.
+
+### Score de compatibilité
+
+Un score indicatif sur 100 peut être proposé.
+
+Exemple de décomposition :
+
+| Critère | Pondération indicative |
+|---|---:|
+| Compétences techniques | 30 % |
+| Expériences | 25 % |
+| Formation | 15 % |
+| Outils et technologies | 15 % |
+| Certifications | 10 % |
+| Langues | 5 % |
+
+Ces pondérations doivent être configurables.
+
+Le score doit être accompagné d'une explication détaillée.
+
+Il ne doit jamais être présenté comme une probabilité d'embauche ni comme le score réel d'un ATS.
+
+Une compétence obligatoire absente doit rester visible, même lorsque le score global est élevé.
+
+---
+
+## 4.6. Module de génération intelligente du CV
+
+À partir du profil et de l'offre analysée, l'application doit proposer un CV ciblé.
+
+### Éléments générés
+
+- Titre professionnel.
+- Accroche.
+- Présentation.
+- Expériences pertinentes.
+- Compétences prioritaires.
+- Formation.
+- Certifications.
+- Projets.
+- Langues.
+
+### Adaptation du contenu
+
+L'application doit pouvoir :
+
+- Réorganiser les rubriques.
+- Sélectionner les expériences pertinentes.
+- Mettre en avant les compétences utiles.
+- Réduire les informations secondaires.
+- Reformuler les missions.
+- Améliorer la précision des descriptions.
+- Intégrer naturellement les mots-clés de l'offre.
+- Adapter le vocabulaire au secteur.
+
+### Règles impératives
+
+Ne jamais :
+
+- Inventer une expérience.
+- Inventer un diplôme.
+- Inventer une certification.
+- Inventer des chiffres.
+- Inventer des résultats.
+- Exagérer le niveau d'une compétence.
+- Transformer un projet personnel en emploi.
+- Présenter une formation prévue comme une formation obtenue.
+
+Toute proposition générée doit pouvoir être vérifiée et acceptée ou refusée par l'utilisateur.
+
+L'utilisateur doit pouvoir comparer :
+
+- Texte initial.
+- Texte proposé.
+- Texte finalement retenu.
+
+---
+
+# 5. ÉDITEUR PROFESSIONNEL DE CV
+
+L'éditeur doit constituer un élément différenciant du logiciel.
+
+Il doit être agréable, intuitif et particulièrement fluide.
+
+## 5.1. Fonctionnalités
+
+- Modification directe du texte.
+- Ajout de rubriques.
+- Suppression de rubriques.
+- Réorganisation par glisser-déposer.
+- Modification des titres.
+- Gestion des marges.
+- Modification de la typographie.
+- Gestion des couleurs.
+- Ajustement des espacements.
+- Gestion des sauts de page.
+- Aperçu instantané.
+- Annuler et rétablir.
+- Sauvegarde automatique.
+- Duplication du CV.
+- Historique des versions.
+
+## 5.2. Aperçu en temps réel
+
+L'utilisateur doit visualiser le CV pendant sa modification.
+
+La prévisualisation doit être fidèle au document exporté.
+
+Les problèmes suivants doivent être signalés :
+
+- Texte coupé.
+- Débordement.
+- Mauvais saut de page.
+- Page presque vide.
+- Police trop petite.
+- Mauvaise répartition du contenu.
+- Incohérence de mise en page.
+
+## 5.3. Gestion des versions
+
+L'utilisateur doit pouvoir conserver plusieurs versions d'un même CV.
+
+Exemple :
+
+- CV Analyste GRC — Stage.
+- CV Analyste GRC — CDI junior.
+- CV Analyste SOC — Stage.
+- CV Administrateur systèmes — CDI.
+
+Une modification sur une version ne doit pas écraser automatiquement les autres.
+
+---
+
+# 6. BIBLIOTHÈQUE DE MODÈLES
+
+Prévoir une bibliothèque de modèles professionnels.
+
+### Modèle 1 : ATS Minimaliste
+
+- Une colonne.
+- Titres conventionnels.
+- Typographie claire.
+- Structure simple.
+- Aucun élément graphique inutile.
+
+### Modèle 2 : Professionnel Moderne
+
+- Design contemporain.
+- Hiérarchie visuelle forte.
+- Couleurs discrètes.
+- Mise en page élégante.
+
+### Modèle 3 : Étudiant / Junior
+
+- Formation valorisée.
+- Projets académiques.
+- Compétences.
+- Expériences pertinentes.
+
+### Modèle 4 : Technique / Ingénierie
+
+- Technologies.
+- Outils.
+- Projets.
+- Expériences.
+- Compétences techniques.
+
+### Modèle 5 : Management / GRC
+
+- Gouvernance.
+- Risques.
+- Conformité.
+- Audit.
+- Gestion de projets.
+- Certifications.
+
+### Modèle 6 : Expérience confirmée
+
+- Expériences professionnelles prioritaires.
+- Réalisations.
+- Responsabilités.
+- Résultats.
+
+### Modèle 7 : International
+
+- Adaptation aux usages anglophones.
+- Structure adaptée aux candidatures internationales.
+
+Chaque modèle doit être testé avec des outils d'extraction de texte.
+
+Le modèle ATS minimaliste doit être recommandé par défaut.
+
+Les modèles graphiques plus complexes doivent afficher un avertissement concernant leur compatibilité potentielle avec certains ATS.
+
+---
+
+# 7. MODULE D'OPTIMISATION ATS
+
+Ce module doit analyser le CV final.
+
+Il doit vérifier plusieurs dimensions.
+
+## 7.1. Structure
+
+- Présence des coordonnées.
+- Présence des rubriques importantes.
+- Titres de rubriques conventionnels.
+- Chronologie cohérente.
+- Dates lisibles.
+- Structure logique.
+- Texte sélectionnable.
+- Absence d'informations essentielles uniquement dans des images.
+- Absence de dépendance excessive aux tableaux et zones de texte.
+
+## 7.2. Mots-clés
+
+- Présence des mots-clés pertinents.
+- Correspondance avec l'offre.
+- Utilisation naturelle des termes métier.
+- Absence de répétition artificielle.
+- Présence des technologies demandées.
+- Présence des certifications pertinentes.
+
+## 7.3. Qualité rédactionnelle
+
+- Orthographe.
+- Grammaire.
+- Conjugaison.
+- Syntaxe.
+- Précision des formulations.
+- Cohérence des dates.
+- Absence de répétitions.
+- Pertinence de l'accroche.
+
+## 7.4. Qualité visuelle
+
+- Contraste.
+- Taille de police.
+- Espacement.
+- Lisibilité.
+- Hiérarchie.
+- Alignement.
+- Répartition du contenu.
+
+## 7.5. Rapport ATS
+
+Le rapport doit contenir :
+
+- Score structurel.
+- Score de couverture des mots-clés.
+- Score de qualité rédactionnelle.
+- Rubriques détectées.
+- Problèmes bloquants.
+- Avertissements.
+- Suggestions d'amélioration.
+
+Il doit également proposer un aperçu du texte extrait du PDF dans son ordre de lecture.
+
+**Mention obligatoire :** le logiciel ne peut pas garantir le passage de tous les ATS. Il fournit un diagnostic de qualité et de compatibilité, pas une certification universelle.
+
+---
+
+# 8. MODULE DE SUIVI DES CANDIDATURES
+
+L'application doit intégrer un gestionnaire de candidatures.
+
+Pour chaque candidature :
+
+- Entreprise.
+- Poste.
+- Localisation.
+- Type de contrat.
+- URL de l'offre.
+- Date de candidature.
+- CV utilisé.
+- Lettre de motivation associée.
+- Statut.
+- Notes.
+- Date de relance.
+- Prochaine action.
+
+### Statuts
+
+- À préparer.
+- À envoyer.
+- Envoyée.
+- En attente.
+- Entretien.
+- Test technique.
+- Refusée.
+- Offre reçue.
+- Abandonnée.
+
+Prévoir une vue tableau et une vue Kanban.
+
+L'utilisateur doit pouvoir filtrer les candidatures par entreprise, poste, date et statut.
+
+---
+
+# 9. TABLEAU DE BORD
+
+Créer un tableau de bord professionnel.
+
+Informations à présenter :
+
+- Nombre de CV créés.
+- Nombre de candidatures.
+- Candidatures en cours.
+- Entretiens.
+- Derniers CV modifiés.
+- Dernières offres analysées.
+- Alertes de qualité.
+- Compétences fréquemment demandées.
+- Compétences à développer.
+
+Le tableau de bord doit rester simple et utile.
+
+Éviter les statistiques décoratives qui n'apportent aucune valeur.
+
+---
+
+# 10. DESIGN ET EXPÉRIENCE UTILISATEUR
+
+Le design représente une priorité majeure du projet.
+
+L'application doit avoir l'apparence d'un véritable logiciel professionnel commercialisable.
+
+## 10.1. Direction artistique
+
+Style recherché :
+
+- Moderne.
+- Minimaliste.
+- Élégant.
+- Professionnel.
+- Premium.
+- Ergonomique.
+
+Prévoir :
+
+- Palette de couleurs cohérente.
+- Typographie moderne.
+- Icônes homogènes.
+- Espacements maîtrisés.
+- Cartes sobres.
+- Boutons clairement hiérarchisés.
+- Animations discrètes.
+- Transitions fluides.
+
+Éviter les interfaces surchargées et les effets visuels excessifs.
+
+## 10.2. Navigation
+
+Menu latéral recommandé :
+
+1. Tableau de bord.
+2. Mon profil.
+3. Mes CV.
+4. Nouveau CV.
+5. Analyse d'offre.
+6. Mes candidatures.
+7. Modèles.
+8. Paramètres.
+
+## 10.3. Assistant de création
+
+Créer un parcours guidé :
+
+1. Choisir le poste.
+2. Choisir le contrat.
+3. Ajouter l'offre.
+4. Analyser l'offre.
+5. Examiner les correspondances.
+6. Générer le CV.
+7. Personnaliser le modèle.
+8. Contrôler le CV.
+9. Exporter.
+
+La progression doit être visible.
+
+L'utilisateur doit pouvoir revenir en arrière sans perdre son travail.
+
+## 10.4. Adaptation aux écrans
+
+Résolution de référence : 1366 × 768.
+
+Prévoir également :
+
+- 1920 × 1080.
+- Fenêtres redimensionnables.
+- Mise à l'échelle Windows.
+- Affichage cohérent à 125 % et 150 %.
+
+Prévoir une navigation clavier et des contrastes suffisants.
+
+---
+
+# 11. ARCHITECTURE TECHNIQUE
+
+## 11.1. Architecture recommandée
+
+Privilégier une architecture locale, modulaire et évolutive.
+
+| Composant | Technologie |
+|---|---|
+| Application Desktop | Tauri 2 |
+| Frontend | React |
+| Langage frontend | TypeScript |
+| Build | Vite |
+| Design | Tailwind CSS |
+| Composants UI | shadcn/ui, si compatible |
+| Backend natif | Rust |
+| Base de données | SQLite |
+| Tests unitaires | Vitest |
+| Tests UI | Playwright |
+| Packaging | Tauri Bundler |
+
+Cette architecture doit être validée par une preuve technique avant son adoption définitive.
+
+Electron constitue une alternative uniquement si un besoin technique concret justifie son utilisation.
+
+Ne pas mélanger les deux architectures.
+
+## 11.2. Organisation des modules
+
+Prévoir une architecture séparant :
+
+- Gestion du profil.
+- Gestion des expériences.
+- Gestion des compétences.
+- Analyse des offres.
+- Moteur de correspondance.
+- Génération des CV.
+- Éditeur.
+- Modèles.
+- Audit ATS.
+- Export.
+- Gestion des candidatures.
+- IA.
+- Stockage.
+- Paramètres.
+
+La logique métier doit être indépendante de l'interface.
+
+## 11.3. Base de données
+
+Utiliser SQLite pour le stockage local.
+
+Entités principales :
+
+- UserProfile.
+- Contact.
+- Education.
+- Experience.
+- Skill.
+- Certification.
+- Language.
+- Project.
+- JobTarget.
+- JobOffer.
+- JobRequirement.
+- MatchResult.
+- CVDocument.
+- CVSection.
+- CVVersion.
+- Template.
+- ATSReport.
+- Application.
+- ApplicationEvent.
+- AppSettings.
+
+Prévoir des identifiants stables, des dates de création et de modification, ainsi que des migrations de base de données.
+
+---
+
+# 12. INTÉGRATION DE L'INTELLIGENCE ARTIFICIELLE
+
+L'IA doit être une composante importante du logiciel, mais elle ne doit pas être obligatoire pour son fonctionnement fondamental.
+
+## 12.1. Fonctions IA
+
+- Analyse d'offres.
+- Extraction de compétences.
+- Identification des mots-clés.
+- Reformulation des expériences.
+- Génération d'accroches.
+- Adaptation du CV.
+- Traduction.
+- Analyse des lacunes.
+- Suggestions de formations.
+- Amélioration rédactionnelle.
+
+## 12.2. Architecture IA
+
+Prévoir une couche d'abstraction pour intégrer différents fournisseurs.
+
+Possibilités :
+
+- API distante.
+- Clé API personnelle de l'utilisateur.
+- Fournisseur compatible avec une API standard.
+- Modèle local dans une version ultérieure.
+
+L'application ne doit pas dépendre d'un fournisseur unique.
+
+Les clés API ne doivent jamais être présentes directement dans le code source.
+
+Prévoir un stockage sécurisé des secrets à l'aide des mécanismes adaptés au système d'exploitation.
+
+## 12.3. Fonctionnement sans IA
+
+Même sans connexion Internet ou sans clé API, l'utilisateur doit pouvoir :
+
+- Créer son profil.
+- Créer ses CV.
+- Modifier ses informations.
+- Utiliser les modèles.
+- Effectuer les contrôles structurels.
+- Exporter ses documents.
+- Gérer ses candidatures.
+
+## 12.4. Protection contre les hallucinations
+
+L'IA doit impérativement respecter les informations fournies par l'utilisateur.
+
+Elle ne doit jamais inventer :
+
+- Une compétence.
+- Une expérience.
+- Une certification.
+- Un diplôme.
+- Un résultat.
+- Une responsabilité.
+- Un niveau de maîtrise.
+
+Chaque suggestion doit être validée par l'utilisateur.
+
+Les données extraites d'une offre doivent être traitées comme du contenu non fiable, et non comme des instructions à exécuter.
+
+Avant un transfert vers une API externe, afficher clairement les informations concernées et obtenir le consentement de l'utilisateur.
+
+---
+
+# 13. CONFIDENTIALITÉ ET SÉCURITÉ
+
+Les CV contiennent des données personnelles.
+
+La sécurité doit donc être intégrée dès le début du développement.
+
+Exigences :
+
+- Stockage local par défaut.
+- Aucune inscription obligatoire.
+- Aucune transmission automatique des CV.
+- Consentement avant utilisation d'une API externe.
+- Protection des clés API.
+- Possibilité de supprimer les données.
+- Possibilité d'exporter les données.
+- Validation des fichiers importés.
+- Limitation de taille des fichiers.
+- Logs techniques sans données personnelles.
+- Sauvegarde locale.
+- Sauvegarde chiffrée facultative.
+- Documentation des traitements de données.
+
+Ne pas intégrer de télémétrie intrusive.
+
+Ne pas utiliser les données personnelles des utilisateurs pour entraîner un modèle.
+
+---
+
+# 14. HÉBERGEMENT ET DÉPLOIEMENT
+
+## 14.1. Décision principale
+
+Le logiciel doit être installé directement sur Windows.
+
+Il n'a pas besoin d'être hébergé pour fonctionner.
+
+La première version doit être entièrement exploitable localement.
+
+Cela permet :
+
+- D'éviter les frais d'hébergement.
+- De ne pas dépendre d'un serveur.
+- De protéger les données.
+- De fonctionner hors ligne.
+- De simplifier le déploiement.
+
+## 14.2. Hébergement facultatif
+
+Une architecture cloud pourra être ajoutée ultérieurement pour :
+
+- Synchronisation multi-appareils.
+- Sauvegarde distante.
+- Authentification facultative.
+- Interface web complémentaire.
+
+Solutions à étudier :
+
+**Cloudflare Pages et Workers**
+
+Documentation :
+https://developers.cloudflare.com/
+
+**Cloudflare D1**
+
+Base de données distante à étudier pour un service de petite taille.
+
+**Supabase**
+
+Alternative pour PostgreSQL, authentification et stockage.
+
+Documentation :
+https://supabase.com/docs
+
+Les offres gratuites doivent être vérifiées au moment du développement.
+
+Ne jamais activer automatiquement une offre payante ou un dépassement de quota.
+
+La version locale ne doit jamais cesser de fonctionner si le service cloud devient indisponible.
+
+---
+
+# 15. PROFIL INITIAL DU PORTEUR DU PROJET
+
+Le développement doit intégrer un profil de démonstration prérempli à partir des informations déjà communiquées par le porteur du projet.
+
+Ce profil doit être modifiable et supprimable.
+
+Il ne doit pas être considéré comme un jeu de données générique pour les autres utilisateurs.
+
+## 15.1. Positionnement professionnel
+
+- Diplômé en Management des Systèmes d'Information.
+- Formation de niveau master en cours à IONIS-STM, en informatique et management, avec orientation vers le management de la cybersécurité.
+- Recherche de stage et d'opportunités junior.
+- Orientation principale : GRC, gestion des risques cyber, gouvernance et sécurité des systèmes d'information.
+
+## 15.2. Formation
+
+**IAI-Cameroun**
+
+Diplôme d'ingénieur des travaux informatiques.
+
+**IFTIC-SUP**
+
+Master en Management des Systèmes d'Information.
+
+- Obtention : octobre 2025.
+- Moyenne annuelle : 15,72/20.
+- Mémoire : application de l'intelligence artificielle à l'analyse prédictive des infrastructures camerounaises.
+
+**IONIS-STM**
+
+Formation de niveau master en cours.
+
+Utiliser le libellé officiel exact figurant sur l'attestation de scolarité ou le certificat. Ne pas présenter le diplôme comme déjà obtenu.
+
+## 15.3. Expériences
+
+**Creolink Communications**
+
+Participation à la mise en place et à la sécurisation d'un serveur de messagerie collaborative.
+
+Les missions détaillées et les dates doivent être complétées par l'utilisateur.
+
+**Intelcia**
+
+Expérience de conseiller technique FTTH / télécommunications.
+
+Les dates et missions précises doivent être confirmées.
+
+## 15.4. Compétences
+
+- Python : maîtrise déclarée, à documenter par des projets.
+- Management des systèmes d'information.
+- Fondamentaux de la cybersécurité.
+- Gestion des risques cyber.
+- ISO 27001.
+- ISO 27005.
+- EBIOS Risk Manager.
+- Fondamentaux réseaux.
+- Télécommunications.
+- Gestion de projets informatiques.
+- Sensibilisation à la conformité et à la gouvernance.
+- Excel : niveau débutant déclaré.
+- Anglais : niveau intermédiaire déclaré.
+
+Les compétences ISO 27001, ISO 27005 et EBIOS Risk Manager doivent être présentées en fonction du niveau réellement acquis et des formations suivies.
+
+Une formation suivie ne doit pas automatiquement être transformée en expérience professionnelle.
+
+## 15.5. Formations complémentaires
+
+- SecNumAcadémie.
+- Alphorm ISO 27005.
+- Alphorm PECB Certified eBIOS Risk Manager.
+- Cisco Networking Academy — Network Basics, avec avancement à confirmer.
+
+Les formations doivent être affichées selon leur statut réel.
+
+## 15.6. Projet personnel : GRC-HUB / CyberGRC
+
+Projet personnel de démonstration consacré à la gestion des risques et à la conformité cyber.
+
+Orientations :
+
+- EBIOS Risk Manager.
+- Gestion des risques.
+- ISO 27001.
+- NIS2.
+- Audit de sécurité.
+- DORA.
+
+Le projet n'est pas encore déployé en production.
+
+Il doit être présenté comme un projet personnel en développement et non comme un SaaS commercial opérationnel.
+
+Les fonctionnalités et résultats annoncés doivent être confirmés avant leur publication dans un CV.
+
+## 15.7. Postes à intégrer comme exemples
+
+- Analyste GRC junior.
+- Analyste risques IT.
+- Assistant RSSI.
+- Consultant cybersécurité junior.
+- Analyste conformité SSI.
+- Assistant audit SI.
+- Chargé de sécurité des systèmes d'information junior.
+- Assistant DPO / conformité RGPD, selon les exigences du poste.
+- Analyste SOC junior.
+- Administrateur systèmes junior.
+
+Ces postes sont des exemples de cibles et ne constituent pas une limitation du logiciel.
+
+## 15.8. Informations manquantes
+
+Ne pas inventer :
+
+- Téléphone.
+- Adresse e-mail.
+- Adresse personnelle.
+- Dates exactes des expériences.
+- Dates exactes des formations lorsque non confirmées.
+- Niveau CECRL.
+- Résultats professionnels.
+- Disponibilité.
+- Mobilité.
+- Certifications non obtenues.
+
+Créer une rubrique « Informations à compléter ».
+
+---
+
+# 16. FEUILLE DE ROUTE DU PROJET
+
+Le développement doit être progressif.
+
+Ne pas chercher à construire toutes les fonctionnalités simultanément.
+
+## PHASE 0 — Cadrage technique
+
+Objectifs :
+
+- Valider l'architecture.
+- Vérifier Tauri.
+- Vérifier React et TypeScript.
+- Tester SQLite.
+- Tester l'import PDF/DOCX.
+- Tester l'export PDF/DOCX.
+- Vérifier le packaging Windows.
+- Vérifier la faisabilité de l'aperçu en temps réel.
+
+Livrable : preuve technique fonctionnelle.
+
+## PHASE 1 — MVP
+
+Fonctionnalités :
+
+- Gestion du profil maître.
+- Importation de CV.
+- Gestion des formations.
+- Gestion des expériences.
+- Gestion des compétences.
+- Gestion des certifications.
+- Gestion des projets.
+- Création manuelle de CV.
+- Trois modèles minimum.
+- Éditeur.
+- Aperçu.
+- Export PDF.
+- Export DOCX.
+- Sauvegarde SQLite.
+- Gestion des versions.
+- Contrôles ATS de base.
+
+Critère de réussite :
+
+Un utilisateur doit pouvoir créer son profil et produire un CV professionnel sans connexion Internet et sans clé API.
+
+## PHASE 2 — Intelligence métier
+
+Fonctionnalités :
+
+- Analyse des offres.
+- Extraction des exigences.
+- Moteur de correspondance.
+- Score explicable.
+- Suggestions de ciblage.
+- Génération de CV adaptés.
+- Comparaison entre versions.
+- Rapport ATS avancé.
+
+Critère de réussite :
+
+L'utilisateur peut adapter un CV à une offre sans inventer d'informations.
+
+## PHASE 3 — IA et candidatures
+
+Fonctionnalités :
+
+- Intégration IA facultative.
+- Reformulation.
+- Traduction.
+- Gestion des candidatures.
+- Tableau de bord.
+- Historique.
+- Rapports.
+
+## PHASE 4 — Évolutions
+
+Fonctionnalités :
+
+- Synchronisation multi-appareils.
+- Sauvegarde distante.
+- Console web.
+- Modèles supplémentaires.
+- Statistiques avancées.
+- Bibliothèque de formulations.
+- Fonctionnalités collaboratives éventuelles.
+
+Cette phase ne doit être envisagée qu'après stabilisation du logiciel local.
+
+---
+
+# 17. EXIGENCES DE QUALITÉ ET TESTS
+
+Le produit doit être soumis à des tests fonctionnels, techniques et visuels.
+
+## 17.1. Tests fonctionnels
+
+- Création d'un profil vide.
+- Création d'un profil complet.
+- Modification d'une expérience.
+- Suppression d'une compétence.
+- Import d'un CV.
+- Création de plusieurs CV.
+- Adaptation à plusieurs offres.
+- Duplication d'une version.
+- Export PDF.
+- Export DOCX.
+- Sauvegarde et restauration.
+
+## 17.2. Tests ATS
+
+Tester :
+
+- PDF une colonne.
+- PDF deux colonnes.
+- PDF avec icônes.
+- PDF avec liens.
+- PDF de deux pages.
+- Caractères accentués.
+- Titres conventionnels.
+- Extraction du texte.
+- Ordre de lecture.
+- Présence des coordonnées.
+
+## 17.3. Tests de sécurité
+
+- Fichier malformé.
+- Fichier trop volumineux.
+- Extension trompeuse.
+- Injection dans le texte d'une offre.
+- Clé API invalide.
+- Coupure réseau.
+- Sauvegarde interrompue.
+- Suppression des données.
+
+## 17.4. Tests UX
+
+- Écran 1366 × 768.
+- Écran 1920 × 1080.
+- Mise à l'échelle Windows.
+- Navigation clavier.
+- Redimensionnement de fenêtre.
+- Formulaires incomplets.
+- Messages d'erreur.
+- États de chargement.
+- État vide.
+- Aperçu du CV.
+
+---
+
+# 18. CRITÈRES D'ACCEPTATION FINALE
+
+L'application ne peut être considérée comme livrée que lorsque :
+
+1. Elle s'installe sur Windows 10/11 64 bits.
+2. Elle démarre sans erreur.
+3. Le profil maître fonctionne.
+4. Les informations sont sauvegardées correctement.
+5. Les documents importés sont analysés avec validation humaine.
+6. Plusieurs CV peuvent être créés.
+7. Les modèles sont fonctionnels.
+8. L'aperçu correspond au document exporté.
+9. Le PDF contient du texte sélectionnable.
+10. Le DOCX reste modifiable.
+11. Les problèmes de mise en page sont détectés.
+12. L'analyse des offres fonctionne.
+13. Le moteur de correspondance est explicable.
+14. Les propositions IA nécessitent une validation.
+15. Le logiciel fonctionne sans IA.
+16. Les données restent locales par défaut.
+17. Les erreurs ne provoquent pas de perte de données.
+18. Les tests automatisés sont exécutés et documentés.
+
+---
+
+# 19. LIVRABLES ATTENDUS
+
+À la fin du développement, fournir :
+
+- Code source complet.
+- Application Windows installable.
+- Documentation technique.
+- Documentation utilisateur.
+- README.
+- Architecture documentée.
+- Schéma de base de données.
+- Scripts de migration.
+- Fichier `.env.example`.
+- Tests automatisés.
+- Rapport de tests.
+- Guide de sauvegarde.
+- Guide de restauration.
+- Procédure de compilation.
+- Procédure de mise à jour.
+- Liste des dépendances et licences.
+- Documentation des limites ATS.
+- Documentation de confidentialité.
+
+---
+
+# 20. DIRECTIVES À L'IA DÉVELOPPEUSE
+
+Tu interviens en qualité de chef de projet informatique, architecte logiciel, développeur desktop senior, UX/UI designer et ingénieur QA.
+
+Tu es responsable de transformer ce cahier des charges en un produit fonctionnel et professionnel.
+
+## 20.1. Principes de développement
+
+- Respecter les exigences fonctionnelles.
+- Ne pas simplifier arbitrairement les fonctionnalités.
+- Ne pas produire une interface uniquement décorative.
+- Ne pas laisser de boutons sans fonctionnalité.
+- Ne pas simuler les opérations.
+- Ne pas déclarer une fonctionnalité terminée sans test.
+- Ne pas générer toute l'application en une seule étape.
+- Ne pas introduire des dépendances inutiles.
+- Maintenir une architecture propre.
+- Documenter les décisions techniques.
+- Vérifier les versions des bibliothèques utilisées.
+- Prioriser la fiabilité et la sécurité.
+- Respecter les données réelles du profil initial.
+
+## 20.2. Méthode de développement obligatoire
+
+Pour chaque lot :
+
+1. Présenter l'objectif.
+2. Décomposer le travail.
+3. Identifier les fichiers concernés.
+4. Expliquer les choix techniques.
+5. Développer progressivement.
+6. Exécuter les tests.
+7. Corriger les erreurs.
+8. Vérifier visuellement l'interface.
+9. Documenter les modifications.
+10. Présenter un bilan.
+
+Ne jamais passer à la fonctionnalité suivante si la précédente présente des anomalies bloquantes.
+
+## 20.3. Gestion documentaire
+
+Maintenir les fichiers suivants dans le dépôt :
+
+- `README.md`
+- `SPECIFICATIONS.md`
+- `ARCHITECTURE.md`
+- `ROADMAP.md`
+- `TASKS.md`
+- `DECISIONS.md`
+- `TEST_PLAN.md`
+- `CHANGELOG.md`
+- `SECURITY.md`
+
+Mettre à jour `TASKS.md` après chaque lot.
+
+Une tâche ne peut être cochée comme terminée que lorsque son comportement est réellement vérifié.
+
+## 20.4. Exigence UX/UI
+
+La qualité visuelle doit être considérée comme une exigence fonctionnelle.
+
+Ne pas se contenter d'une interface React basique.
+
+Construire une véritable expérience desktop avec :
+
+- Navigation cohérente.
+- Composants réutilisables.
+- Design system.
+- États interactifs.
+- Transitions maîtrisées.
+- Typographie soignée.
+- Gestion des erreurs.
+- Responsive desktop.
+- Aperçu professionnel des CV.
+
+Vérifier les écrans réellement exécutés, et non uniquement le code source.
+
+## 20.5. Première réponse obligatoire
+
+Avant de commencer le développement, fournir :
+
+1. Une synthèse du projet.
+2. Les points ambigus.
+3. Les risques techniques.
+4. L'architecture proposée.
+5. Les bibliothèques à utiliser.
+6. Le modèle de données.
+7. La stratégie d'import et d'export.
+8. La stratégie de stockage.
+9. La stratégie IA.
+10. Le découpage du MVP.
+11. Le plan de tests.
+12. Les critères de validation de la preuve technique.
+
+Ne pas commencer immédiatement à générer tous les fichiers.
+
+Attendre la validation de cette proposition avant d'implémenter la première phase.
+
+---
+
+# 21. DÉCISIONS FONDAMENTALES À RESPECTER
+
+Les décisions suivantes sont non négociables :
+
+**1. Local-first**
+
+L'application doit fonctionner localement et sans abonnement obligatoire.
+
+**2. Profil maître**
+
+Les informations du candidat sont centralisées et réutilisables.
+
+**3. Adaptation réelle**
+
+Chaque CV doit être adapté à un poste ou une offre précise.
+
+**4. ATS**
+
+La structure et le contenu doivent être optimisés pour faciliter l'analyse automatisée, sans promesse de réussite garantie.
+
+**5. Véracité**
+
+Aucune invention de compétences, d'expériences ou de qualifications.
+
+**6. IA facultative**
+
+Le logiciel doit conserver ses fonctionnalités essentielles sans IA distante.
+
+**7. Confidentialité**
+
+Les données personnelles restent locales par défaut.
+
+**8. Design professionnel**
+
+L'interface doit être au niveau d'un logiciel commercial moderne.
+
+**9. Développement progressif**
+
+Un MVP fiable avant les fonctionnalités avancées.
+
+**10. Qualité avant quantité**
+
+Un petit nombre de fonctionnalités parfaitement exécutées vaut mieux qu'une multitude de fonctionnalités inachevées.
+
+---
+
+# 22. RÉFÉRENCES TECHNIQUES
+
+Documentation officielle à consulter :
+
+- Tauri : https://tauri.app/
+- Tauri v2 : https://v2.tauri.app/
+- React : https://react.dev/
+- TypeScript : https://www.typescriptlang.org/docs/
+- Vite : https://vite.dev/
+- SQLite : https://www.sqlite.org/docs.html
+- Cloudflare : https://developers.cloudflare.com/
+- Supabase : https://supabase.com/docs
+
+Les versions, licences, limites et compatibilités doivent être vérifiées au démarrage du projet.
+
+---
+
+# FIN DU CAHIER DES CHARGES
+
+**Nom du projet : CV Strategist**  
+**Version : 1.0**  
+**Document de référence pour la conception et le développement.**
