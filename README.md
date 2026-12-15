@@ -1,0 +1,58 @@
+# CV Strategist
+
+Application de bureau Windows pour concevoir, adapter et optimiser ses CV à partir d'un **profil maître**, sans jamais inventer d'information. Local-first, IA facultative.
+
+> **État :** Phase 0 (preuve technique) en cours. L'application n'est pas encore utilisable.
+
+## Documents
+
+| Fichier | Contenu |
+|---|---|
+| [`STRATEGIST.md.txt`](STRATEGIST.md.txt) | Cahier des charges v1.0 |
+| [`PROPOSITION_TECHNIQUE.md`](PROPOSITION_TECHNIQUE.md) | Architecture, modèle de données, stratégies, plan de tests |
+| [`DECISIONS.md`](DECISIONS.md) | Journal des décisions |
+| [`TASKS.md`](TASKS.md) | Avancement vérifié |
+| [`CLAUDE.md`](CLAUDE.md) | Politique de design du projet |
+
+## Prérequis (Windows 10/11 64 bits)
+
+- Node.js 20 ou plus récent
+- Rust (via rustup), toolchain MSVC
+- Visual Studio Build Tools avec la charge « Développement Desktop en C++ »
+- WebView2 (déjà présent sous Windows 11)
+
+Référence : https://v2.tauri.app/start/prerequisites/
+
+## Commandes
+
+```powershell
+npm install          # dépendances
+npm run dev          # interface seule dans le navigateur (sans processus natif)
+npm run tauri dev    # application de bureau (nécessite Rust)
+npm test             # tests unitaires (Vitest)
+npm run lint         # ESLint
+npm run typecheck    # vérification de types
+npm run tauri build  # installateurs NSIS et MSI
+```
+
+Tests Rust : `cargo test --manifest-path src-tauri/Cargo.toml`
+
+## Structure
+
+```
+src/
+  core/        logique métier pure (aucune dépendance à React ni à Tauri)
+  features/    écrans par module
+  lib/ipc.ts   seul point d'accès au processus natif
+src-tauri/
+  src/         processus natif (commandes IPC ; base, rendu, import… à venir)
+  capabilities permissions minimales
+```
+
+## Confidentialité
+
+Les données restent sur le poste. Aucun compte, aucune télémétrie. Les données personnelles réelles (profil de démonstration, bases, sauvegardes) sont exclues du dépôt par `.gitignore`.
+
+## Licence
+
+Non décidée (voir `DECISIONS.md`, D-007). En l'absence de fichier `LICENSE`, tous droits réservés.

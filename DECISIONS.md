@@ -1,0 +1,55 @@
+# Journal des décisions — CV Strategist
+
+Format : une entrée par décision, la plus récente en bas. Une décision révisée n'est pas effacée : une nouvelle entrée la remplace et la cite.
+
+---
+
+## D-001 — Architecture générale (15/12/2026)
+
+**Statut :** validée par le porteur du projet ; confirmation définitive attendue au rapport de preuve technique (Phase 0).
+
+**Décision :** application de bureau **Tauri 2** (Rust) avec un frontend **React + TypeScript + Vite + Tailwind CSS**, stockage **SQLite** (`rusqlite`), le tout local-first.
+
+**Raisons :** installateur léger, WebView2 déjà présent sous Windows 10/11, frontière de sécurité nette entre l'interface et le système (le frontend n'accède ni au disque ni au réseau), aucun serveur requis.
+
+**Alternative écartée :** Electron. Il est plus lourd, et le cahier des charges ne l'autorise qu'en cas de besoin technique avéré.
+
+**Référence :** `PROPOSITION_TECHNIQUE.md` §4.
+
+## D-002 — Moteur de rendu des CV : Typst embarqué (15/12/2026)
+
+**Statut :** validée, **sous réserve** des critères 3 à 5 de la preuve technique (`PROPOSITION_TECHNIQUE.md` §12).
+
+**Décision :** Typst (crate Rust) produit **à la fois** l'aperçu (SVG) et l'export PDF.
+
+**Raisons :** un moteur unique garantit que l'aperçu correspond au PDF. Typst gère la pagination nativement et permet de détecter débordements et pages presque vides. Le rendu est identique d'une machine à l'autre.
+
+**Repli prévu :** HTML/CSS + impression PDF de WebView2.
+
+## D-003 — Répartition de la logique (15/12/2026)
+
+**Statut :** validée.
+
+**Décision :** la logique métier pure (correspondance, score, règles ATS, dates) vit dans `src/core` en TypeScript, sans dépendance à React ni à Tauri. Tout ce qui touche au système (fichiers, base, rendu, secrets, réseau IA) est en Rust.
+
+**Raison :** logique testable en isolation, réutilisable plus tard par une console web, et clés API jamais exposées au frontend.
+
+## D-004 — Direction visuelle « Dossier » (15/12/2026)
+
+**Statut :** validée.
+
+**Décision :** direction A « Dossier » (`PROPOSITION_TECHNIQUE.md` §13.3) : fond clair et chaud, texte encre, un seul accent, peu de cartes, séparateurs fins. On y ajoute un panneau de propriétés dans l'éditeur et des tableaux pour l'analyse d'offres.
+
+## D-005 — Données personnelles hors du dépôt (15/12/2026)
+
+**Statut :** validée.
+
+**Décision :** les données réelles du profil de démonstration (§15 du cahier) vivent dans `seed/demo-profile.local.json`, **exclu de git**. Seul un exemple anonymisé est versionné.
+
+## D-006 — Choix par défaut des points ambigus (15/12/2026)
+
+**Statut :** validés tels que proposés dans `PROPOSITION_TECHNIQUE.md` §2 (A1 à A15).
+
+## D-007 — Licence (15/12/2026)
+
+**Statut :** **non décidée.** Tant qu'aucun fichier `LICENSE` n'existe, le code est « tous droits réservés ». Seules des dépendances sous licence permissive sont acceptées (MIT, Apache-2.0, BSD, ISC, OFL pour les polices).

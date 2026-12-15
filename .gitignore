@@ -1,6 +1,7 @@
 # Dépendances et builds
 node_modules/
 dist/
+dist-ssr/
 src-tauri/target/
 src-tauri/gen/
 
@@ -23,3 +24,6 @@ seed/*.local.json
 .claude/settings.local.json
 *.log
 Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
