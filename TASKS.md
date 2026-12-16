@@ -93,8 +93,19 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] PDF protégé par mot de passe : vérifié par test unitaire de classification, pas avec un vrai PDF chiffré
 - [ ] Analyse en rubriques, écran de validation et enregistrement dans le profil : lot L11
 
-### P0.7 à P0.9
-- [ ] P0.7 — Secret dans le Gestionnaire d'identification Windows
+### P0.7 — Clé d'API dans le Gestionnaire d'identification Windows
+- [x] Module `secrets` (`keyring-core` + coffre Windows natif, D-013) : enregistrer, remplacer, état, supprimer ; lecture de la valeur réservée au code Rust
+- [x] Identifiant générique `CV Strategist/ai-api-key`, persistance « ordinateur local » (vérifié avec `cmdkey /list`)
+- [x] Commandes IPC : la valeur n'est jamais renvoyée (présence + 4 derniers caractères seulement) ; valeur reçue effacée de la mémoire (`zeroize`)
+- [x] Saisie contrôlée (vide, > 512 caractères, espaces ou caractères de contrôle refusés) avec messages en français
+- [x] Test Rust dans le **vrai** Gestionnaire d'identification : écriture, relecture, remplacement, suppression, sous un nom réservé aux tests et nettoyé
+- [x] Vérifié dans l'application avec une clé fictive : saisie invalide refusée ; enregistrement → champ vidé, « se termine par wxyz » ; état conservé après rechargement ; suppression avec étape de confirmation → identifiant absent de Windows
+- [x] Clé fictive absente de tous les journaux (vérifié)
+- [x] `cargo test` 44/44 · clippy OK · Vitest 44/44 · lint, types, build OK · `npm audit` 0 vulnérabilité
+- [ ] Bouton « Tester la clé » (clé invalide, quota, réseau) : avec l'intégration de l'IA (lot IA)
+- [ ] Effacement de la clé lors de la « suppression totale des données » : avec le lot correspondant
+
+### P0.8 à P0.9
 - [ ] P0.8 — Tests Playwright (IPC simulé + application réelle)
 - [ ] P0.9 — Installation sur Windows 10 et 11 propres
 - [ ] Rapport `docs/POC_REPORT.md` et confirmation de D-001 / D-002

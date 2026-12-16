@@ -20,6 +20,7 @@ const appErrorSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("not_found") }),
   z.object({ kind: z.literal("storage") }),
   z.object({ kind: z.literal("render") }),
+  z.object({ kind: z.literal("secret_store") }),
 ]);
 export type AppErrorPayload = z.infer<typeof appErrorSchema>;
 
@@ -172,4 +173,16 @@ export const cvImport = {
   pick: () => call("cv_import_pick", importPickSchema),
   /** Octets du PDF validé par `pick` (remis une seule fois). */
   pdfBytes: () => call("cv_import_pdf_bytes", z.instanceof(ArrayBuffer)).then((b) => new Uint8Array(b)),
+};
+
+// --- Clé d'API (Gestionnaire d'identification Windows) ------------------------
+
+const secretStatusSchema = z.object({ present: z.boolean(), hint: z.string().nullable() });
+export type SecretStatus = z.infer<typeof secretStatusSchema>;
+
+/** La valeur de la clé n'est jamais renvoyée : seulement sa présence et ses 4 derniers caractères. */
+export const apiKey = {
+  status: () => call("api_key_status", secretStatusSchema),
+  save: (value: string) => call("api_key_save", secretStatusSchema, { value }),
+  remove: () => call("api_key_delete", z.boolean()),
 };

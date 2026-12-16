@@ -34,4 +34,17 @@ describe("userMessage", () => {
     const unknown = new CommandError({ kind: "validation", field: "import", code: "code_inconnu" });
     expect(userMessage(unknown)).toBe("Le fichier est endommagé ou incomplet : il n'a pas pu être lu.");
   });
+
+  it("explique les erreurs liées à la clé d'API", () => {
+    expect(userMessage(new CommandError({ kind: "validation", field: "api_key", code: "required" }))).toBe(
+      "La clé d'API est obligatoire.",
+    );
+    expect(userMessage(new CommandError({ kind: "validation", field: "api_key", code: "too_long" }))).toBe(
+      "La clé d'API est trop longue.",
+    );
+    expect(userMessage(new CommandError({ kind: "validation", field: "api_key", code: "format" }))).toMatch(
+      /ni espace ni retour à la ligne/,
+    );
+    expect(userMessage(new CommandError({ kind: "secret_store" }))).toMatch(/Gestionnaire d'identification/);
+  });
 });

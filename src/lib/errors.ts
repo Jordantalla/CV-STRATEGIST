@@ -8,6 +8,7 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   description: { label: "La description", feminine: true },
   id: { label: "L'identifiant", feminine: false },
   docx: { label: "Le document Word généré", feminine: false },
+  api_key: { label: "La clé d'API", feminine: true },
 };
 
 /** Messages des refus d'import : ce qui s'est passé et ce que l'on peut faire. */
@@ -44,12 +45,17 @@ export function userMessage(error: unknown): string {
         const { label, feminine } = FIELD_LABELS[p.field] ?? { label: "Un champ", feminine: false };
         if (p.code === "required") return `${label} est obligatoire.`;
         if (p.code === "too_long") return `${label} est trop long${feminine ? "ue" : ""}.`;
+        if (p.field === "api_key" && p.code === "format") {
+          return "La clé d'API ne doit contenir ni espace ni retour à la ligne. Copiez-la à nouveau depuis le site du fournisseur.";
+        }
         return `${label} n'est pas valide.`;
       }
       case "not_found":
         return "Cet élément n'existe plus. La liste a peut-être changé : actualisez-la.";
       case "storage":
         return "L'enregistrement a échoué. Vos données précédentes sont intactes ; réessayez.";
+      case "secret_store":
+        return "Le Gestionnaire d'identification Windows est inaccessible. Redémarrez l'application ; si le problème persiste, vérifiez que votre session Windows est ouverte normalement.";
       case "render":
         return "La mise en page du CV a échoué. Vos données sont intactes ; modifiez le contenu ou réessayez.";
     }

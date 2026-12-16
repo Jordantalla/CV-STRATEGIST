@@ -13,6 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
 use crate::error::AppError;
 use crate::import::{self, Imported, Paragraph};
+use crate::secrets::{SecretName, SecretStatus, Secrets};
 use crate::render::{self, model::CvRenderData, Preview};
 
 /// Connexion unique à la base, partagée entre les commandes.
@@ -259,6 +260,36 @@ pub fn cv_import_pdf_bytes(pending: State<'_, PendingPdf>) -> Result<tauri::ipc:
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// Coffre de secrets ; `None` si le Gestionnaire d'identification est inaccessible.
+pub struct SecretsState(pub Option<Secrets>);
+
+impl SecretsState {
+    fn get(&self) -> Result<&Secrets, AppError> {
+        self.0.as_ref().ok_or(AppError::SecretStore)
+    }
+}
+
+/// Présence de la clé d'API (jamais sa valeur).
+#[tauri::command]
+pub fn api_key_status(secrets: State<'_, SecretsState>) -> Result<SecretStatus, AppError> {
+    secrets.get()?.status(SecretName::AiApiKey)
+}
+
+/// Enregistre ou remplace la clé d'API. La valeur reçue est effacée de la mémoire après usage.
+#[tauri::command]
+pub fn api_key_save(
+    secrets: State<'_, SecretsState>,
+    value: zeroize::Zeroizing<String>,
+) -> Result<SecretStatus, AppError> {
+    secrets.get()?.save(SecretName::AiApiKey, &value)
+}
+
+/// Supprime la clé d'API ; renvoie `false` si aucune n'était enregistrée.
+#[tauri::command]
+pub fn api_key_delete(secrets: State<'_, SecretsState>) -> Result<bool, AppError> {
+    secrets.get()?.delete(SecretName::AiApiKey)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -286,5 +317,12 @@ mod tests {
         assert_eq!(json, r#"{"kind":"storage"}"#);
         let json = serde_json::to_string(&AppError::Validation { field: "title", code: "required" }).unwrap();
         assert_eq!(json, r#"{"kind":"validation","field":"title","code":"required"}"#);
+        assert_eq!(serde_json::to_string(&AppError::SecretStore).unwrap(), r#"{"kind":"secret_store"}"#);
+    }
+
+    #[test]
+    fn l_etat_d_une_cle_ne_contient_jamais_sa_valeur() {
+        let status = SecretStatus { present: true, hint: Some("…wxyz".into()) };
+        assert_eq!(serde_json::to_string(&status).unwrap(), r#"{"present":true,"hint":"…wxyz"}"#);
     }
 }

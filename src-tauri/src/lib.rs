@@ -5,6 +5,7 @@ mod db;
 mod error;
 mod import;
 mod render;
+mod secrets;
 
 use std::sync::Mutex;
 
@@ -33,6 +34,10 @@ pub fn run() {
             })?;
             app.manage(commands::Db(Mutex::new(conn)));
             app.manage(commands::PendingPdf::default());
+            let secrets = secrets::Secrets::windows()
+                .inspect_err(|_| log::error!("Gestionnaire d'identification Windows indisponible"))
+                .ok();
+            app.manage(commands::SecretsState(secrets));
             log::info!("base ouverte");
             Ok(())
         })
@@ -48,6 +53,9 @@ pub fn run() {
             commands::cv_save_docx,
             commands::cv_import_pick,
             commands::cv_import_pdf_bytes,
+            commands::api_key_status,
+            commands::api_key_save,
+            commands::api_key_delete,
         ])
         .run(tauri::generate_context!())
         .expect("échec du démarrage de l'application");

@@ -20,6 +20,10 @@ pub enum AppError {
 
     #[error("erreur de mise en page")]
     Render,
+
+    /// Le Gestionnaire d'identification Windows est inaccessible.
+    #[error("coffre de secrets inaccessible")]
+    SecretStore,
 }
 
 impl From<rusqlite::Error> for AppError {

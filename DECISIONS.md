@@ -105,3 +105,18 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - Le journal ne contient que la taille et le code de refus, jamais le nom du fichier ni son contenu.
 
 **Limites connues :** ordre de lecture des PDF en colonnes non traité (heuristiques prévues au lot L11) ; rien n'est encore enregistré dans le profil (écran de validation au lot L11).
+
+## D-013 — Clé d'API dans le Gestionnaire d'identification Windows (16/12/2026)
+
+**Statut :** validée (P0.7).
+
+**Décision :** `keyring-core` 1.1 et `windows-native-keyring-store` 1.1 (licences MIT ou Apache-2.0), utilisés directement plutôt que la méta-bibliothèque `keyring` 4.2, qui embarque aussi les coffres macOS et Linux. La clé est un identifiant **générique** nommé `CV Strategist/ai-api-key`, avec la persistance **« ordinateur local »** : elle ne suit pas un profil itinérant d'entreprise.
+
+**Règles :**
+- La valeur n'est **jamais renvoyée** à l'interface. Les commandes (`api_key_status`, `api_key_save`, `api_key_delete`) ne renvoient que la présence de la clé et ses 4 derniers caractères (et seulement pour une clé d'au moins 16 caractères), pour que l'on reconnaisse quelle clé est enregistrée.
+- La valeur n'apparaît ni dans les journaux ni dans les erreurs ; seul le type d'échec du coffre est journalisé.
+- Les copies en mémoire côté Rust sont effacées après usage (`zeroize`).
+- La lecture de la valeur (`Secrets::read`) n'est accessible qu'au code Rust, pour le futur appel au service d'IA.
+- La saisie est contrôlée : non vide, au plus 512 caractères, sans espace ni caractère de contrôle.
+
+**Limite :** la clé transite une fois par l'interface au moment de la saisie (inévitable). Le champ est de type mot de passe, sans saisie automatique, et il est vidé dès l'enregistrement.
