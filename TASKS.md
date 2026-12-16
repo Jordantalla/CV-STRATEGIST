@@ -14,10 +14,12 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Vitest : module `core/dates` (dates partielles) avec 10 tests (`npm test` : 10/10)
 - [x] Vérification de types, lint et build du frontend (`npm run typecheck`, `npm run lint`, `npm run build` : OK)
 - [x] Écran de vérification IPC avec états chargement / connecté / navigateur / erreur (vérifié visuellement dans le navigateur : état « navigateur », aucune erreur console)
-- [ ] Installation de Rust (rustup) et de Visual Studio Build Tools (C++) — **à faire par le porteur du projet**
-- [ ] `cargo test` (test de la commande `app_info`)
-- [ ] `npm run tauri dev` : l'application de bureau démarre et affiche « Connecté »
-- [ ] `npm run tauri build` : installateur produit
+- [x] Chaîne de compilation : Rust 1.100.1 (rustup, toolchain MSVC) + VS 2026 Build Tools avec charge C++ et Windows SDK 10.0.26100 (`rustc --version`, `cargo --version`)
+- [x] `cargo test` : 1/1 (commande `app_info`)
+- [x] `npm run tauri dev` : l'application démarre et affiche « Connecté — CV Strategist 0.1.0 » (texte lu dans la fenêtre via DevTools ; 1280×800 à 125 %)
+- [x] `npm run tauri build` : `CV Strategist_0.1.0_x64-setup.exe` (NSIS, 1,37 Mo) et `.msi` (2,0 Mo) produits
+- [ ] Installateurs en français (le MSI est actuellement en en-US) — à traiter avec P0.9
+- [ ] Installation / désinstallation testées (P0.9, sur Windows 10 et 11 propres)
 
 ### P0.2 à P0.9
 - [ ] P0.2 — SQLite : migration, CRUD via IPC, transaction
