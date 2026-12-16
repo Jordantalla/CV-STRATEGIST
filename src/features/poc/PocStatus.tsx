@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAppInfo, NativeUnavailableError, type AppInfo } from "../../lib/ipc";
+import { JobTargetsPoc } from "./JobTargetsPoc";
 
 type Status =
   | { kind: "loading" }
@@ -67,6 +68,8 @@ export function PocStatus() {
           </p>
         )}
       </section>
+
+      <JobTargetsPoc />
     </main>
   );
 }

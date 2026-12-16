@@ -1,14 +1,44 @@
 //! Point d'entrée du processus natif de CV Strategist.
-//!
-//! Les modules `db`, `render`, `import`, `backup`, `secrets` et `ai`
-//! seront ajoutés lot par lot (voir `TASKS.md`).
 
 mod commands;
+mod db;
+mod error;
+
+use std::sync::Mutex;
+
+use tauri::Manager;
+
+const DB_FILE: &str = "cv-strategist.db";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![commands::app_info])
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                // Journaux techniques uniquement : aucune donnée personnelle (SECURITY).
+                .max_file_size(1_000_000)
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(5))
+                .build(),
+        )
+        .setup(|app| {
+            let dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let conn = db::open(&dir.join(DB_FILE)).map_err(|e| {
+                log::error!("ouverture de la base impossible : {e}");
+                e
+            })?;
+            app.manage(commands::Db(Mutex::new(conn)));
+            log::info!("base ouverte");
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::app_info,
+            commands::job_target_list,
+            commands::job_target_create,
+            commands::job_target_update,
+            commands::job_target_delete,
+        ])
         .run(tauri::generate_context!())
         .expect("échec du démarrage de l'application");
 }

@@ -53,3 +53,13 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 ## D-007 — Licence (15/12/2026)
 
 **Statut :** **non décidée.** Tant qu'aucun fichier `LICENSE` n'existe, le code est « tous droits réservés ». Seules des dépendances sous licence permissive sont acceptées (MIT, Apache-2.0, BSD, ISC, OFL pour les polices).
+
+## D-008 — Migrations SQLite maison plutôt que `rusqlite_migration` (16/12/2026)
+
+**Statut :** validée (P0.2).
+
+**Décision :** un gestionnaire de migrations d'environ 30 lignes (`src-tauri/src/db/migrations.rs`), fondé sur `PRAGMA user_version`. Chaque migration et la mise à jour de version s'appliquent dans une même transaction. Une base plus récente que l'application est refusée, sans tentative de rétrogradation.
+
+**Raison :** `rusqlite_migration` 2.9 exige `rusqlite` 0.43, incompatible avec `rusqlite` 0.44 (conflit sur la bibliothèque native `sqlite3`). Le besoin est simple ; une dépendance de moins.
+
+**Règle :** une migration publiée n'est jamais modifiée ; on en ajoute une nouvelle.

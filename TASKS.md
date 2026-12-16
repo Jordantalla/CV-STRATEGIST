@@ -21,8 +21,21 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Installateurs en français (le MSI est actuellement en en-US) — à traiter avec P0.9
 - [ ] Installation / désinstallation testées (P0.9, sur Windows 10 et 11 propres)
 
-### P0.2 à P0.9
-- [ ] P0.2 — SQLite : migration, CRUD via IPC, transaction
+### P0.2 — SQLite
+- [x] `rusqlite` 0.44 (SQLite embarqué) ; base dans `%APPDATA%\com.cvstrategist.app\cv-strategist.db`
+- [x] Pragmas : clés étrangères, WAL, `synchronous=NORMAL`, délai d'attente de verrou 5 s
+- [x] Migrations versionnées par `user_version`, une transaction par migration, refus d'une base plus récente que l'application (D-008) (4 tests)
+- [x] Migration 0001 : table `job_target` en mode STRICT avec contraintes CHECK (défense en profondeur)
+- [x] Entité « objectif professionnel » : validation (longueurs en caractères, listes fermées, champs inconnus refusés), dépôt, transactions (8 tests)
+- [x] Commandes IPC `job_target_list/create/update/delete` ; erreurs sans détail interne (`{kind, field, code}`) (test)
+- [x] Client IPC typé et validé (Zod) ; messages d'erreur en français, accordés, actionnables (3 tests)
+- [x] `cargo test` 14/14 · `cargo clippy -D warnings` OK · Vitest 13/13 · lint et types OK
+- [x] Vérifié dans l'application réelle : saisie vide refusée avec message ; création de 2 objectifs ; ordre du plus récent ; **arrêt forcé puis redémarrage : données conservées** ; suppression
+- [x] Journaux techniques : aucune donnée saisie (vérifié par recherche dans le fichier)
+- [ ] Copie de sauvegarde automatique avant migration — reportée au lot L13 (sauvegarde/restauration)
+- [ ] Écran d'erreur si la base ne s'ouvre pas (aujourd'hui l'application s'arrête en journalisant l'erreur) — lot L1
+
+### P0.3 à P0.9
 - [ ] P0.3 — Typst : aperçu SVG + export PDF, latence, détection de débordement
 - [ ] P0.4 — Relecture du PDF exporté (ordre de lecture, accents, liens)
 - [ ] P0.5 — Export DOCX

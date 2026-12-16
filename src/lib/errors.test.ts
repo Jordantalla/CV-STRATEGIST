@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { userMessage } from "./errors";
+import { CommandError, NativeUnavailableError } from "./ipc";
+
+describe("userMessage", () => {
+  it("explique les erreurs de validation par champ", () => {
+    expect(userMessage(new CommandError({ kind: "validation", field: "title", code: "required" })))
+      .toBe("L'intitulé est obligatoire.");
+    expect(userMessage(new CommandError({ kind: "validation", field: "description", code: "too_long" })))
+      .toBe("La description est trop longue.");
+    expect(userMessage(new CommandError({ kind: "validation", field: "title", code: "too_long" })))
+      .toBe("L'intitulé est trop long.");
+  });
+
+  it("donne une action à l'utilisateur pour chaque catégorie", () => {
+    expect(userMessage(new CommandError({ kind: "not_found" }))).toMatch(/actualisez/);
+    expect(userMessage(new CommandError({ kind: "storage" }))).toMatch(/réessayez/);
+    expect(userMessage(new NativeUnavailableError())).toMatch(/application de bureau/);
+  });
+
+  it("ne révèle jamais le détail d'une erreur inconnue", () => {
+    const message = userMessage(new Error("SQLITE_CONSTRAINT: CHECK failed: job_target at C:\\Users\\x"));
+    expect(message).not.toMatch(/SQLITE|C:\\/);
+  });
+});
