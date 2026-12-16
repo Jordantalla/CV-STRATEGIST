@@ -66,8 +66,19 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Mise en page en deux colonnes : à tester quand un modèle deux colonnes existera (L7) ; le contrôle d'ordre est déjà testé sur un cas simulé
 - [ ] Relecture avec d'autres extracteurs (pdftotext, etc.) : non faite ; pdf.js seul
 
-### P0.5 à P0.9
-- [ ] P0.5 — Export DOCX
+### P0.5 — Export Word (DOCX)
+- [x] Générateur `src/lib/docx/build.ts` (bibliothèque `docx` 9.17, MIT), mêmes données que le PDF (D-011)
+- [x] Styles Word natifs : Titre 1 (nom), Titre 2 (rubriques) ; vraies listes à puces ; liens `mailto:`/`https://` ; langue `fr-FR` ; marges et format A4 identiques au PDF
+- [x] Aucun tableau, zone de texte ni image ; période alignée par tabulation ; séparateur de coordonnées jamais seul en début de ligne
+- [x] Commande `cv_save_docx` : octets bruts, contenu validé (ZIP, parties Word, ≤ 10 Mo), chemin choisi uniquement dans la boîte de dialogue native
+- [x] Tests : parties obligatoires, styles, nombre de puces, absence de tableau/image, langue, liens, échappement des caractères spéciaux, **relecture du texte avec le même contrôle ATS que le PDF** (0 défaut) ; 4 contenus invalides refusés (Rust)
+- [x] Vérifié dans Word 365 (ouverture en lecture seule par automatisation) : fixture de 2 pages, Titre 1 + 5 Titre 2, 33 paragraphes en liste, 0 tableau, 3 liens, langue française, 0 faute d'orthographe signalée ; rendu visuel contrôlé
+- [x] Vérifié dans l'application : bouton « Exporter en Word (.docx) » → boîte de dialogue → fichier enregistré, message « Document Word enregistré », fichier rouvert dans Word ; contenus invalides refusés avant toute boîte de dialogue
+- [x] `cargo test` 25/25 · clippy OK · Vitest 36/36 · lint, types et build OK · `npm audit` 0 vulnérabilité
+- [ ] Ouverture dans LibreOffice et Google Docs : non testée (non installés)
+- [ ] Mise en forme identique au PDF : volontairement « proche », police à harmoniser au lot L7
+
+### P0.6 à P0.9
 - [ ] P0.6 — Import PDF/DOCX avec validation des fichiers
 - [ ] P0.7 — Secret dans le Gestionnaire d'identification Windows
 - [ ] P0.8 — Tests Playwright (IPC simulé + application réelle)

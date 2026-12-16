@@ -62,13 +62,18 @@ export function CvRenderPoc() {
     return () => window.clearTimeout(timer);
   }, [summary, extra, maxPages]);
 
-  async function onExport() {
+  async function onExport(format: "pdf" | "docx") {
     if (exporting) return;
     setExporting(true);
     setExportMsg(null);
     try {
-      const result = await cvRender.exportPdf(sampleCv(summary, extra, maxPages));
-      setExportMsg(result.saved ? `PDF enregistré : ${result.fileName ?? ""}` : "Export annulé.");
+      const data = sampleCv(summary, extra, maxPages);
+      const result =
+        format === "pdf"
+          ? await cvRender.exportPdf(data)
+          : await cvRender.saveDocx(await (await import("../../lib/docx/build")).cvDocxBytes(data));
+      const label = format === "pdf" ? "PDF" : "Document Word";
+      setExportMsg(result.saved ? `${label} enregistré : ${result.fileName ?? ""}` : "Export annulé.");
     } catch (error) {
       setExportMsg(userMessage(error));
     } finally {
@@ -117,14 +122,24 @@ export function CvRenderPoc() {
               <option value={2}>2 pages</option>
             </select>
           </label>
-          <button
-            type="button"
-            onClick={() => void onExport()}
-            disabled={exporting || state.kind !== "ready"}
-            className="self-start rounded bg-accent px-3 py-1.5 font-semibold text-white disabled:opacity-60"
-          >
-            {exporting ? "Export…" : "Exporter en PDF"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void onExport("pdf")}
+              disabled={exporting || state.kind !== "ready"}
+              className="rounded bg-accent px-3 py-1.5 font-semibold text-white disabled:opacity-60"
+            >
+              {exporting ? "Export…" : "Exporter en PDF"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void onExport("docx")}
+              disabled={exporting || state.kind !== "ready"}
+              className="rounded border border-accent px-3 py-1.5 font-semibold text-accent disabled:opacity-60"
+            >
+              Exporter en Word (.docx)
+            </button>
+          </div>
           {exportMsg && <p role="status">{exportMsg}</p>}
 
           <div aria-live="polite" className="text-sm">

@@ -22,4 +22,9 @@ describe("userMessage", () => {
     const message = userMessage(new Error("SQLITE_CONSTRAINT: CHECK failed: job_target at C:\\Users\\x"));
     expect(message).not.toMatch(/SQLITE|C:\\/);
   });
+
+  it("explique un document Word généré invalide", () => {
+    const e = new CommandError({ kind: "validation", field: "docx", code: "not_docx" });
+    expect(userMessage(e)).toBe("Le document Word généré n'est pas valide.");
+  });
 });

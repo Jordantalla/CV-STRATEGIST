@@ -79,3 +79,15 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 **Décision :** `[profile.dev.package."*"] opt-level = 2`. Sans optimisation, Typst est trop lent pour juger l'aperçu en développement. Le code du projet reste en `opt-level = 0` pour que les recompilations restent rapides.
 
 **Coût :** la toute première compilation prend environ 6 minutes ; les suivantes ne recompilent que le projet.
+
+## D-011 — Export DOCX généré côté interface, validé côté Rust (16/12/2026)
+
+**Statut :** validée (P0.5).
+
+**Décision :** le `.docx` est construit dans l'interface avec la bibliothèque `docx` 9.17 (licence MIT, dépendances `fflate` et `nanoid`, 0 vulnérabilité connue), chargée à la demande. Il part des mêmes données (`CvRenderData`) que le PDF. Rust reçoit les octets bruts (commande `cv_save_docx`) et vérifie qu'il s'agit d'une archive Word plausible (signature ZIP, parties obligatoires, au plus 10 Mo) avant d'écrire. Le chemin d'enregistrement vient uniquement de la boîte de dialogue native.
+
+**Raison :** il n'existe pas de crate Rust d'écriture DOCX aussi complète et maintenue ; `docx` produit des styles Word natifs, de vraies listes et des liens. La validation côté Rust empêche d'écrire un contenu arbitraire sur le disque.
+
+**Règles de structure (ATS) :** Titre 1 pour le nom, Titre 2 pour les rubriques, listes Word natives, langue déclarée, aucun tableau, aucune zone de texte, aucune image ; la période est alignée par une tabulation.
+
+**Fidélité :** la mise en forme est proche du PDF, pas identique. La police est Cambria, installée avec Office, pour que le document s'affiche pareil sur un autre poste ; elle sera revue avec les polices du PDF au lot L7 (D-009).

@@ -43,6 +43,7 @@ pub fn run() {
             commands::cv_preview,
             commands::cv_export_pdf,
             commands::cv_pdf_bytes,
+            commands::cv_save_docx,
         ])
         .run(tauri::generate_context!())
         .expect("échec du démarrage de l'application");

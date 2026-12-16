@@ -7,6 +7,7 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   location: { label: "La localisation", feminine: true },
   description: { label: "La description", feminine: true },
   id: { label: "L'identifiant", feminine: false },
+  docx: { label: "Le document Word généré", feminine: false },
 };
 
 /** Traduit une erreur en message compréhensible et actionnable (jamais de détail technique). */

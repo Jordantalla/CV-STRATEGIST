@@ -135,6 +135,64 @@ pub async fn cv_export_pdf(app: AppHandle, data: CvRenderData) -> Result<ExportR
     })?
 }
 
+/// Taille maximale acceptée pour un .docx de CV.
+const DOCX_MAX_BYTES: usize = 10 * 1024 * 1024;
+
+/// Vérifie qu'un contenu reçu du frontend ressemble bien à un .docx : archive
+/// ZIP contenant les parties obligatoires d'un document Word. On n'écrit pas
+/// sur le disque un contenu arbitraire sous une extension trompeuse.
+pub fn validate_docx(bytes: &[u8]) -> Result<(), AppError> {
+    let invalid = |code| AppError::Validation { field: "docx", code };
+    if bytes.is_empty() || bytes.len() > DOCX_MAX_BYTES {
+        return Err(invalid("size"));
+    }
+    if !bytes.starts_with(b"PK\x03\x04") {
+        return Err(invalid("not_zip"));
+    }
+    let contains = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
+    if !contains(b"[Content_Types].xml") || !contains(b"word/document.xml") {
+        return Err(invalid("not_docx"));
+    }
+    Ok(())
+}
+
+/// Enregistre un .docx produit par le frontend. Le contenu arrive en binaire
+/// brut ; le chemin vient exclusivement de la boîte de dialogue native.
+#[tauri::command]
+pub async fn cv_save_docx(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<ExportResult, AppError> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(AppError::Validation { field: "docx", code: "not_binary" });
+    };
+    validate_docx(bytes)?;
+    let bytes = bytes.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = app
+            .dialog()
+            .file()
+            .set_title("Exporter le CV au format Word")
+            .set_file_name("CV.docx")
+            .add_filter("Document Word", &["docx"])
+            .blocking_save_file()
+        else {
+            return Ok(ExportResult { saved: false, file_name: None });
+        };
+        let path = path.into_path().map_err(|_| AppError::Storage)?;
+        std::fs::write(&path, bytes).map_err(|e| {
+            log::error!("écriture du DOCX impossible : {}", e.kind());
+            AppError::Storage
+        })?;
+        Ok(ExportResult {
+            saved: true,
+            file_name: path.file_name().map(|n| n.to_string_lossy().into_owned()),
+        })
+    })
+    .await
+    .map_err(|e| {
+        log::error!("tâche d'export DOCX interrompue : {e}");
+        AppError::Render
+    })?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,6 +202,16 @@ mod tests {
         let info = app_info();
         assert_eq!(info.name, "CV Strategist");
         assert_eq!(info.version, env!("CARGO_PKG_VERSION"));
+    }
+
+    #[test]
+    fn valide_le_contenu_d_un_docx() {
+        let err = |code| Err(AppError::Validation { field: "docx", code });
+        assert_eq!(validate_docx(b""), err("size"));
+        assert_eq!(validate_docx(b"%PDF-1.7 ..."), err("not_zip"));
+        assert_eq!(validate_docx(b"PK\x03\x04 une archive quelconque"), err("not_docx"));
+        assert_eq!(validate_docx(&vec![b'P'; DOCX_MAX_BYTES + 1]), err("size"));
+        assert!(validate_docx(b"PK\x03\x04 [Content_Types].xml ... word/document.xml").is_ok());
     }
 
     #[test]

@@ -32,7 +32,11 @@ export class CommandError extends Error {
   }
 }
 
-async function call<T>(command: string, schema: z.ZodType<T>, args?: Record<string, unknown>): Promise<T> {
+async function call<T>(
+  command: string,
+  schema: z.ZodType<T>,
+  args?: Record<string, unknown> | Uint8Array,
+): Promise<T> {
   if (!isTauri()) throw new NativeUnavailableError();
   let raw: unknown;
   try {
@@ -137,4 +141,6 @@ export const cvRender = {
   /** Octets du PDF, transmis en binaire brut (ArrayBuffer). */
   pdfBytes: (data: CvRenderData) =>
     call("cv_pdf_bytes", z.instanceof(ArrayBuffer), { data }).then((b) => new Uint8Array(b)),
+  /** Enregistre un .docx (octets bruts) via la boîte de dialogue native. */
+  saveDocx: (bytes: Uint8Array) => call("cv_save_docx", exportSchema, bytes),
 };
