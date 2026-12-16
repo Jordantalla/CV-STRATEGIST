@@ -105,7 +105,18 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Bouton « Tester la clé » (clé invalide, quota, réseau) : avec l'intégration de l'IA (lot IA)
 - [ ] Effacement de la clé lors de la « suppression totale des données » : avec le lot correspondant
 
-### P0.8 à P0.9
-- [ ] P0.8 — Tests Playwright (IPC simulé + application réelle)
+### P0.8 — Tests de bout en bout (Playwright)
+- [x] Playwright 1.66 avec Edge installé (aucun téléchargement) ; contrôles d'accessibilité axe-core (D-014)
+- [x] Faux processus natif injecté dans la page, piloté depuis Node (états, erreurs, octets binaires)
+- [x] 27 scénarios avec IPC simulé : mode navigateur, canal connecté, objectifs (vide, validation, création, suppression, panne), aperçu (pages, débordement, erreur, temporisation), export PDF (enregistré, annulé), export Word (archive transmise), relecture ATS (écarts listés), import (annulé, Word, PDF, scanné, endommagé, 4 refus), clé d'API (enregistrement non réaffiché, saisie invalide conservée, suppression confirmée ou annulée, coffre inaccessible)
+- [x] Accessibilité : 0 violation WCAG 2.0 à 2.2 A/AA détectée automatiquement (états ordinaires et d'erreur) ; tous les contrôles atteignables au clavier, dans l'ordre, avec un focus visible
+- [x] 6 scénarios sur l'application réelle (WebView2 + Rust) : démarrage, objectif persistant après rechargement, rendu Typst réel et débordement, relecture ATS du vrai PDF, clé écrite puis supprimée dans le vrai Gestionnaire d'identification, données de l'utilisateur intactes
+- [x] Isolement par dossier, profil WebView2 et nom de secrets temporaires, réservé aux versions de développement ; vérifié : aucun processus, identifiant ni dossier restant après les tests
+- [x] Stabilité : 81/81 (IPC simulé, 3 passages) et 12/12 (application réelle, 2 passages)
+- [x] Code de test vérifié par TypeScript et ESLint
+- [ ] Boîtes de dialogue natives (export, import) : hors de portée de Playwright ; vérifiées manuellement par pilotage du bureau (P0.5, P0.6)
+- [ ] Intégration continue (GitHub Actions sous Windows) : à décider avec le lot L0/L1
+
+### P0.9
 - [ ] P0.9 — Installation sur Windows 10 et 11 propres
 - [ ] Rapport `docs/POC_REPORT.md` et confirmation de D-001 / D-002

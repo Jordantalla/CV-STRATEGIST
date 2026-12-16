@@ -120,3 +120,16 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - La saisie est contrôlée : non vide, au plus 512 caractères, sans espace ni caractère de contrôle.
 
 **Limite :** la clé transite une fois par l'interface au moment de la saisie (inévitable). Le champ est de type mot de passe, sans saisie automatique, et il est vidé dès l'enregistrement.
+
+## D-014 — Tests de bout en bout : Playwright, deux niveaux (16/12/2026)
+
+**Statut :** validée (P0.8).
+
+**Décision :** Playwright 1.66 (Apache-2.0) avec Microsoft Edge déjà installé (`channel: "msedge"`) : aucun navigateur n'est téléchargé. Les contrôles d'accessibilité automatiques utilisent `@axe-core/playwright` (MPL-2.0, outil de développement uniquement).
+
+1. **IPC simulé** (`npm run e2e`, `e2e/mock`) : l'interface tourne dans Edge, et un faux processus natif remplace `window.__TAURI_INTERNALS__`. Il est piloté depuis Node, ce qui permet de simuler chaque état : erreurs, annulations, refus d'import, coffre inaccessible. Ces tests contrôlent aussi les règles WCAG 2.0 à 2.2 A/AA, l'ordre de tabulation et le focus visible.
+2. **Application réelle** (`npm run e2e:app`, `e2e/app`) : l'exécutable de développement est lancé, puis piloté par le protocole de débogage de WebView2. Il tourne avec un dossier de données, un profil WebView2 et un nom de secrets temporaires, nettoyés à la fin, y compris les identifiants Windows.
+
+**Isolement :** l'application lit `CV_STRATEGIST_DATA_DIR` et `CV_STRATEGIST_SECRET_NAMESPACE` **uniquement dans une version de développement** (`cfg(debug_assertions)`). La version livrée les ignore : elle ne peut pas être redirigée vers un autre dossier ou un autre coffre.
+
+**Non couvert automatiquement :** les boîtes de dialogue natives de Windows (export, import), qui sont hors de la page. Elles ont été vérifiées par pilotage du bureau en P0.5 et P0.6, et leurs résultats (enregistré, annulé, refusé) sont simulés dans les tests IPC.

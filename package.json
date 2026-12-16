@@ -10,6 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
+    "e2e": "playwright test --project=mock",
+    "e2e:app": "cd src-tauri && cargo build && cd .. && playwright test --project=app",
     "test:watch": "vitest",
     "tauri": "tauri"
   },
@@ -22,7 +24,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2",
     "@types/node": "^26.6.12",

@@ -17,6 +17,9 @@ use zeroize::Zeroizing;
 
 use crate::error::AppError;
 
+/// Préfixe des identifiants de l'application dans le Gestionnaire d'identification.
+pub const DEFAULT_NAMESPACE: &str = "CV Strategist";
+
 /// Longueur maximale acceptée (les clés d'API usuelles font moins de 200 caractères).
 pub const MAX_SECRET_CHARS: usize = 512;
 /// En dessous de cette longueur, aucun caractère n'est montré.
@@ -92,9 +95,9 @@ impl Secrets {
 
     /// Coffre de l'application : Gestionnaire d'identification Windows.
     #[cfg(windows)]
-    pub fn windows() -> Result<Self, AppError> {
+    pub fn windows(namespace: &str) -> Result<Self, AppError> {
         let store = windows_native_keyring_store::Store::new().map_err(|e| store_error("ouverture", e))?;
-        Ok(Self::new(store, "CV Strategist"))
+        Ok(Self::new(store, namespace))
     }
 
     fn entry(&self, name: SecretName) -> Result<Entry, AppError> {

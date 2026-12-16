@@ -30,12 +30,16 @@ npm install          # dépendances
 npm run dev          # interface seule dans le navigateur (sans processus natif)
 npm run tauri dev    # application de bureau (nécessite Rust)
 npm test             # tests unitaires (Vitest)
+npm run e2e          # tests de bout en bout, IPC simulé (Playwright + Edge)
+npm run e2e:app      # tests de bout en bout sur l'application réelle (compile d'abord)
 npm run lint         # ESLint
 npm run typecheck    # vérification de types
 npm run tauri build  # installateurs NSIS et MSI
 ```
 
 Tests Rust : `cargo test --manifest-path src-tauri/Cargo.toml`
+
+Les tests de bout en bout utilisent Microsoft Edge, déjà installé sous Windows. `npm run e2e:app` lance l'application dans un environnement isolé (dossier de données, profil WebView2 et nom des secrets temporaires) : il ne touche ni à vos données ni à votre Gestionnaire d'identification.
 
 ## Structure
 

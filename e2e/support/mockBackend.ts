@@ -1,0 +1,137 @@
+/**
+ * Faux processus natif pour les tests de l'interface : remplace
+ * `window.__TAURI_INTERNALS__` dans la page et répond aux commandes depuis
+ * Node. Chaque test peut remplacer une commande pour simuler un état
+ * (erreur, annulation, données particulières).
+ */
+import type { Page } from "@playwright/test";
+
+export type Payload = { kind: string; field?: string; code?: string };
+
+/** Erreur renvoyée par une commande, au format de `AppError` côté Rust. */
+export class IpcError {
+  constructor(readonly payload: Payload) {}
+}
+
+export const bytes = (data: Uint8Array) => ({ __base64: Buffer.from(data).toString("base64") });
+
+type Handler = (args: Record<string, unknown>) => unknown;
+
+/** Octets envoyés en binaire brut par l'interface (résumé transmis par la page). */
+export interface RawBytes {
+  __bytesLength: number;
+  __head: number[];
+}
+
+const SVG_PAGE =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842" width="595pt" height="842pt"><rect width="595" height="842" fill="#fff"/><text x="50" y="80" font-size="24">Aperçu simulé</text></svg>';
+
+export class MockBackend {
+  readonly calls: Array<{ cmd: string; args: unknown }> = [];
+  private handlers = new Map<string, Handler>();
+  private jobTargets: Array<Record<string, unknown>> = [];
+  private apiKeyHint: string | null | undefined = undefined; // undefined : aucune clé
+
+  constructor() {
+    const now = "2026-12-16T10:00:00Z";
+    this.on("app_info", () => ({ name: "CV Strategist", version: "0.1.0" }));
+    this.on("job_target_list", () => this.jobTargets);
+    this.on("job_target_create", (args) => {
+      const input = args.input as Record<string, unknown>;
+      const title = String(input.title ?? "").trim();
+      if (!title) throw new IpcError({ kind: "validation", field: "title", code: "required" });
+      const item = {
+        id: `0193f000-0000-7000-8000-${String(this.jobTargets.length + 1).padStart(12, "0")}`,
+        title,
+        sector: null,
+        experienceLevel: null,
+        contractType: (input.contractType as string | null | undefined) ?? null,
+        location: null,
+        description: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.jobTargets.unshift(item);
+      return item;
+    });
+    this.on("job_target_delete", (args) => {
+      this.jobTargets = this.jobTargets.filter((t) => t.id !== args.id);
+      return null;
+    });
+    this.on("cv_preview", () => ({
+      pages: [SVG_PAGE],
+      issues: [],
+      stats: { pageCount: 1, compileMs: 5, svgMs: 2 },
+    }));
+    this.on("cv_export_pdf", () => ({ saved: true, fileName: "CV.pdf" }));
+    this.on("cv_save_docx", () => ({ saved: true, fileName: "CV.docx" }));
+    this.on("cv_import_pick", () => ({ kind: "cancelled" }));
+    this.on("api_key_status", () =>
+      this.apiKeyHint === undefined ? { present: false, hint: null } : { present: true, hint: this.apiKeyHint },
+    );
+    this.on("api_key_save", (args) => {
+      const value = String(args.value ?? "").trim();
+      if (!value) throw new IpcError({ kind: "validation", field: "api_key", code: "required" });
+      if (/\s/.test(value)) throw new IpcError({ kind: "validation", field: "api_key", code: "format" });
+      this.apiKeyHint = value.length >= 16 ? `…${value.slice(-4)}` : null;
+      return { present: true, hint: this.apiKeyHint };
+    });
+    this.on("api_key_delete", () => {
+      const existed = this.apiKeyHint !== undefined;
+      this.apiKeyHint = undefined;
+      return existed;
+    });
+  }
+
+  /** Définit (ou remplace) la réponse d'une commande. */
+  on(cmd: string, handler: Handler): this {
+    this.handlers.set(cmd, handler);
+    return this;
+  }
+
+  callsOf(cmd: string) {
+    return this.calls.filter((c) => c.cmd === cmd).map((c) => c.args);
+  }
+
+  private handle(cmd: string, args: Record<string, unknown>) {
+    this.calls.push({ cmd, args });
+    const handler = this.handlers.get(cmd);
+    // Une commande inconnue est une erreur du test, pas un état à afficher.
+    if (!handler) throw new Error(`Commande non simulée : ${cmd}`);
+    return handler(args);
+  }
+
+  async install(page: Page) {
+    await page.exposeFunction("__cvIpc", async (cmd: string, args: Record<string, unknown>) => {
+      try {
+        return { ok: (await this.handle(cmd, args)) ?? null };
+      } catch (error) {
+        if (error instanceof IpcError) return { err: error.payload };
+        throw error;
+      }
+    });
+    await page.addInitScript(() => {
+      type Reply = { ok?: unknown; err?: unknown };
+      const w = window as unknown as Record<string, unknown> & {
+        __cvIpc: (cmd: string, args: unknown) => Promise<Reply>;
+      };
+      w.isTauri = true;
+      w.__TAURI_INTERNALS__ = {
+        invoke: async (cmd: string, args: unknown) => {
+          const sent =
+            args instanceof Uint8Array ? { __bytesLength: args.length, __head: Array.from(args.slice(0, 4)) } : (args ?? {});
+          const reply = await w.__cvIpc(cmd, sent);
+          if ("err" in reply) throw reply.err;
+          const value = reply.ok as { __base64?: string } | null;
+          if (value && typeof value === "object" && typeof value.__base64 === "string") {
+            return Uint8Array.from(atob(value.__base64), (c) => c.charCodeAt(0)).buffer;
+          }
+          return value;
+        },
+        transformCallback: () => 0,
+        unregisterCallback: () => undefined,
+        convertFileSrc: (path: string) => path,
+      };
+    });
+  }
+}

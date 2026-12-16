@@ -13,6 +13,19 @@ use tauri::Manager;
 
 const DB_FILE: &str = "cv-strategist.db";
 
+/// Remplacements réservés aux tests de bout en bout (`npm run e2e:app`).
+/// Compilés uniquement en mode développement : la version livrée les ignore,
+/// et ne peut donc pas être redirigée vers un autre dossier ou coffre.
+#[cfg(debug_assertions)]
+fn test_override(name: &str) -> Option<String> {
+    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
+}
+
+#[cfg(not(debug_assertions))]
+fn test_override(_name: &str) -> Option<String> {
+    None
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -26,7 +39,13 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
-            let dir = app.path().app_data_dir()?;
+            let dir = match test_override("CV_STRATEGIST_DATA_DIR") {
+                Some(d) => {
+                    log::warn!("dossier de données de test utilisé");
+                    std::path::PathBuf::from(d)
+                }
+                None => app.path().app_data_dir()?,
+            };
             std::fs::create_dir_all(&dir)?;
             let conn = db::open(&dir.join(DB_FILE)).map_err(|e| {
                 log::error!("ouverture de la base impossible : {e}");
@@ -34,7 +53,9 @@ pub fn run() {
             })?;
             app.manage(commands::Db(Mutex::new(conn)));
             app.manage(commands::PendingPdf::default());
-            let secrets = secrets::Secrets::windows()
+            let namespace = test_override("CV_STRATEGIST_SECRET_NAMESPACE")
+                .unwrap_or_else(|| secrets::DEFAULT_NAMESPACE.to_owned());
+            let secrets = secrets::Secrets::windows(&namespace)
                 .inspect_err(|_| log::error!("Gestionnaire d'identification Windows indisponible"))
                 .ok();
             app.manage(commands::SecretsState(secrets));
