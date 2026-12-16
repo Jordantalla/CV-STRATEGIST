@@ -27,4 +27,11 @@ describe("userMessage", () => {
     const e = new CommandError({ kind: "validation", field: "docx", code: "not_docx" });
     expect(userMessage(e)).toBe("Le document Word généré n'est pas valide.");
   });
+
+  it("explique chaque refus d'import sans détail technique", () => {
+    const e = new CommandError({ kind: "validation", field: "import", code: "extension_mismatch" });
+    expect(userMessage(e)).toMatch(/ne correspond pas à son contenu/);
+    const unknown = new CommandError({ kind: "validation", field: "import", code: "code_inconnu" });
+    expect(userMessage(unknown)).toBe("Le fichier est endommagé ou incomplet : il n'a pas pu être lu.");
+  });
 });

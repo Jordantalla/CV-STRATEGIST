@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { checkExtraction, type CvTextSource } from "../../core/ats/extraction";
-import { extractPdfText, joinItems, type PdfJsLike } from "./extract";
+import { extractPdfText, joinItems, pdfErrorCode, type PdfJsLike } from "./extract";
 
 const fixture = (name: string) => new URL(`../../../tests/fixtures/${name}`, import.meta.url);
 const cv = JSON.parse(readFileSync(fixture("cv-sample.json"), "utf8")) as CvTextSource;
@@ -44,5 +44,30 @@ describe("joinItems", () => {
       { str: "suite", hasEOL: true, transform: [1, 0, 0, 1, 160, 759] },
     ];
     expect(joinItems(items)).toBe("Camille Exemple\nAnalyste GRC junior suite\n");
+  });
+});
+
+/** PDF minimal d'une page sans aucun texte (comme une page scannée, image en moins). */
+const EMPTY_PAGE_PDF = `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >> endobj
+trailer << /Root 1 0 R >>
+%%EOF`;
+
+describe("PDF importé", () => {
+  it("une page sans texte est lue sans erreur et ne donne aucun texte", async () => {
+    const { assessText } = await import("../../core/import/assess");
+    const pages = await extractPdfText(pdfjs as unknown as PdfJsLike, new TextEncoder().encode(EMPTY_PAGE_PDF));
+    expect(pages).toHaveLength(1);
+    expect(assessText(pages.map((p) => p.text), pages.length)).toEqual(["no_text"]);
+  });
+
+  it("classe les échecs de lecture : mot de passe ou fichier endommagé", async () => {
+    expect(pdfErrorCode({ name: "PasswordException" })).toBe("encrypted");
+    const error = await extractPdfText(pdfjs as unknown as PdfJsLike, new TextEncoder().encode("%PDF-1.7 tronqué")).catch(
+      (e: unknown) => e,
+    );
+    expect(pdfErrorCode(error)).toBe("malformed");
   });
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getAppInfo, NativeUnavailableError, type AppInfo } from "../../lib/ipc";
 import { JobTargetsPoc } from "./JobTargetsPoc";
 import { CvRenderPoc } from "./CvRenderPoc";
+import { ImportPoc } from "./ImportPoc";
 
 type Status =
   | { kind: "loading" }
@@ -72,6 +73,7 @@ export function PocStatus() {
 
       <JobTargetsPoc />
       <CvRenderPoc />
+      <ImportPoc />
     </main>
   );
 }

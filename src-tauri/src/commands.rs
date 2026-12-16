@@ -7,11 +7,12 @@ use std::sync::Mutex;
 
 use rusqlite::Connection;
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
 use crate::error::AppError;
+use crate::import::{self, Imported, Paragraph};
 use crate::render::{self, model::CvRenderData, Preview};
 
 /// Connexion unique à la base, partagée entre les commandes.
@@ -191,6 +192,71 @@ pub async fn cv_save_docx(app: AppHandle, request: tauri::ipc::Request<'_>) -> R
         log::error!("tâche d'export DOCX interrompue : {e}");
         AppError::Render
     })?
+}
+
+/// PDF importé en attente d'extraction par pdf.js (un seul à la fois).
+#[derive(Default)]
+pub struct PendingPdf(pub Mutex<Option<Vec<u8>>>);
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ImportPick {
+    Cancelled,
+    #[serde(rename_all = "camelCase")]
+    Pdf { file_name: String, size: u64 },
+    #[serde(rename_all = "camelCase")]
+    Docx { file_name: String, size: u64, paragraphs: Vec<Paragraph> },
+    #[serde(rename_all = "camelCase")]
+    Txt { file_name: String, size: u64, paragraphs: Vec<Paragraph>, encoding: &'static str },
+}
+
+/// Ouvre la boîte de dialogue, lit et valide le fichier choisi. Le frontend
+/// ne fournit jamais de chemin. Rien n'est enregistré dans le profil ici.
+#[tauri::command]
+pub async fn cv_import_pick(app: AppHandle) -> Result<ImportPick, AppError> {
+    let worker = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = worker
+            .dialog()
+            .file()
+            .set_title("Importer un CV existant")
+            .add_filter("CV (PDF, Word, texte)", &["pdf", "docx", "txt"])
+            .blocking_pick_file()
+        else {
+            return Ok(ImportPick::Cancelled);
+        };
+        let path = path.into_path().map_err(|_| import::refuse("unreadable"))?;
+        let file_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let bytes = import::read_limited(&path)?;
+        let size = bytes.len() as u64;
+        let result = import::import_bytes(&file_name, bytes);
+        match &result {
+            Ok(_) => log::info!("import validé ({size} octets)"),
+            Err(AppError::Validation { code, .. }) => log::info!("import refusé : {code}"),
+            Err(_) => {}
+        }
+        Ok(match result? {
+            Imported::Pdf(bytes) => {
+                let pending = worker.state::<PendingPdf>();
+                *pending.0.lock().map_err(|_| AppError::Storage)? = Some(bytes);
+                ImportPick::Pdf { file_name, size }
+            }
+            Imported::Docx(paragraphs) => ImportPick::Docx { file_name, size, paragraphs },
+            Imported::Txt { paragraphs, encoding } => ImportPick::Txt { file_name, size, paragraphs, encoding },
+        })
+    })
+    .await
+    .map_err(|e| {
+        log::error!("tâche d'import interrompue : {e}");
+        AppError::Storage
+    })?
+}
+
+/// Remet (une seule fois) au frontend les octets du PDF validé par `cv_import_pick`.
+#[tauri::command]
+pub fn cv_import_pdf_bytes(pending: State<'_, PendingPdf>) -> Result<tauri::ipc::Response, AppError> {
+    let bytes = pending.0.lock().map_err(|_| AppError::Storage)?.take().ok_or(AppError::NotFound)?;
+    Ok(tauri::ipc::Response::new(bytes))
 }
 
 #[cfg(test)]

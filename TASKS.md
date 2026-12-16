@@ -78,7 +78,22 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Ouverture dans LibreOffice et Google Docs : non testée (non installés)
 - [ ] Mise en forme identique au PDF : volontairement « proche », police à harmoniser au lot L7
 
-### P0.6 à P0.9
+### P0.6 — Import d'un CV existant (PDF, Word, texte)
+- [x] Sélection par la boîte de dialogue native ; fichier lu par Rust, lecture bornée à 10 Mo (D-012)
+- [x] Type établi par signature binaire ; refus propres et expliqués : vide, trop gros, type non pris en charge, **extension trompeuse**, **document protégé par mot de passe**, ancien `.doc`, fichier endommagé, **archive piégée (zip bomb)**
+- [x] DOCX : paragraphes, niveaux de titre (Heading/Titre), listes, tabulations, sauts de ligne, tableaux, entités ; texte supprimé (suivi des modifications) et codes de champs ignorés ; aucune DTD ni entité externe résolue
+- [x] TXT : UTF-8, UTF-16, Windows-1252 ; binaire renommé en `.txt` refusé
+- [x] PDF : extraction par pdf.js ; PDF protégé → message dédié ; PDF sans texte → « probablement scanné », l'OCR viendra plus tard
+- [x] Journal sans nom de fichier ni contenu (vérifié : seuls la taille et le code de refus apparaissent)
+- [x] Tests Rust (15) : signatures, extensions trompeuses, OLE, zip bomb, lecture bornée du document, trop d'entrées, XML tronqué, entités DTD, encodages, fichier creux de 11 Mo, relecture du DOCX produit par l'application
+- [x] Fichiers réels (créés hors du dépôt) : `.docx` chiffré par Word → refusé ; zip bomb zip64 de 200 Mo → refusée en 1 ms ; exécutable renommé `.pdf` → refusé ; PDF renommé `.docx` → refusé ; fichier de 11 Mo → refusé ; texte Windows-1252 → accents restitués
+- [x] Vérifié dans l'application : import du PDF (2 pages, 62 paragraphes), du DOCX (60 paragraphes, 6 titres reconnus), du document protégé (message clair), du PDF sans texte (avertissement)
+- [x] `cargo test` 40/40 · clippy OK · Vitest 43/43 · lint, types, build OK · `npm audit` 0 vulnérabilité
+- [ ] Ordre de lecture des PDF en colonnes : heuristiques et corpus d'au moins 10 CV variés au lot L11
+- [ ] PDF protégé par mot de passe : vérifié par test unitaire de classification, pas avec un vrai PDF chiffré
+- [ ] Analyse en rubriques, écran de validation et enregistrement dans le profil : lot L11
+
+### P0.7 à P0.9
 - [ ] P0.6 — Import PDF/DOCX avec validation des fichiers
 - [ ] P0.7 — Secret dans le Gestionnaire d'identification Windows
 - [ ] P0.8 — Tests Playwright (IPC simulé + application réelle)

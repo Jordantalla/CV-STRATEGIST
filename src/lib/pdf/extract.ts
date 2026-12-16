@@ -77,3 +77,9 @@ export async function extractPdfText(pdfjs: PdfJsLike, bytes: Uint8Array): Promi
     await task.destroy(); // libère le worker et la mémoire, y compris en cas d'erreur
   }
 }
+
+/** Cause d'échec de lecture d'un PDF, traduite en code d'import. */
+export function pdfErrorCode(error: unknown): "encrypted" | "malformed" {
+  const name = (error as { name?: unknown } | null)?.name;
+  return name === "PasswordException" ? "encrypted" : "malformed";
+}

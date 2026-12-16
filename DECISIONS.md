@@ -91,3 +91,17 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 **Règles de structure (ATS) :** Titre 1 pour le nom, Titre 2 pour les rubriques, listes Word natives, langue déclarée, aucun tableau, aucune zone de texte, aucune image ; la période est alignée par une tabulation.
 
 **Fidélité :** la mise en forme est proche du PDF, pas identique. La police est Cambria, installée avec Office, pour que le document s'affiche pareil sur un autre poste ; elle sera revue avec les polices du PDF au lot L7 (D-009).
+
+## D-012 — Import : Rust valide, pdf.js extrait le PDF (16/12/2026)
+
+**Statut :** validée (P0.6).
+
+**Décision :**
+- Le fichier est choisi dans la boîte de dialogue native et **lu par Rust** : l'interface ne fournit jamais de chemin. La lecture est bornée à 10 Mo, même si le fichier grossit pendant la lecture.
+- Le type est établi par la **signature binaire**. Une extension qui contredit le contenu est refusée (`extension_mismatch`), tout comme une extension connue sans la signature attendue (`malformed`). Le conteneur OLE est reconnu : `.docx` chiffré par mot de passe (`encrypted`) ou ancien `.doc` (`legacy_doc`).
+- **DOCX** : extraction en Rust (`zip` 9.9 sans fonctions par défaut, `quick-xml` 0.42, licences MIT). Limites : 1 000 entrées, 100 Mo décompressés annoncés, 20 Mo réellement lus pour `word/document.xml` (protège même si l'archive ment sur les tailles). Aucune DTD ni entité externe n'est résolue.
+- **TXT** : UTF-8 (avec ou sans BOM), UTF-16 avec BOM, sinon Windows-1252 ; un octet nul signale un binaire renommé.
+- **PDF** : Rust valide puis conserve les octets en mémoire (un seul import en attente). L'interface les récupère une seule fois et pdf.js en extrait le texte (même extracteur que la relecture ATS, P0.4). Un mot de passe donne `encrypted`. Un document sans texte est signalé comme probablement scanné ; l'OCR est reporté.
+- Le journal ne contient que la taille et le code de refus, jamais le nom du fichier ni son contenu.
+
+**Limites connues :** ordre de lecture des PDF en colonnes non traité (heuristiques prévues au lot L11) ; rien n'est encore enregistré dans le profil (écran de validation au lot L11).

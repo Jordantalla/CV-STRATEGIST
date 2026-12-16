@@ -144,3 +144,32 @@ export const cvRender = {
   /** Enregistre un .docx (octets bruts) via la boîte de dialogue native. */
   saveDocx: (bytes: Uint8Array) => call("cv_save_docx", exportSchema, bytes),
 };
+
+// --- Import d'un CV existant -------------------------------------------------
+
+const paragraphSchema = z.object({
+  text: z.string(),
+  heading: z.number().int().min(1).max(9).nullable(),
+  listItem: z.boolean(),
+});
+
+const importPickSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("cancelled") }),
+  z.object({ kind: z.literal("pdf"), fileName: z.string(), size: z.number() }),
+  z.object({ kind: z.literal("docx"), fileName: z.string(), size: z.number(), paragraphs: z.array(paragraphSchema) }),
+  z.object({
+    kind: z.literal("txt"),
+    fileName: z.string(),
+    size: z.number(),
+    paragraphs: z.array(paragraphSchema),
+    encoding: z.string(),
+  }),
+]);
+export type ImportPick = z.infer<typeof importPickSchema>;
+
+export const cvImport = {
+  /** Boîte de dialogue native + validation du fichier par Rust. */
+  pick: () => call("cv_import_pick", importPickSchema),
+  /** Octets du PDF validé par `pick` (remis une seule fois). */
+  pdfBytes: () => call("cv_import_pdf_bytes", z.instanceof(ArrayBuffer)).then((b) => new Uint8Array(b)),
+};

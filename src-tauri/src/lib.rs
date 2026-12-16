@@ -3,6 +3,7 @@
 mod commands;
 mod db;
 mod error;
+mod import;
 mod render;
 
 use std::sync::Mutex;
@@ -31,6 +32,7 @@ pub fn run() {
                 e
             })?;
             app.manage(commands::Db(Mutex::new(conn)));
+            app.manage(commands::PendingPdf::default());
             log::info!("base ouverte");
             Ok(())
         })
@@ -44,6 +46,8 @@ pub fn run() {
             commands::cv_export_pdf,
             commands::cv_pdf_bytes,
             commands::cv_save_docx,
+            commands::cv_import_pick,
+            commands::cv_import_pdf_bytes,
         ])
         .run(tauri::generate_context!())
         .expect("échec du démarrage de l'application");

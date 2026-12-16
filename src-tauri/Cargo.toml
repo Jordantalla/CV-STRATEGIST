@@ -31,6 +31,8 @@ typst-assets = { version = "0.15", features = ["fonts"] }
 typst-as-lib = { version = "0.18", default-features = false }
 typst-layout = "0.15"
 tauri-plugin-dialog = "2"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+quick-xml = "0.42.0"
 
 # https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
