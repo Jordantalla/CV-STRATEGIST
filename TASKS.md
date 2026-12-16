@@ -47,12 +47,26 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] **Détection automatique (critère 5)** : vérifiée dans l'application (« Le CV fait 2 pages pour 1 visée(s) ») et par tests pour les 4 types de problèmes
 - [x] `cargo test` 22/22 (+ 2 tests manuels ignorés) · clippy OK · Vitest 13/13 · lint et types OK
 - [ ] Bouton « Exporter en PDF » : la boîte de dialogue native n'a pas été testée automatiquement — **à vérifier à la main**
-- [ ] Texte sélectionnable et ordre de lecture du PDF : vérification outillée en P0.4
+- [x] Texte sélectionnable et ordre de lecture du PDF : vérifiés en P0.4
 - [ ] Polices définitives (Libertinus Serif provisoire) et poids de l'exécutable : voir D-009
 - [ ] Première compilation longue (environ 6 min) à cause de l'optimisation des dépendances en dev : à surveiller
 
-### P0.4 à P0.9
-- [ ] P0.4 — Relecture du PDF exporté (ordre de lecture, accents, liens)
+### P0.4 — Relecture du PDF comme un ATS
+- [x] pdf.js 6.5 (Apache-2.0), chargé à la demande dans un Web Worker ; `isEvalSupported: false`, limite de 20 pages, ressources libérées même en cas d'erreur
+- [x] Commande `cv_pdf_bytes` : PDF transmis en binaire brut (sans JSON)
+- [x] Contrôle pur `core/ats/extraction` : fragments attendus présents, dans l'ordre, accents intacts, espaces intacts, **aucun mot collé à son voisin**, liens `mailto:`/`https://` cliquables, coordonnées renseignées lisibles en page 1
+- [x] Extraction tenant compte des changements de ligne (position verticale), pas seulement des indicateurs de fin de ligne de pdf.js
+- [x] Liens cliquables dans le modèle (e-mail → `mailto:`, adresses web → `https://` uniquement)
+- [x] Jeu de test fictif de 2 pages (`tests/fixtures/cv-sample.json` + PDF) ; un test Rust échoue si le PDF commité est périmé (Typst produit un PDF déterministe)
+- [x] Test d'intégration : le vrai PDF Typst relu par pdf.js → 0 absent, 0 désordre, 0 accent ni espace altéré, tous les liens présents, « Œnologie » conservé
+- [x] Défauts réels trouvés et corrigés grâce au contrôle : **adresse web coupée en fin de ligne** (coordonnées rendues insécables) ; **nom et titre lus collés** (extraction par position) ; **faux positif « téléphone »** sur « ISO 27005 » (contrôle fondé sur les coordonnées renseignées)
+- [x] Vérifié dans l'application : relecture en 120 à 300 ms, rapport et texte extrait affichés
+- [x] Métadonnées PDF : titre, auteur et langue (`fr`) renseignés
+- [x] `cargo test` 24/24 · clippy OK · Vitest 29/29 · lint et types OK
+- [ ] Mise en page en deux colonnes : à tester quand un modèle deux colonnes existera (L7) ; le contrôle d'ordre est déjà testé sur un cas simulé
+- [ ] Relecture avec d'autres extracteurs (pdftotext, etc.) : non faite ; pdf.js seul
+
+### P0.5 à P0.9
 - [ ] P0.5 — Export DOCX
 - [ ] P0.6 — Import PDF/DOCX avec validation des fichiers
 - [ ] P0.7 — Secret dans le Gestionnaire d'identification Windows

@@ -26,7 +26,24 @@
 #if cv.person.headline != none {
   block(below: 0.4em, text(size: 1.15em, cv.person.headline))
 }
-#text(fill: muted, cv.person.contacts.join("  ·  "))
+// Coordonnées : les adresses e-mail et web deviennent des liens cliquables.
+// Seuls les schémas mailto: et https:// sont produits.
+#let contact(c) = {
+  if c.contains("@") and not c.contains(" ") and not c.contains("/") {
+    link("mailto:" + c, c)
+  } else if c.starts-with("https://") {
+    link(c, c)
+  } else if lower(c).contains(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+(/\\S*)?$")) {
+    link("https://" + c, c)
+  } else {
+    c
+  }
+}
+// Chaque coordonnée est insécable (box) : un ATS doit lire une adresse
+// complète, jamais coupée en fin de ligne. Le retour à la ligne se fait
+// entre deux coordonnées. Une coordonnée plus longue que la ligne est
+// signalée par l'analyse « hors marges ».
+#text(fill: muted, cv.person.contacts.map(c => box(contact(c))).join("  ·  "))
 
 #for s in cv.sections {
   heading(level: 2, s.title)

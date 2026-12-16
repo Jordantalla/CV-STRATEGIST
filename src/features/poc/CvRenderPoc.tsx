@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { cvRender, NativeUnavailableError, type CvPreview, type LayoutIssue } from "../../lib/ipc";
 import { userMessage } from "../../lib/errors";
 import { sampleCv } from "./sampleCv";
+import { AtsReadbackPoc } from "./AtsReadbackPoc";
 
 const DEBOUNCE_MS = 150;
 
@@ -149,6 +150,7 @@ export function CvRenderPoc() {
               </>
             )}
           </div>
+          <AtsReadbackPoc data={sampleCv(summary, extra, maxPages)} />
         </div>
 
         <div className="flex flex-col gap-4" aria-label="Aperçu du CV">

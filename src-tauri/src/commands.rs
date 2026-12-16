@@ -81,6 +81,19 @@ pub async fn cv_preview(data: CvRenderData) -> Result<Preview, AppError> {
         })?
 }
 
+/// Renvoie les octets du PDF (sans l'enregistrer), pour la relecture ATS
+/// côté interface. Transmis en binaire brut, sans encodage JSON.
+#[tauri::command]
+pub async fn cv_pdf_bytes(data: CvRenderData) -> Result<tauri::ipc::Response, AppError> {
+    let bytes = tauri::async_runtime::spawn_blocking(move || render::pdf(&data))
+        .await
+        .map_err(|e| {
+            log::error!("tâche PDF interrompue : {e}");
+            AppError::Render
+        })??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportResult {

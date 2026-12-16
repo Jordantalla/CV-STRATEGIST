@@ -158,6 +158,34 @@ pub(crate) mod tests {
         assert_eq!(pdf(&data).unwrap_err(), AppError::Validation { field: "person.name", code: "required" });
     }
 
+    const FIXTURE_JSON: &str = include_str!("../../../tests/fixtures/cv-sample.json");
+    const FIXTURE_PDF: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/cv-sample.pdf");
+
+    fn fixture() -> CvRenderData {
+        serde_json::from_str(FIXTURE_JSON).expect("fixture valide")
+    }
+
+    #[test]
+    fn la_fixture_fait_deux_pages_sans_probleme() {
+        let p = preview(&fixture()).unwrap();
+        assert_eq!(p.stats.page_count, 2);
+        assert_eq!(p.issues, vec![]);
+    }
+
+    /// Le PDF commité doit correspondre au modèle actuel : sinon les tests
+    /// d'extraction côté interface vérifieraient un PDF périmé.
+    #[test]
+    fn fixture_reste_coherente() {
+        let committed = std::fs::read(FIXTURE_PDF).expect("cv-sample.pdf absent : lancer regenere_fixture_pdf");
+        assert!(committed == pdf(&fixture()).unwrap(), "cv-sample.pdf est périmé : lancer regenere_fixture_pdf");
+    }
+
+    #[test]
+    #[ignore]
+    fn regenere_fixture_pdf() {
+        std::fs::write(FIXTURE_PDF, pdf(&fixture()).unwrap()).unwrap();
+    }
+
     /// Écrit l'aperçu SVG et le PDF du même CV dans `CV_POC_OUT`, pour une
     /// comparaison visuelle manuelle (critère 4 de la preuve technique).
     #[test]

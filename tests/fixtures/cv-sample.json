@@ -1,0 +1,203 @@
+{
+  "lang": "fr",
+  "person": {
+    "name": "Camille Exemple-Lefèvre",
+    "headline": "Analyste GRC junior — gouvernance, risques et conformité",
+    "contacts": [
+      "Lyon, France",
+      "+33 6 00 00 00 00",
+      "camille@example.org",
+      "linkedin.com/in/exemple",
+      "https://exemple.org/portfolio"
+    ]
+  },
+  "layout": {
+    "fontSize": 10.5,
+    "marginMm": 18,
+    "accent": "#1f4e79",
+    "maxPages": 2
+  },
+  "sections": [
+    {
+      "kind": "text",
+      "title": "Profil",
+      "text": "Diplômée en management des systèmes d'information, je recherche un stage en gestion des risques cyber. Intérêt marqué pour la conformité réglementaire (NIS2, DORA) et l'amélioration continue."
+    },
+    {
+      "kind": "entries",
+      "title": "Expérience professionnelle",
+      "entries": [
+        {
+          "title": "Stagiaire analyste risques",
+          "org": "Société fictive Œnologie & Cie",
+          "place": "Lyon",
+          "period": "février 2025 – juillet 2025",
+          "bullets": [
+            "Participation à une analyse de risques selon la méthode EBIOS Risk Manager.",
+            "Mise à jour du registre des risques et suivi des plans de traitement."
+          ]
+        },
+        {
+          "title": "Technicien support",
+          "org": "Société fictive Béta",
+          "place": "Villeurbanne",
+          "period": "2023 – 2024",
+          "bullets": [
+            "Traitement des demandes d'assistance de niveau 1 et 2 ; rédaction de procédures."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 1",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 1).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 2",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 2).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 3",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 3).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 4",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 4).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 5",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 5).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 6",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 6).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 7",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 7).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 8",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 8).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 9",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 9).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 10",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 10).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 11",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 11).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        },
+        {
+          "title": "Mission fictive n° 12",
+          "org": "Organisation à but non lucratif",
+          "place": null,
+          "period": "2019 – 2020",
+          "bullets": [
+            "Élaboration d'un tableau de bord de conformité (mission 12).",
+            "Coordination avec l'équipe réseau, sécurité et qualité."
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "entries",
+      "title": "Formation",
+      "entries": [
+        {
+          "title": "Master Management des systèmes d'information",
+          "org": "Établissement fictif",
+          "place": "Créteil",
+          "period": "2023 – 2025",
+          "bullets": []
+        }
+      ]
+    },
+    {
+      "kind": "list",
+      "title": "Compétences",
+      "items": [
+        "Gestion des risques (ISO 27005)",
+        "EBIOS Risk Manager",
+        "Python",
+        "Sécurité des réseaux"
+      ]
+    },
+    {
+      "kind": "list",
+      "title": "Langues",
+      "items": [
+        "Français : langue maternelle",
+        "Anglais : B2 (déclaré)"
+      ]
+    }
+  ]
+}

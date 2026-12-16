@@ -134,4 +134,7 @@ const exportSchema = z.object({ saved: z.boolean(), fileName: z.string().nullabl
 export const cvRender = {
   preview: (data: CvRenderData) => call("cv_preview", previewSchema, { data }),
   exportPdf: (data: CvRenderData) => call("cv_export_pdf", exportSchema, { data }),
+  /** Octets du PDF, transmis en binaire brut (ArrayBuffer). */
+  pdfBytes: (data: CvRenderData) =>
+    call("cv_pdf_bytes", z.instanceof(ArrayBuffer), { data }).then((b) => new Uint8Array(b)),
 };
