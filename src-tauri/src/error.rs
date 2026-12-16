@@ -17,6 +17,9 @@ pub enum AppError {
 
     #[error("erreur de stockage")]
     Storage,
+
+    #[error("erreur de mise en page")]
+    Render,
 }
 
 impl From<rusqlite::Error> for AppError {

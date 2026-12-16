@@ -19,6 +19,7 @@ const appErrorSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("validation"), field: z.string(), code: z.string() }),
   z.object({ kind: z.literal("not_found") }),
   z.object({ kind: z.literal("storage") }),
+  z.object({ kind: z.literal("render") }),
 ]);
 export type AppErrorPayload = z.infer<typeof appErrorSchema>;
 
@@ -89,4 +90,48 @@ export const jobTargets = {
   create: (input: JobTargetInput) => call("job_target_create", jobTargetSchema, { input }),
   update: (id: string, input: JobTargetInput) => call("job_target_update", jobTargetSchema, { id, input }),
   remove: (id: string) => call("job_target_delete", z.null(), { id }),
+};
+
+// --- Rendu des CV (P0.3) ------------------------------------------------------
+
+export interface CvEntry {
+  title: string;
+  org: string | null;
+  place: string | null;
+  period: string;
+  bullets: string[];
+}
+
+export type CvSection =
+  | { kind: "text"; title: string; text: string }
+  | { kind: "entries"; title: string; entries: CvEntry[] }
+  | { kind: "list"; title: string; items: string[] };
+
+export interface CvRenderData {
+  lang: "fr" | "en";
+  person: { name: string; headline: string | null; contacts: string[] };
+  layout: { fontSize: number; marginMm: number; accent: string; maxPages: number };
+  sections: CvSection[];
+}
+
+const issueSchema = z.discriminatedUnion("code", [
+  z.object({ code: z.literal("overflow"), page_count: z.number(), max_pages: z.number() }),
+  z.object({ code: z.literal("nearly_empty_last_page"), fill_ratio: z.number() }),
+  z.object({ code: z.literal("font_too_small"), smallest_pt: z.number() }),
+  z.object({ code: z.literal("outside_margins"), page: z.number(), excerpt: z.string() }),
+]);
+export type LayoutIssue = z.infer<typeof issueSchema>;
+
+const previewSchema = z.object({
+  pages: z.array(z.string().startsWith("<svg")),
+  issues: z.array(issueSchema),
+  stats: z.object({ pageCount: z.number(), compileMs: z.number(), svgMs: z.number() }),
+});
+export type CvPreview = z.infer<typeof previewSchema>;
+
+const exportSchema = z.object({ saved: z.boolean(), fileName: z.string().nullable() });
+
+export const cvRender = {
+  preview: (data: CvRenderData) => call("cv_preview", previewSchema, { data }),
+  exportPdf: (data: CvRenderData) => call("cv_export_pdf", exportSchema, { data }),
 };

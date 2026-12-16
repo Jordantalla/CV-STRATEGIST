@@ -35,8 +35,23 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Copie de sauvegarde automatique avant migration — reportée au lot L13 (sauvegarde/restauration)
 - [ ] Écran d'erreur si la base ne s'ouvre pas (aujourd'hui l'application s'arrête en journalisant l'erreur) — lot L1
 
-### P0.3 à P0.9
-- [ ] P0.3 — Typst : aperçu SVG + export PDF, latence, détection de débordement
+### P0.3 — Rendu Typst (aperçu et export)
+- [x] Typst 0.15.1 embarqué via `typst-as-lib` 0.18 (MIT) ; moteur construit une seule fois, cache incrémental
+- [x] Modèle `templates/ats-minimal.typ` : une colonne, titres conventionnels, données JSON insérées comme **texte** (test : du balisage Typst dans les données n'est pas exécuté)
+- [x] Données de rendu validées côté Rust (champs inconnus refusés, longueurs, nombres d'éléments, couleur hexadécimale)
+- [x] Aperçu SVG par page et export PDF depuis le même document compilé
+- [x] Analyse de mise en page : débordement du nombre de pages visé, dernière page presque vide (< 15 %), police < 9 pt, texte hors marges (5 tests)
+- [x] Commandes `cv_preview` (hors fil principal) et `cv_export_pdf` (chemin fourni **uniquement** par la boîte de dialogue native)
+- [x] **Latence (critère 3, < 300 ms)** : CV de 2 pages, 20 modifications de texte : **médiane 14,6 ms, max 20,8 ms** (build dev, dépendances optimisées) ; dans l'application, aller-retour complet IPC + affichage : 19 à 50 ms
+- [x] **Aperçu = PDF (critère 4)** : même CV rendu en SVG et en PDF, comparaison visuelle côte à côte : mise en page identique (même moteur, même document) ; SVG sans script ni `foreignObject`, dimensions A4 exactes
+- [x] **Détection automatique (critère 5)** : vérifiée dans l'application (« Le CV fait 2 pages pour 1 visée(s) ») et par tests pour les 4 types de problèmes
+- [x] `cargo test` 22/22 (+ 2 tests manuels ignorés) · clippy OK · Vitest 13/13 · lint et types OK
+- [ ] Bouton « Exporter en PDF » : la boîte de dialogue native n'a pas été testée automatiquement — **à vérifier à la main**
+- [ ] Texte sélectionnable et ordre de lecture du PDF : vérification outillée en P0.4
+- [ ] Polices définitives (Libertinus Serif provisoire) et poids de l'exécutable : voir D-009
+- [ ] Première compilation longue (environ 6 min) à cause de l'optimisation des dépendances en dev : à surveiller
+
+### P0.4 à P0.9
 - [ ] P0.4 — Relecture du PDF exporté (ordre de lecture, accents, liens)
 - [ ] P0.5 — Export DOCX
 - [ ] P0.6 — Import PDF/DOCX avec validation des fichiers

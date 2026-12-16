@@ -3,6 +3,7 @@
 mod commands;
 mod db;
 mod error;
+mod render;
 
 use std::sync::Mutex;
 
@@ -13,6 +14,7 @@ const DB_FILE: &str = "cv-strategist.db";
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -38,6 +40,8 @@ pub fn run() {
             commands::job_target_create,
             commands::job_target_update,
             commands::job_target_delete,
+            commands::cv_preview,
+            commands::cv_export_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("échec du démarrage de l'application");

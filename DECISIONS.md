@@ -63,3 +63,19 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 **Raison :** `rusqlite_migration` 2.9 exige `rusqlite` 0.43, incompatible avec `rusqlite` 0.44 (conflit sur la bibliothèque native `sqlite3`). Le besoin est simple ; une dépendance de moins.
 
 **Règle :** une migration publiée n'est jamais modifiée ; on en ajoute une nouvelle.
+
+## D-009 — Polices provisoires du rendu (16/12/2026)
+
+**Statut :** provisoire (P0.3), à revoir au lot L7 (modèles).
+
+**Décision :** la preuve technique utilise les polices fournies par `typst-assets` (Libertinus Serif notamment, licence OFL), embarquées dans l'exécutable.
+
+**À revoir :** `typst-assets` embarque aussi des polices inutiles pour un CV (mathématiques, Foxit), ce qui alourdit l'exécutable. Au lot L7, on n'embarquera que les fichiers des polices retenues (par exemple Source Sans 3 / Source Serif 4, OFL), via `include_bytes!`.
+
+## D-010 — Optimisation des dépendances en mode développement (16/12/2026)
+
+**Statut :** validée (P0.3).
+
+**Décision :** `[profile.dev.package."*"] opt-level = 2`. Sans optimisation, Typst est trop lent pour juger l'aperçu en développement. Le code du projet reste en `opt-level = 0` pour que les recompilations restent rapides.
+
+**Coût :** la toute première compilation prend environ 6 minutes ; les suivantes ne recompilent que le projet.

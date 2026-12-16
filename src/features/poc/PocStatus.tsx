@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getAppInfo, NativeUnavailableError, type AppInfo } from "../../lib/ipc";
 import { JobTargetsPoc } from "./JobTargetsPoc";
+import { CvRenderPoc } from "./CvRenderPoc";
 
 type Status =
   | { kind: "loading" }
@@ -36,7 +37,7 @@ export function PocStatus() {
   }, []);
 
   return (
-    <main className="mx-auto flex h-full max-w-xl flex-col justify-center gap-4 px-8">
+    <main className="mx-auto flex max-w-6xl flex-col gap-4 px-8 py-8">
       <h1 className="text-2xl font-semibold">CV Strategist</h1>
       <p className="text-ink-muted">Phase 0 — preuve technique</p>
 
@@ -70,6 +71,7 @@ export function PocStatus() {
       </section>
 
       <JobTargetsPoc />
+      <CvRenderPoc />
     </main>
   );
 }

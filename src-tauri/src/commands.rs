@@ -7,10 +7,12 @@ use std::sync::Mutex;
 
 use rusqlite::Connection;
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
 use crate::error::AppError;
+use crate::render::{self, model::CvRenderData, Preview};
 
 /// Connexion unique à la base, partagée entre les commandes.
 pub struct Db(pub Mutex<Connection>);
@@ -65,6 +67,59 @@ pub fn job_target_update(
 pub fn job_target_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     let id = job_target::parse_id(&id)?;
     db.with(|conn| job_target::delete(conn, &id))
+}
+
+/// Compile le CV et renvoie l'aperçu SVG, les problèmes détectés et les mesures.
+/// Exécuté hors du fil principal : la compilation est coûteuse en calcul.
+#[tauri::command]
+pub async fn cv_preview(data: CvRenderData) -> Result<Preview, AppError> {
+    tauri::async_runtime::spawn_blocking(move || render::preview(&data))
+        .await
+        .map_err(|e| {
+            log::error!("tâche d'aperçu interrompue : {e}");
+            AppError::Render
+        })?
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    /// `false` si l'utilisateur a annulé la boîte d'enregistrement.
+    pub saved: bool,
+    pub file_name: Option<String>,
+}
+
+/// Exporte en PDF. Le chemin vient exclusivement de la boîte de dialogue
+/// native : le frontend ne fournit jamais de chemin de fichier.
+#[tauri::command]
+pub async fn cv_export_pdf(app: AppHandle, data: CvRenderData) -> Result<ExportResult, AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let bytes = render::pdf(&data)?;
+        let Some(path) = app
+            .dialog()
+            .file()
+            .set_title("Exporter le CV en PDF")
+            .set_file_name("CV.pdf")
+            .add_filter("Document PDF", &["pdf"])
+            .blocking_save_file()
+        else {
+            return Ok(ExportResult { saved: false, file_name: None });
+        };
+        let path = path.into_path().map_err(|_| AppError::Storage)?;
+        std::fs::write(&path, bytes).map_err(|e| {
+            log::error!("écriture du PDF impossible : {}", e.kind());
+            AppError::Storage
+        })?;
+        Ok(ExportResult {
+            saved: true,
+            file_name: path.file_name().map(|n| n.to_string_lossy().into_owned()),
+        })
+    })
+    .await
+    .map_err(|e| {
+        log::error!("tâche d'export interrompue : {e}");
+        AppError::Render
+    })?
 }
 
 #[cfg(test)]

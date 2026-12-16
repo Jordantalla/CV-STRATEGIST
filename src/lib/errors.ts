@@ -27,6 +27,8 @@ export function userMessage(error: unknown): string {
         return "Cet élément n'existe plus. La liste a peut-être changé : actualisez-la.";
       case "storage":
         return "L'enregistrement a échoué. Vos données précédentes sont intactes ; réessayez.";
+      case "render":
+        return "La mise en page du CV a échoué. Vos données sont intactes ; modifiez le contenu ou réessayez.";
     }
   }
   return "Une erreur inattendue est survenue. Réessayez ; si le problème persiste, redémarrez l'application.";
