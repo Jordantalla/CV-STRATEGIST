@@ -6,7 +6,7 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 
 ## D-001 — Architecture générale (15/12/2026)
 
-**Statut :** validée par le porteur du projet ; confirmation définitive attendue au rapport de preuve technique (Phase 0).
+**Statut :** confirmée par la preuve technique (`docs/POC_REPORT.md`, 16/12/2026), sous réserve du test d'installation sur Windows 10 et 11 vierges.
 
 **Décision :** application de bureau **Tauri 2** (Rust) avec un frontend **React + TypeScript + Vite + Tailwind CSS**, stockage **SQLite** (`rusqlite`), le tout local-first.
 
@@ -18,7 +18,7 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 
 ## D-002 — Moteur de rendu des CV : Typst embarqué (15/12/2026)
 
-**Statut :** validée, **sous réserve** des critères 3 à 5 de la preuve technique (`PROPOSITION_TECHNIQUE.md` §12).
+**Statut :** confirmée (`docs/POC_REPORT.md`) : critères 3 à 5 atteints (aperçu en 15 à 50 ms pour un seuil de 300 ms).
 
 **Décision :** Typst (crate Rust) produit **à la fois** l'aperçu (SVG) et l'export PDF.
 
@@ -133,3 +133,13 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 **Isolement :** l'application lit `CV_STRATEGIST_DATA_DIR` et `CV_STRATEGIST_SECRET_NAMESPACE` **uniquement dans une version de développement** (`cfg(debug_assertions)`). La version livrée les ignore : elle ne peut pas être redirigée vers un autre dossier ou un autre coffre.
 
 **Non couvert automatiquement :** les boîtes de dialogue natives de Windows (export, import), qui sont hors de la page. Elles ont été vérifiées par pilotage du bureau en P0.5 et P0.6, et leurs résultats (enregistré, annulé, refusé) sont simulés dans les tests IPC.
+
+## D-015 — Installateurs : NSIS recommandé, français seul (16/12/2026)
+
+**Statut :** validée (P0.9).
+
+**Décision :** deux installateurs en français. **NSIS** est l'installateur recommandé : il installe pour l'utilisateur courant, sans droits administrateur, dans `%LOCALAPPDATA%\CV Strategist`. Le **MSI** (langue 1036) installe pour toute la machine et sert au déploiement en entreprise. Si WebView2 manque, le programme d'amorçage de Microsoft est téléchargé silencieusement.
+
+**Raisons :** CV Strategist est une application personnelle (un profil par session Windows, A7). Une installation sans droits administrateur évite une invite UAC et convient aux postes verrouillés. La désinstallation conserve les données de l'utilisateur : l'effacement sera une action explicite dans l'application.
+
+**À revoir :** signature de code (A11) et mises à jour automatiques, avant toute diffusion.

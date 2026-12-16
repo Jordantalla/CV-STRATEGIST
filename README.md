@@ -12,6 +12,7 @@ Application de bureau Windows pour concevoir, adapter et optimiser ses CV à par
 | [`PROPOSITION_TECHNIQUE.md`](PROPOSITION_TECHNIQUE.md) | Architecture, modèle de données, stratégies, plan de tests |
 | [`DECISIONS.md`](DECISIONS.md) | Journal des décisions |
 | [`TASKS.md`](TASKS.md) | Avancement vérifié |
+| [`docs/POC_REPORT.md`](docs/POC_REPORT.md) | Rapport de la preuve technique (Phase 0) |
 | [`CLAUDE.md`](CLAUDE.md) | Politique de design du projet |
 
 ## Prérequis (Windows 10/11 64 bits)
@@ -34,7 +35,7 @@ npm run e2e          # tests de bout en bout, IPC simulé (Playwright + Edge)
 npm run e2e:app      # tests de bout en bout sur l'application réelle (compile d'abord)
 npm run lint         # ESLint
 npm run typecheck    # vérification de types
-npm run tauri build  # installateurs NSIS et MSI
+npm run tauri build  # installateurs NSIS (recommandé) et MSI, en français
 ```
 
 Tests Rust : `cargo test --manifest-path src-tauri/Cargo.toml`
