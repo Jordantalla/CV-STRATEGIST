@@ -94,7 +94,6 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Analyse en rubriques, écran de validation et enregistrement dans le profil : lot L11
 
 ### P0.7 à P0.9
-- [ ] P0.6 — Import PDF/DOCX avec validation des fichiers
 - [ ] P0.7 — Secret dans le Gestionnaire d'identification Windows
 - [ ] P0.8 — Tests Playwright (IPC simulé + application réelle)
 - [ ] P0.9 — Installation sur Windows 10 et 11 propres
