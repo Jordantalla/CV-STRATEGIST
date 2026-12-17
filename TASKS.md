@@ -19,7 +19,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] `npm run tauri dev` : l'application démarre et affiche « Connecté — CV Strategist 0.1.0 » (texte lu dans la fenêtre via DevTools ; 1280×800 à 125 %)
 - [x] `npm run tauri build` : `CV Strategist_0.1.0_x64-setup.exe` (NSIS, 1,37 Mo) et `.msi` (2,0 Mo) produits
 - [x] Installateurs en français : traité en P0.9
-- [x] Installation / désinstallation : testées en P0.9 sous Windows 11 (machines vierges : voir P0.9)
+- [x] Installation / désinstallation : testées en P0.9 sous Windows 11, y compris vierge (Windows 10 : voir P0.9)
 
 ### P0.2 — SQLite
 - [x] `rusqlite` 0.44 (SQLite embarqué) ; base dans `%APPDATA%\com.cvstrategist.app\cv-strategist.db`
@@ -125,6 +125,9 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Sous Windows 11 (ce poste) : installation silencieuse en 3,4 s → entrée « Applications installées », raccourci menu Démarrer ; lancement de la version installée → interface embarquée, canal connecté, aperçu affiché ; désinstallation en 7,4 s → dossier, entrée et raccourci supprimés, données de l'utilisateur conservées
 - [x] Mémoire au repos mesurée : 16,5 Mo (application) + 177 Mo (WebView2), mémoire privée
 - [x] Rapport `docs/POC_REPORT.md` : 10 critères évalués ; D-001 et D-002 confirmées
-- [ ] **Windows 10 et Windows 11 vierges** : non testés (ni Windows Sandbox ni image de Windows disponible) ; procédure écrite dans le rapport
-- [ ] Écrans de l'installateur NSIS non affichés (test silencieux) ; installation du MSI (droits administrateur) non faite
+- [x] **Windows 11 vierge (Windows Sandbox)** : NSIS installé en 4,7 s, lancé (processus WebView2, base créée), désinstallé en 6,1 s proprement ; MSI installé (code 0, 124 s) puis désinstallé (3,2 s) ; deux passages concordants
+- [ ] Parcours fonctionnel dans l'interface sur machine vierge : impossible à automatiser dans le Sandbox (contrôle à distance de WebView2 ignoré) ; vérifié sur ce poste seulement
+- [ ] Clé `HKCU\Software\CV Strategist` laissée par la désinstallation NSIS (le MSI réutilise alors le dossier de l'utilisateur) ; raccourci du MSI introuvable : à corriger
+- [ ] **Windows 10 vierge** : non testé ; procédure écrite dans le rapport
+- [ ] Écrans de l'installateur NSIS : seul le premier vu (en français)
 - [ ] Signature de code (SmartScreen) : décision A11

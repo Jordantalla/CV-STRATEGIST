@@ -9,7 +9,7 @@ Ce rapport confronte la preuve technique aux dix critères de validation de `PRO
 
 | # | Critère | Résultat |
 |---|---|---|
-| 1 | L'application démarre ; installation et désinstallation propres sur Windows 10 et 11 | **Atteint sous Windows 11** (installation, lancement, désinstallation) ; **Windows 10 et machine vierge : non testés** (voir détail) |
+| 1 | L'application démarre ; installation et désinstallation propres sur Windows 10 et 11 | **Atteint sous Windows 11**, y compris sur un Windows 11 **vierge** (Windows Sandbox) pour NSIS et MSI ; parcours fonctionnel complet vérifié sur ce poste seulement ; **Windows 10 : non testé** (voir détail) |
 | 2 | CRUD SQLite via IPC, migration, persistance après redémarrage | **Atteint** (modification vérifiée par tests Rust, pas encore exposée dans l'interface) |
 | 3 | Aperçu mis à jour en moins de 300 ms (CV de 2 pages) | **Atteint** : médiane 14,6 ms, maximum 20,8 ms ; 19 à 50 ms aller-retour complet dans l'application |
 | 4 | PDF identique à l'aperçu, texte sélectionnable, ordre de lecture et accents | **Atteint** |
@@ -20,7 +20,7 @@ Ce rapport confronte la preuve technique aux dix critères de validation de `PRO
 | 9 | Test Playwright sur l'interface et test de fumée sur l'application réelle | **Atteint** : 27 + 6 scénarios |
 | 10 | Taille de l'installateur et mémoire au repos mesurées | **Mesuré** : installateur NSIS 15,4 Mo, MSI 21,8 Mo ; mémoire au repos ≈ 194 Mo privés (dont WebView2 177 Mo) |
 
-**Conclusion :** les critères 2 à 10 sont atteints. Le critère 1 est atteint sous Windows 11 sur ce poste ; il reste à le confirmer sur un Windows 10 et un Windows 11 **vierges**, faute de machine virtuelle disponible ici (procédure fournie ci-dessous). Aucun résultat ne remet en cause l'architecture : **D-001 et D-002 sont confirmées**, sous cette seule réserve pour D-001.
+**Conclusion :** les critères 2 à 10 sont atteints. Le critère 1 est atteint sous Windows 11, sur ce poste et sur un Windows 11 vierge (Windows Sandbox) ; il reste à le confirmer sous Windows 10 (procédure fournie ci-dessous). Aucun résultat ne remet en cause l'architecture : **D-001 et D-002 sont confirmées**, sous cette seule réserve pour D-001.
 
 ## Détail par critère
 
@@ -36,11 +36,29 @@ Installateur NSIS (`CV Strategist_0.1.0_x64-setup.exe`) testé sur ce poste, en 
 
 - Les deux installateurs sont **en français** : NSIS limité au français (configuration `languages: ["French"]`, sans sélecteur) ; MSI en langue 1036, assistant « Bienvenue dans l'Assistant Installation de CV Strategist » (lu dans la base MSI). Les écrans NSIS n'ont pas été affichés pendant le test, qui était silencieux.
 - WebView2 : s'il manque, l'installateur télécharge et installe silencieusement le programme d'amorçage de Microsoft (`downloadBootstrapper`). Ce cas ne se produit pas sous Windows 11 ni sous Windows 10 à jour ; **non testé**.
-- Le MSI s'installe pour toute la machine (`ALLUSERS=1`, droits administrateur nécessaires) : **non installé** ici. NSIS (utilisateur courant, sans droits administrateur) est l'installateur recommandé pour la distribution.
+- Le MSI s'installe pour toute la machine (`ALLUSERS=1`, droits administrateur nécessaires) : installé seulement dans Windows Sandbox (voir ci-dessous). NSIS (utilisateur courant, sans droits administrateur) est l'installateur recommandé pour la distribution.
 - Installateurs **non signés** (A11) : Windows SmartScreen affichera un avertissement au premier téléchargement.
 - La version livrable **ignore** les variables d'isolement des tests (D-014) : leurs noms sont absents de l'exécutable livrable, présents dans celui de développement (vérifié par recherche dans les binaires).
 
-**Non fait : Windows 10 et Windows 11 vierges.** Windows Sandbox n'est pas installé sur ce poste (son activation demande des droits administrateur et un redémarrage) et aucune image de Windows n'est disponible pour VirtualBox ou VMware. Procédure à suivre dans une machine vierge (Windows Sandbox, ou machine virtuelle avec les images d'évaluation de Microsoft) :
+**Windows 11 vierge (Windows Sandbox).** Windows 11 Entreprise 10.0.26100, session administrateur, WebView2 159.0.4402.55 déjà présent, aucune donnée de l'application avant l'installation. Test automatisé, exécuté deux fois avec des résultats concordants (valeurs du second passage) :
+
+| Étape | Résultat |
+|---|---|
+| NSIS, installation silencieuse | code 0, 4,7 s ; entrée « Applications installées », exécutable et raccourci du menu Démarrer présents |
+| Lancement | l'application et ses processus WebView2 démarrent ; base de données créée |
+| NSIS, désinstallation | 6,1 s ; dossier, entrée et raccourci supprimés ; données de l'utilisateur conservées |
+| MSI, installation silencieuse | code 0, 123,6 s ; exécutable présent |
+| MSI, désinstallation | code 0, 3,2 s ; dossier supprimé |
+
+Limites de ce test :
+- **Parcours fonctionnel non vérifié dans le Sandbox** : le contrôle à distance de WebView2 (utilisé pour piloter l'interface) y est ignoré ; l'affichage de l'interface n'a pas non plus pu être capturé. Ce parcours est vérifié sur ce poste.
+- Seul le premier écran de l'installateur NSIS a été vu, et il est en français.
+- **Défauts relevés** :
+  - la désinstallation NSIS laisse la clé `HKCU\Software\CV Strategist` ; le MSI installé ensuite réutilise alors le dossier de l'utilisateur au lieu de `Program Files` ;
+  - aucun raccourci du MSI trouvé aux emplacements vérifiés ;
+  - l'installation du MSI est lente dans le Sandbox, environ 2 minutes.
+
+**Non fait : Windows 10.** Procédure à suivre dans une machine vierge (machine virtuelle avec une image d'évaluation de Microsoft) :
 
 1. Copier `CV Strategist_0.1.0_x64-setup.exe` dans la machine et le lancer ; vérifier que les écrans sont en français et accepter l'avertissement SmartScreen.
 2. Lancer l'application depuis le menu Démarrer : « Connecté », aperçu du CV affiché.
@@ -106,14 +124,15 @@ L'exécutable est gros surtout à cause des polices embarquées par `typst-asset
 
 ## Décisions confirmées
 
-- **D-001 (architecture Tauri 2 + React + SQLite)** : **confirmée**, sous réserve du test d'installation sur Windows 10 et 11 vierges. L'application démarre, persiste, rend, exporte, importe et protège les secrets comme prévu ; l'installateur pèse 15 Mo
+- **D-001 (architecture Tauri 2 + React + SQLite)** : **confirmée**, sous réserve du test d'installation sur Windows 10. L'application démarre, persiste, rend, exporte, importe et protège les secrets comme prévu ; l'installateur pèse 15 Mo
 - **D-002 (Typst embarqué pour l'aperçu et le PDF)** : **confirmée**. Les critères 3 à 5 sont atteints avec une large marge ; l'alternative HTML/CSS + impression WebView2 n'est pas nécessaire.
 
 ## Risques et points ouverts
 
 | Point | Gravité | Suite |
 |---|---|---|
-| Installation sur Windows 10 et 11 vierges non vérifiée | Moyenne | Procédure ci-dessus, à exécuter dans une machine vierge |
+| Installation sur Windows 10 non vérifiée | Moyenne | Procédure ci-dessus, à exécuter dans une machine vierge |
+| Clé de registre laissée par la désinstallation NSIS ; raccourci du MSI introuvable | Faible | À corriger avant la diffusion (lot L0/L1) |
 | Installateurs non signés (SmartScreen) | Moyenne pour la diffusion | Certificat de signature à décider (A11) |
 | Taille de l'exécutable (polices inutiles) | Faible | Lot L7 (D-009) |
 | Ordre de lecture des PDF en colonnes à l'import | Moyenne | Lot L11, corpus d'au moins 10 CV |
