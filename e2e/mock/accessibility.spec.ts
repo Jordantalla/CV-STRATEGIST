@@ -1,49 +1,95 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { expect, section, test } from "./setup";
 
 /** Règles WCAG 2.0 à 2.2, niveaux A et AA (cible du projet). */
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-test("aucune violation WCAG A/AA détectée automatiquement (états ordinaires)", async ({ page, backend }) => {
-  backend.on("api_key_status", () => ({ present: true, hint: "…abcd" }));
-  await page.goto("/");
-  await expect(section(page, /Rendu Typst/).getByRole("img", { name: /page 1/i })).toBeVisible();
+async function violations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
-});
+  return results.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+}
+
+const PAGES = [
+  { route: "objectifs", ready: (p: Page) => p.getByText("Aucun objectif enregistré.") },
+  { route: "importer", ready: (p: Page) => p.getByRole("button", { name: "Importer un CV…" }) },
+  { route: "apercu", ready: (p: Page) => section(p, /Rendu du CV/).getByRole("img", { name: /page 1/i }) },
+  { route: "parametres", ready: (p: Page) => p.getByText("Connecté") },
+];
+
+for (const { route, ready } of PAGES) {
+  test(`aucune violation WCAG A/AA détectée automatiquement : page ${route}`, async ({ page, backend }) => {
+    backend.on("api_key_status", () => ({ present: true, hint: "…abcd" }));
+    await page.goto(`/#/${route}`);
+    await expect(ready(page)).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+}
 
 test("aucune violation WCAG A/AA détectée automatiquement (états d'erreur)", async ({ page }) => {
-  await page.goto("/");
-  const targets = section(page, /Stockage local/);
-  await targets.getByRole("button", { name: /ajouter/i }).click();
-  await expect(targets.getByRole("alert")).toBeVisible();
+  await page.goto("/#/objectifs");
+  await page.getByRole("button", { name: /ajouter/i }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.goto("/#/parametres");
   const key = section(page, /Clé d'API/);
   await key.getByLabel("Clé d'API").fill("sk avec espaces");
   await key.getByRole("button", { name: "Enregistrer la clé" }).click();
   await expect(key.getByRole("status")).toBeVisible();
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  expect(results.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+  expect(await violations(page)).toEqual([]);
 });
 
-test("navigation au clavier : chaque contrôle reçoit un focus visible, dans l'ordre de lecture", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByText("Connecté")).toBeVisible();
+/** Parcourt la page à la tabulation et renvoie les contrôles atteints, avec le focus vérifié visible. */
+async function tabThrough(page: Page, max = 40) {
   const visited: string[] = [];
-  // Parcourt tous les contrôles jusqu'à revenir en haut de la page.
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < max; i++) {
     await page.keyboard.press("Tab");
     const focus = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
       const s = getComputedStyle(el);
-      const label = el.getAttribute("aria-label") ?? ((el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent ?? "").trim().slice(0, 30);
+      const label = (
+        el.getAttribute("aria-label") ??
+        (el as HTMLInputElement).labels?.[0]?.textContent ??
+        el.textContent ??
+        ""
+      )
+        .trim()
+        .slice(0, 40);
       return { label: `${el.tagName} ${label}`, visible: s.outlineStyle !== "none" && s.outlineWidth !== "0px" };
     });
     if (focus === null) break;
     expect(focus.visible, `focus visible sur ${focus.label}`).toBe(true);
+    if (visited.includes(focus.label)) break;
     visited.push(focus.label);
   }
-  expect(visited[0]).toMatch(/Intitulé de l'objectif/);
-  expect(visited.at(-1)).toMatch(/Clé d'API/);
-  expect(visited.length).toBeGreaterThanOrEqual(11);
+  return visited;
+}
+
+test("clavier : lien d'évitement, menu, puis contenu, avec un focus toujours visible", async ({ page }) => {
+  await page.goto("/#/objectifs");
+  await expect(page.getByRole("heading", { level: 1, name: "Objectifs" })).toBeVisible();
+  // Premier affichage : le focus reste au début du document.
+  await expect(page.getByRole("heading", { level: 1, name: "Objectifs" })).not.toBeFocused();
+
+  const visited = await tabThrough(page);
+  expect(visited[0]).toMatch(/^A Aller au contenu/);
+  expect(visited.slice(1, 5)).toEqual(["A Objectifs", "A Importer un CV", "A Aperçu et export", "A Paramètres"]);
+  expect(visited).toContainEqual(expect.stringMatching(/Intitulé de l'objectif/));
+  expect(visited.at(-1)).toMatch(/Ajouter/);
+});
+
+test("clavier : le lien d'évitement place le focus sur le contenu principal", async ({ page }) => {
+  await page.goto("/#/parametres");
+  await expect(page.getByRole("heading", { level: 1, name: "Paramètres" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Aller au contenu" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Aller au contenu" })).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  // L'adresse n'a pas changé : on reste sur la même page.
+  expect(new URL(page.url()).hash).toBe("#/parametres");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("textbox", { name: "Clé d'API" })).toBeFocused();
 });

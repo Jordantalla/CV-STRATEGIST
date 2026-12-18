@@ -16,8 +16,10 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "@tauri-apps/api": "^2",
     "docx": "^9.17.0",
+    "lucide-react": "^1.94.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

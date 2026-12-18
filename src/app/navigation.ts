@@ -1,0 +1,34 @@
+import { FileSearch, FileUp, Settings, Target, type LucideIcon } from "lucide-react";
+import type { RouteId } from "./routing";
+
+export interface NavItem {
+  id: RouteId;
+  label: string;
+  icon: LucideIcon;
+}
+
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+/**
+ * Menu regroupé par intention (PROPOSITION_TECHNIQUE.md §13.2). Seules les
+ * pages qui fonctionnent y figurent : chaque lot ajoute les siennes.
+ */
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    label: "Préparer",
+    items: [
+      { id: "objectifs", label: "Objectifs", icon: Target },
+      { id: "importer", label: "Importer un CV", icon: FileUp },
+    ],
+  },
+  {
+    label: "Produire",
+    items: [{ id: "apercu", label: "Aperçu et export", icon: FileSearch }],
+  },
+];
+
+/** Entrées en pied de menu. */
+export const NAV_FOOTER: NavItem[] = [{ id: "parametres", label: "Paramètres", icon: Settings }];

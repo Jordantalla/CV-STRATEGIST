@@ -133,3 +133,22 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] **Windows 10 vierge** : non testé ; procédure écrite dans le rapport
 - [ ] Écrans de l'installateur NSIS : seul le premier vu (en français)
 - [ ] Signature de code (SmartScreen) : décision A11
+
+## Phase 1 — MVP
+
+### L1 — Design system et structure de l'application
+- [x] Jetons « Dossier » centralisés dans `src/styles.css` (couleurs sémantiques, typographie, rayons, ombres) ; couleurs par défaut de Tailwind retirées
+- [x] Contrastes WCAG 2.2 AA vérifiés automatiquement pour chaque paire utilisée : texte ≥ 4,5:1, contours ≥ 3:1 (`src/core/color/contrast.test.ts`, 38 tests)
+- [x] Polices : Segoe UI (système) pour l'interface, Source Serif 4 embarquée pour les titres (OFL, 93 ko, chargée hors ligne : vérifié dans la vraie fenêtre WebView2)
+- [x] Icônes Lucide (ISC), toujours avec libellé, masquées aux lecteurs d'écran
+- [x] Composants de base `src/ui/` : bouton (6 variantes, 2 tailles, chargement), champs texte/liste/zone de texte (libellé, aide, facultatif, erreur reliée), message d'état (4 tons, icône + texte), en-tête de page, section, état vide, « navigateur seul »
+- [x] Structure : menu latéral regroupé par intention (Préparer, Produire, Paramètres), lien d'évitement, zone de contenu défilante
+- [x] Navigation par l'adresse (`#/objectifs`…) sans bibliothèque : Retour/Suivant, rechargement, page introuvable, titre de fenêtre (5 tests unitaires, 6 tests de bout en bout)
+- [x] Clavier : lien d'évitement en premier, puis menu, puis contenu ; focus sur le titre après changement de page ; focus visible partout (tests de bout en bout)
+- [x] Écrans de la Phase 0 répartis en pages avec les composants : Objectifs, Importer un CV, Aperçu et export, Paramètres (clé d'API, À propos)
+- [x] axe-core WCAG A/AA : 0 violation sur les 4 pages et sur les états d'erreur
+- [x] Aucun débordement horizontal, menu entièrement visible à 1024×640, 1366×768 et 1920×1080 (tests) ; captures revues à 1366×768 (100 % et 125 %) et 1920×1080, et dans la vraie fenêtre (1280×800 à 125 %)
+- [x] `docs/DESIGN_SYSTEM.md` : principes, jetons, structure, composants, rédaction, accessibilité, limites
+- [x] Vérifications : Vitest 87 réussis (1 ignoré) · e2e simulés 40/40 · e2e application réelle 6/6 · lint et types OK · build OK
+- [ ] Lecteur d'écran réel (NVDA, Narrateur) et zoom du texte à 200 % : non testés
+- [ ] Suppression d'un objectif sans confirmation ni annulation : à revoir quand les CV y seront rattachés

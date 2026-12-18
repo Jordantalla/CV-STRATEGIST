@@ -145,3 +145,16 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 **Complément (18/12/2026) :** la désinstallation NSIS supprime aussi la clé `HKCU\Software\CV Strategist\CV Strategist` (dossier d'installation mémorisé), sauf pendant une mise à jour, via le crochet `src-tauri/windows/installer-hooks.nsh`. Par défaut, Tauri ne la supprime que si l'utilisateur efface aussi ses données ; la clé restante faisait installer un MSI ultérieur dans le dossier de l'utilisateur au lieu de `Program Files`. Les données de l'utilisateur restent conservées.
 
 **À revoir :** signature de code (A11) et mises à jour automatiques, avant toute diffusion. La signature devient nécessaire : dans un Windows 11 vierge (Windows Sandbox), une stratégie de contrôle d'application a bloqué l'installateur NSIS non signé recompilé le 18/12/2026, alors que la version précédente, non signée elle aussi, s'y était installée.
+
+## D-016 — Design system et navigation (18/12/2026)
+
+**Statut :** validée (L1).
+
+**Décision :**
+- **Navigation par l'adresse** (`#/objectifs`), avec un petit module maison (`src/app/routing.ts`) plutôt qu'une bibliothèque de routage. Quatre pages ne justifient pas une dépendance ; Retour, Suivant et rechargement fonctionnent dans WebView2 comme dans un navigateur.
+- **Polices** : Segoe UI, police du système Windows, pour l'interface (rendu natif, rien à charger) ; **Source Serif 4** (`@fontsource-variable/source-serif-4`, OFL-1.1) embarquée pour les titres, limitée aux jeux latin et latin étendu (93 ko).
+- **Icônes** : `lucide-react` (ISC), une seule famille.
+- **Jetons** dans `src/styles.css` (`@theme` de Tailwind 4), couleurs par défaut de Tailwind retirées. Les contrastes des paires utilisées sont vérifiés par un test.
+- Le menu ne montre que les pages qui fonctionnent ; chaque lot ajoute les siennes (`src/app/navigation.ts`).
+
+**Raisons :** application hors ligne (aucune police distante), dépendances minimales, accessibilité vérifiable automatiquement. Détail : `docs/DESIGN_SYSTEM.md`.

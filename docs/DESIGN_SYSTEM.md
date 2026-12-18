@@ -1,0 +1,99 @@
+# Design system — CV Strategist
+
+Direction visuelle **« Dossier »** (D-004) : le bureau d'un conseiller carrière. Le document est au centre ; l'interface est calme, lisible et rassurante. Ce document décrit ce qui **existe dans le code** ; il est mis à jour à chaque lot d'interface.
+
+Sources : jetons dans [`src/styles.css`](../src/styles.css), composants dans [`src/ui/`](../src/ui), structure dans [`src/app/`](../src/app).
+
+## 1. Principes
+
+- **Le document d'abord.** L'aperçu du CV est le seul objet posé sur l'interface (ombre) ; le reste est à plat.
+- **Peu de cartes, des filets.** Les sections sont séparées par un filet fin, pas encadrées.
+- **Un seul accent** (bleu encre), réservé à l'action principale, à la page active et au focus.
+- **L'état ne dépend jamais de la couleur seule** : icône + texte, et un préfixe lu par les lecteurs d'écran (« Erreur : », « Réussite : »…).
+- **Tout contrôle visible fonctionne.** Le menu ne montre que les pages disponibles ; chaque lot ajoute les siennes.
+
+## 2. Jetons
+
+### Couleurs
+
+Contrastes vérifiés automatiquement (`src/core/color/contrast.test.ts`, WCAG 2.2 AA : texte ≥ 4,5:1, contours ≥ 3:1). Les couleurs par défaut de Tailwind sont retirées : un composant ne peut utiliser que ces jetons.
+
+| Rôle | Jeton | Valeur | Usage |
+|---|---|---|---|
+| Fond | `paper` | `#faf8f4` | fond de l'application |
+| Surface | `surface` | `#ffffff` | champs, page de CV |
+| Creux | `sunken` | `#f1eee8` | menu latéral, fond de l'aperçu |
+| Texte | `ink` | `#1f2328` | texte courant (15,8:1 sur blanc) |
+| Texte secondaire | `ink-muted` | `#59606a` | aides, descriptions (≥ 5,4:1) |
+| Filet | `rule` | `#ddd8cf` | séparateurs décoratifs uniquement |
+| Contour | `border-strong` | `#8a857b` | contour des champs et boutons secondaires (≥ 3,1:1) |
+| Accent | `accent` / `accent-hover` / `accent-subtle` | `#1f4e79` / `#173b5c` / `#e7edf4` | action principale, page active, focus |
+| Réussite | `success` / `success-subtle` | `#1a7036` / `#eaf4ec` | |
+| Avertissement | `warning` / `warning-subtle` | `#8a5300` / `#fbf1dc` | |
+| Danger | `danger` / `danger-hover` / `danger-subtle` | `#b42318` / `#8f1c13` / `#fbecea` | erreurs, actions destructrices |
+| Information | `info` / `info-subtle` | `#1f4e79` / `#e8eef5` | |
+
+### Typographie
+
+| Usage | Police | Taille / interligne |
+|---|---|---|
+| Interface | Segoe UI Variable / Segoe UI (police du système Windows, rien à charger) | 15 / 22 px |
+| Titre de page (h1) | Source Serif 4, semi-gras | 26 / 34 px |
+| Titre de section (h2) | Source Serif 4, semi-gras | 20 / 28 px |
+| Libellés, aides | Segoe UI | 13 / 18 px |
+| Mesures, détails | Segoe UI, chiffres tabulaires | 12 / 16 px |
+| Code, clés | Cascadia Mono / Consolas | 12 px |
+
+Source Serif 4 (OFL-1.1) est **embarquée** (93 ko, jeux latin et latin étendu) : l'application fonctionne hors ligne et la CSP n'autorise que les polices locales.
+
+### Espacements, formes, ombres
+
+- Base 4 px (échelle Tailwind). Entre sections : 32 px ; dans un formulaire : 12 à 16 px ; marges de page : 32 px (40 px au-delà de 1280 px).
+- Rayons : 2 / 4 / 6 px (`rounded-sm` / `rounded-md` / `rounded-lg`). Les boutons et champs utilisent 4 px.
+- Ombres : `shadow-page` (page de CV), `shadow-overlay` (dialogues, à venir). Aucune autre.
+- Mouvement : transitions de couleur de 150 ms ; supprimées si `prefers-reduced-motion`.
+
+### Icônes
+
+Une seule famille : **Lucide** (ISC), 16 px, trait de 2 px, toujours accompagnée d'un libellé visible et masquée aux lecteurs d'écran (`aria-hidden`).
+
+## 3. Structure de l'application
+
+- **Menu latéral** (216 px, fond `sunken`), regroupé par intention : *Préparer* (Objectifs, Importer un CV), *Produire* (Aperçu et export) ; en pied : Paramètres. Liste dans [`src/app/navigation.ts`](../src/app/navigation.ts).
+- **Adresses** : `#/objectifs`, `#/importer`, `#/apercu`, `#/parametres`. Retour, Suivant et rechargement fonctionnent ; une adresse vide mène à Objectifs ; une adresse inconnue affiche « Page introuvable » avec un lien de retour.
+- **Contenu** : zone défilante indépendante, alignée à gauche, largeur maximale 1440 px. Les formulaires se limitent à environ 48 rem de large pour rester lisibles.
+- **Clavier** : le premier arrêt de tabulation est le lien « Aller au contenu », puis le menu, puis la page. Après un changement de page, le focus va au titre (h1) et le titre de la fenêtre change (« Objectifs — CV Strategist »).
+- **Tailles vérifiées** : 1024×640 (minimum de la fenêtre), 1366×768 (à 100 % et 125 %), 1920×1080 : aucun débordement horizontal, menu entièrement visible.
+
+## 4. Composants
+
+| Composant | Fichier | Variantes et états | Règles |
+|---|---|---|---|
+| `Button` | `ui/Button.tsx` | `primary`, `secondary`, `tertiary`, `danger`, `danger-secondary`, `danger-tertiary` ; tailles `md` (36 px), `sm` (32 px) ; `loading` (indicateur + libellé, désactivé, `aria-busy`), `disabled` | Une seule action `primary` par zone. `type="button"` par défaut. Une action destructrice s'ouvre par `danger-secondary` et se confirme par `danger`. |
+| `TextField`, `SelectField`, `TextAreaField` | `ui/Field.tsx` | aide, erreur, facultatif, désactivé | Libellé toujours visible. Champs obligatoires par défaut, « (facultatif) » sinon. L'erreur s'affiche sous le champ (`role="alert"`), reliée par `aria-describedby` ; le champ passe en `aria-invalid`. La saisie est conservée après une erreur. |
+| `Notice` | `ui/Notice.tsx` | tons `info`, `success`, `warning`, `danger` ; `inline` ou `block` (fond teinté, filet à gauche) | Icône + texte + préfixe pour lecteurs d'écran. `role="alert"` pour une erreur qui interrompt, `status` pour un résultat. |
+| `PageHeader` | `ui/Layout.tsx` | description, actions | Un seul h1 par page ; met à jour le titre de la fenêtre. |
+| `PageBody`, `Section` | `ui/Layout.tsx` | description | Sections h2 séparées par un filet (pas de filet sous l'en-tête). |
+| `EmptyState` | `ui/Layout.tsx` | action | Dit ce qui manque et comment avancer. |
+| `DesktopOnly` | `ui/DesktopOnly.tsx` | | Affiché quand l'interface tourne dans un navigateur, sans le processus natif. |
+| `Spinner` | `ui/Spinner.tsx` | | Décoratif : l'état est toujours aussi écrit. |
+
+États couverts sur chaque page existante : chargement, vide, réussite, erreur de validation, erreur du processus natif, désactivé, en cours, « navigateur seul ».
+
+## 5. Rédaction
+
+- Vouvoiement, phrases courtes, pas de jargon sans explication (« logiciel de recrutement (ATS) »).
+- Boutons : verbe d'action précis (« Enregistrer la clé », « Exporter en PDF »), points de suspension si une étape suit (« Importer un CV… »).
+- Erreurs : ce qui s'est passé, puis ce que l'utilisateur peut faire ; jamais de détail technique.
+
+## 6. Accessibilité — vérifications
+
+- axe-core (WCAG 2.0 à 2.2, A et AA) sur les 4 pages et sur les états d'erreur : **0 violation** (`e2e/mock/accessibility.spec.ts`).
+- Parcours au clavier : focus visible sur chaque contrôle, ordre lien d'évitement → menu → contenu.
+- Non vérifié à ce stade : lecteur d'écran réel (NVDA, Narrateur), zoom du texte à 200 %.
+
+## 7. Limites connues
+
+- Thème sombre : hors MVP.
+- Suppression d'un objectif sans confirmation ni annulation (objet léger, à revoir quand les CV y seront rattachés).
+- Les pages « Importer un CV » et « Aperçu et export » sont encore celles de la preuve technique ; elles seront remplacées par l'import avec validation (L11) et l'éditeur (L8).

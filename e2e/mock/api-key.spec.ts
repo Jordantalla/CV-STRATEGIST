@@ -1,7 +1,7 @@
 import { expect, IpcErrorFor, section, test } from "./setup";
 
 test("clé d'API : enregistrement, la clé n'est jamais réaffichée", async ({ page, backend }) => {
-  await page.goto("/");
+  await page.goto("/#/parametres");
   const panel = section(page, /Clé d'API/);
   await expect(panel.getByText("Aucune clé enregistrée.")).toBeVisible();
   const field = panel.getByLabel("Clé d'API");
@@ -17,7 +17,7 @@ test("clé d'API : enregistrement, la clé n'est jamais réaffichée", async ({ 
 });
 
 test("clé d'API : saisie invalide refusée, texte conservé pour correction", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#/parametres");
   const panel = section(page, /Clé d'API/);
   await panel.getByLabel("Clé d'API").fill("sk avec espaces");
   await panel.getByRole("button", { name: "Enregistrer la clé" }).click();
@@ -27,7 +27,7 @@ test("clé d'API : saisie invalide refusée, texte conservé pour correction", a
 
 test("clé d'API : suppression avec confirmation, puis annulation possible", async ({ page, backend }) => {
   backend.on("api_key_status", () => ({ present: true, hint: "…abcd" }));
-  await page.goto("/");
+  await page.goto("/#/parametres");
   const panel = section(page, /Clé d'API/);
   await panel.getByRole("button", { name: "Supprimer la clé…" }).click();
   await panel.getByRole("button", { name: "Annuler" }).click();
@@ -37,11 +37,11 @@ test("clé d'API : suppression avec confirmation, puis annulation possible", asy
   await panel.getByRole("button", { name: "Supprimer la clé…" }).click();
   await panel.getByRole("button", { name: "Supprimer la clé", exact: true }).click();
   await expect(panel.getByText("Aucune clé enregistrée.")).toBeVisible();
-  await expect(panel.getByRole("status")).toHaveText("Clé supprimée.");
+  await expect(panel.getByRole("status")).toContainText("Clé supprimée.");
 });
 
 test("clé d'API : coffre Windows inaccessible", async ({ page, backend }) => {
   backend.on("api_key_status", IpcErrorFor({ kind: "secret_store" }));
-  await page.goto("/");
+  await page.goto("/#/parametres");
   await expect(section(page, /Clé d'API/).getByText(/Gestionnaire d'identification Windows est inaccessible/)).toBeVisible();
 });

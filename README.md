@@ -2,7 +2,7 @@
 
 Application de bureau Windows pour concevoir, adapter et optimiser ses CV à partir d'un **profil maître**, sans jamais inventer d'information. Local-first, IA facultative.
 
-> **État :** Phase 0 (preuve technique) en cours. L'application n'est pas encore utilisable.
+> **État :** Phase 1 (MVP) en cours. Phase 0 (preuve technique) terminée. L'application n'est pas encore utilisable.
 
 ## Documents
 
@@ -13,6 +13,7 @@ Application de bureau Windows pour concevoir, adapter et optimiser ses CV à par
 | [`DECISIONS.md`](DECISIONS.md) | Journal des décisions |
 | [`TASKS.md`](TASKS.md) | Avancement vérifié |
 | [`docs/POC_REPORT.md`](docs/POC_REPORT.md) | Rapport de la preuve technique (Phase 0) |
+| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Design system : jetons, composants, structure, accessibilité |
 | [`CLAUDE.md`](CLAUDE.md) | Politique de design du projet |
 
 ## Prérequis (Windows 10/11 64 bits)
@@ -46,8 +47,11 @@ Les tests de bout en bout utilisent Microsoft Edge, déjà installé sous Window
 
 ```
 src/
+  app/         structure de l'application : menu, navigation, pages
   core/        logique métier pure (aucune dépendance à React ni à Tauri)
   features/    écrans par module
+  ui/          composants du design system
+  styles.css   jetons du design system
   lib/ipc.ts   seul point d'accès au processus natif
 src-tauri/
   src/         processus natif (commandes IPC ; base, rendu, import… à venir)
