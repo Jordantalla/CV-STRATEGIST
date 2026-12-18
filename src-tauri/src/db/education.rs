@@ -127,8 +127,15 @@ fn get(conn: &Connection, id: &str) -> Result<Education, AppError> {
 }
 
 pub fn create(conn: &mut Connection, input: ValidEducation) -> Result<Education, AppError> {
-    let id = Uuid::now_v7().to_string();
     let tx = conn.transaction()?;
+    let created = insert(&tx, input)?;
+    tx.commit()?;
+    Ok(created)
+}
+
+/// Insère dans une transaction ouverte par l'appelant (chargement d'un profil complet).
+pub(crate) fn insert(tx: &Connection, input: ValidEducation) -> Result<Education, AppError> {
+    let id = Uuid::now_v7().to_string();
     tx.execute(
         "INSERT INTO education (id, institution, degree, specialty, start_date, end_date, location, description, status)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
@@ -144,9 +151,7 @@ pub fn create(conn: &mut Connection, input: ValidEducation) -> Result<Education,
             input.status.as_str(),
         ],
     )?;
-    let created = get(&tx, &id)?;
-    tx.commit()?;
-    Ok(created)
+    get(tx, &id)
 }
 
 pub fn update(conn: &mut Connection, id: &str, input: ValidEducation) -> Result<Education, AppError> {

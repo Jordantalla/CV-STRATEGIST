@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use rusqlite::{params, Connection, OptionalExtension, Row, Transaction};
+use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -226,7 +226,7 @@ fn get(conn: &Connection, id: &str) -> Result<Experience, AppError> {
 
 /// Remplace les éléments : ceux qui gardent leur identifiant sont mis à jour,
 /// les nouveaux reçoivent un identifiant, les absents sont supprimés.
-fn save_items(tx: &Transaction<'_>, experience_id: &str, items: Vec<ValidItem>) -> Result<(), AppError> {
+fn save_items(tx: &Connection, experience_id: &str, items: Vec<ValidItem>) -> Result<(), AppError> {
     let mut stmt = tx.prepare("SELECT id FROM experience_item WHERE experience_id = ?1")?;
     let existing: HashSet<String> = stmt.query_map([experience_id], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
     drop(stmt);
@@ -254,8 +254,15 @@ fn save_items(tx: &Transaction<'_>, experience_id: &str, items: Vec<ValidItem>) 
 }
 
 pub fn create(conn: &mut Connection, input: ValidExperience) -> Result<Experience, AppError> {
-    let id = Uuid::now_v7().to_string();
     let tx = conn.transaction()?;
+    let created = insert(&tx, input)?;
+    tx.commit()?;
+    Ok(created)
+}
+
+/// Insère dans une transaction ouverte par l'appelant (chargement d'un profil complet).
+pub(crate) fn insert(tx: &Connection, input: ValidExperience) -> Result<Experience, AppError> {
+    let id = Uuid::now_v7().to_string();
     tx.execute(
         "INSERT INTO experience (id, kind, title, organization, contract_type, start_date, end_date, is_current, location, tools)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
@@ -272,10 +279,8 @@ pub fn create(conn: &mut Connection, input: ValidExperience) -> Result<Experienc
             input.tools,
         ],
     )?;
-    save_items(&tx, &id, input.items)?;
-    let created = get(&tx, &id)?;
-    tx.commit()?;
-    Ok(created)
+    save_items(tx, &id, input.items)?;
+    get(tx, &id)
 }
 
 pub fn update(conn: &mut Connection, id: &str, input: ValidExperience) -> Result<Experience, AppError> {

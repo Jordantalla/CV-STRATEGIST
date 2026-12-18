@@ -129,6 +129,42 @@ const IMPORT_MESSAGES: Record<string, string> = {
   unreadable: "Le fichier n'a pas pu être lu. Vérifiez qu'il n'est pas ouvert dans un autre logiciel, puis réessayez.",
 };
 
+/** Messages des refus de chargement d'un profil de démonstration. */
+const DEMO_SECTIONS: Record<string, string> = {
+  profile: "l'identité",
+  education: "les formations",
+  experiences: "les expériences",
+  certifications: "les certifications",
+  projects: "les projets",
+  skills: "les compétences",
+  languages: "les langues",
+  jobTargets: "les postes visés",
+  notes: "les notes à compléter",
+};
+
+export function demoMessage(code: string): string {
+  const section = DEMO_SECTIONS[code];
+  if (section)
+    return `Le fichier contient une entrée invalide dans ${section} (champ manquant, trop long ou mal formé). Rien n'a été chargé : corrigez le fichier, puis réessayez.`;
+  switch (code) {
+    case "not_empty":
+      return "Votre profil contient déjà des informations : le profil de démonstration ne se charge que dans un profil vide, pour ne rien mélanger ni écraser.";
+    case "version":
+      return "Ce fichier a été prévu pour une autre version de CV Strategist. Rien n'a été chargé.";
+    case "too_large":
+      return "Le fichier dépasse 1 Mo : ce n'est sans doute pas un profil CV Strategist. Rien n'a été chargé.";
+    case "too_many":
+      return "Le fichier contient trop d'entrées (200 au plus). Rien n'a été chargé.";
+    case "unknown_ref":
+    case "duplicate_ref":
+      return "Le fichier relie des entrées par des clés (« ref ») absentes ou en double. Rien n'a été chargé : corrigez le fichier, puis réessayez.";
+    case "unreadable":
+      return "Le fichier n'a pas pu être lu. Vérifiez qu'il n'est pas ouvert dans un autre logiciel, puis réessayez.";
+    default:
+      return "Ce fichier n'est pas un profil CV Strategist valide (JSON attendu, au format de seed/demo-profile.example.json). Rien n'a été chargé.";
+  }
+}
+
 export function importMessage(code: string): string {
   return IMPORT_MESSAGES[code] ?? (IMPORT_MESSAGES.malformed as string);
 }
@@ -143,6 +179,7 @@ export function userMessage(error: unknown): string {
     switch (p.kind) {
       case "validation": {
         if (p.field === "import") return importMessage(p.code);
+        if (p.field === "demoFile") return demoMessage(p.code);
         return fieldMessage(p.field, p.code);
       }
       case "not_found":

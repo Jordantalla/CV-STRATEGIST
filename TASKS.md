@@ -198,3 +198,15 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] axe-core : 0 violation sur les quatre rubriques, vides et avec formulaires ouverts en erreur ; captures revues à 1366 et 1024 px
 - [ ] Recoupement des types d'expérience « projet » (L3) et de la rubrique Projets : point ouvert D-019, à trancher en L6
 - [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés
+
+### L5 — Profil de démonstration et informations à compléter
+- [x] Migration `0005_demo_and_missing_info.sql` : entrées chargées (`demo_item`) et notes à compléter (`missing_info`)
+- [x] Chargement d'un profil JSON depuis la boîte de dialogue native : profil vide exigé, validation complète par les règles de saisie, une seule transaction, section fautive nommée en cas de refus, 1 Mo et 200 entrées au plus
+- [x] Justificatifs et notes reliés par des clés propres au fichier ; postes visés (§15.7) chargés comme objectifs
+- [x] Retrait du profil de démonstration après confirmation : entrées chargées supprimées, ajouts de l'utilisateur conservés
+- [x] `seed/demo-profile.example.json` fictif versionné, `seed/demo-profile.local.json` réel (§15) **hors dépôt**, format décrit dans `seed/README.md` ; le fichier réel est validé par un test qui ne s'exécute que là où il existe
+- [x] Rubrique « À compléter » : points calculés depuis les données (identité, dates, libellés, missions, justificatifs, niveaux de langue, rubriques vides) et notes du profil chargé, regroupés par rubrique et par entrée, avec lien vers la rubrique ; « C'est fait » retire une note ; ton non culpabilisant
+- [x] Le bandeau « À compléter pour un CV » de la page Identité renvoie vers cette rubrique
+- [x] Tests : Rust 91 réussis · Vitest 153 réussis (1 ignoré) · e2e simulés 80/80 · e2e application réelle 10/10 · Clippy, lint et types OK ; axe 0 violation (rubrique et Paramètres)
+- [x] Vérifié dans l'application réelle, instance isolée : vraie boîte de dialogue Windows, chargement de l'exemple (15 entrées), rubrique « À compléter », retrait (retour au profil vide)
+- [ ] Chargement du profil réel dans votre propre base : à faire par vous (Paramètres), non fait par l'assistant

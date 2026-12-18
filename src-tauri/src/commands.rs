@@ -14,6 +14,7 @@ use crate::db::job_target::{self, JobTarget, JobTargetInput};
 use crate::db::education::{self, Education, EducationInput};
 use crate::db::experience::{self, Experience, ExperienceInput};
 use crate::db::certification::{self, Certification, CertificationInput};
+use crate::db::demo::{self, DemoStatus, MissingNote};
 use crate::db::language::{self, Language, LanguageInput};
 use crate::db::project::{self, Project, ProjectInput};
 use crate::db::skill::{self, Skill, SkillInput};
@@ -226,6 +227,81 @@ pub fn language_update(db: State<'_, Db>, id: String, input: LanguageInput) -> R
 #[tauri::command]
 pub fn language_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     db.with(|conn| language::delete(conn, &id))
+}
+
+/// Taille maximale d'un fichier de profil : un profil réel en fait quelques kilo-octets.
+const DEMO_FILE_MAX: u64 = 1024 * 1024;
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum DemoLoad {
+    Cancelled,
+    Loaded(DemoStatus),
+}
+
+/// Choisit un fichier de profil (boîte de dialogue native : le frontend ne
+/// fournit jamais de chemin), le valide entièrement et l'enregistre en une
+/// transaction. Réservé à un profil vide.
+#[tauri::command]
+pub async fn demo_load(app: AppHandle) -> Result<DemoLoad, AppError> {
+    let worker = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(path) = worker
+            .dialog()
+            .file()
+            .set_title("Charger un profil de démonstration")
+            .add_filter("Profil CV Strategist (JSON)", &["json"])
+            .blocking_pick_file()
+        else {
+            return Ok(DemoLoad::Cancelled);
+        };
+        let invalid = |code| AppError::Validation { field: "demoFile", code };
+        let path = path.into_path().map_err(|_| invalid("unreadable"))?;
+        let bytes = read_small(&path, DEMO_FILE_MAX).map_err(invalid)?;
+        let file = demo::parse(&bytes)?;
+        let status = worker.state::<Db>().with(|conn| demo::load(conn, file))?;
+        Ok(DemoLoad::Loaded(status))
+    })
+    .await
+    .map_err(|e| {
+        log::error!("tâche de chargement interrompue : {e}");
+        AppError::Storage
+    })?
+}
+
+/// Lit au plus `max` octets ; au-delà, le fichier est refusé.
+fn read_small(path: &std::path::Path, max: u64) -> Result<Vec<u8>, &'static str> {
+    use std::io::Read;
+    let file = std::fs::File::open(path).map_err(|e| {
+        log::warn!("lecture du profil impossible : {}", e.kind());
+        "unreadable"
+    })?;
+    let mut bytes = Vec::new();
+    file.take(max + 1).read_to_end(&mut bytes).map_err(|_| "unreadable")?;
+    if bytes.len() as u64 > max {
+        return Err("too_large");
+    }
+    Ok(bytes)
+}
+
+#[tauri::command]
+pub fn demo_status(db: State<'_, Db>) -> Result<DemoStatus, AppError> {
+    db.with(|conn| demo::status(conn))
+}
+
+#[tauri::command]
+pub fn demo_remove(db: State<'_, Db>) -> Result<DemoStatus, AppError> {
+    db.with(demo::remove)
+}
+
+#[tauri::command]
+pub fn missing_note_list(db: State<'_, Db>) -> Result<Vec<MissingNote>, AppError> {
+    db.with(|conn| demo::notes(conn))
+}
+
+#[tauri::command]
+pub fn missing_note_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| demo::delete_note(conn, &id))
 }
 
 /// Compile le CV et renvoie l'aperçu SVG, les problèmes détectés et les mesures.

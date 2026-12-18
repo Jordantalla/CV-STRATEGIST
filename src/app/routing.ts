@@ -12,6 +12,7 @@ export const ROUTE_IDS = [
   "profil/certifications",
   "profil/projets",
   "profil/langues",
+  "profil/a-completer",
   "objectifs",
   "importer",
   "apercu",

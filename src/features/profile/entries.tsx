@@ -25,6 +25,7 @@ const TABS: { id: RouteId; label: string }[] = [
   { id: "profil/certifications", label: "Certifications" },
   { id: "profil/projets", label: "Projets" },
   { id: "profil/langues", label: "Langues" },
+  { id: "profil/a-completer", label: "À compléter" },
 ];
 
 /** Rubriques du profil, sous le titre de la page. */

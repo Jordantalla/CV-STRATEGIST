@@ -1,5 +1,6 @@
 import { CircleDot, Save } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { hrefOf } from "../../app/routing";
 import { useLeaveGuard } from "../../app/useRoute";
 import { LIMITS, missingEssentials, validateProfile, type FieldCode, type ProfileField } from "../../core/profile/validate";
 import { fieldMessage, userMessage } from "../../lib/errors";
@@ -206,7 +207,10 @@ export function ProfilePage() {
       {tabs}
       {missing.length > 0 && (
         <Notice tone="info" variant="block">
-          À compléter pour un CV : {missing.map((m) => MISSING_TEXT[m]).join(", ")}.
+          À compléter pour un CV : {missing.map((m) => MISSING_TEXT[m]).join(", ")}.{" "}
+          <a href={hrefOf("profil/a-completer")} className="text-accent underline underline-offset-2">
+            Voir tout ce qui manque dans le profil
+          </a>
         </Notice>
       )}
 

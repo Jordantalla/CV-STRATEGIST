@@ -18,6 +18,7 @@ const PAGES = [
   { route: "profil/certifications", ready: (p: Page) => p.getByText("Aucune certification enregistrée.") },
   { route: "profil/projets", ready: (p: Page) => p.getByText("Aucun projet enregistré.") },
   { route: "profil/langues", ready: (p: Page) => p.getByText("Aucune langue enregistrée.") },
+  { route: "profil/a-completer", ready: (p: Page) => p.getByRole("heading", { level: 2, name: /Identité/ }) },
   { route: "objectifs", ready: (p: Page) => p.getByText("Aucun objectif enregistré.") },
   { route: "importer", ready: (p: Page) => p.getByRole("button", { name: "Importer un CV…" }) },
   { route: "apercu", ready: (p: Page) => section(p, /Rendu du CV/).getByRole("img", { name: /page 1/i }) },

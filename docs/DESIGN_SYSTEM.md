@@ -90,6 +90,8 @@ Depuis L4, ces règles sont dans deux briques partagées par les six rubriques �
 
 **Justificatifs** (compétences) : cases à cocher groupées par source (`fieldset` Expériences, Projets, Formations, Certifications) ; sans aucune source, un texte renvoie vers les rubriques concernées. Une compétence sans justificatif est signalée **en texte** avec l'icône d'avertissement, jamais par la couleur seule. Un niveau déclaré « Avancé » ou « Expert » pour une compétence seulement étudiée ou en apprentissage déclenche un avertissement non bloquant.
 
+**Informations à compléter** (`features/profile/MissingInfoPage.tsx`) : huitième onglet du profil. Les points sont regroupés par rubrique (titre de niveau 2 avec leur nombre, et lien « Ouvrir la rubrique… »), puis par entrée (niveau 3). Une note fournie avec un profil chargé est préfixée « Note : » et porte un bouton « C'est fait » ; le focus passe ensuite à la note suivante. Le ton reste factuel et non culpabilisant : « à indiquer », « à préciser », jamais « obligatoire » ni « erreur ».
+
 **Formulaire long** (page Profil) : sections h2, deux colonnes à partir de 640 px, barre d'enregistrement fixée en bas avec l'état (« Modifications non enregistrées », date du dernier enregistrement, résultat) et le raccourci Ctrl+S. Quand **tous** les champs d'un formulaire sont facultatifs, on le dit une fois dans la description de la page au lieu d'ajouter « (facultatif) » à chaque champ.
 
 États couverts sur chaque page existante : chargement, vide, réussite, erreur de validation, erreur du processus natif, désactivé, en cours, « navigateur seul ».

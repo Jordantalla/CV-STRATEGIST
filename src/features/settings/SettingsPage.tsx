@@ -3,6 +3,7 @@ import { getAppInfo, NativeUnavailableError, type AppInfo } from "../../lib/ipc"
 import { PageBody, PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { ApiKeySettings } from "./ApiKeySettings";
+import { DemoProfileSettings } from "./DemoProfileSettings";
 
 type Status = { kind: "loading" } | { kind: "ok"; info: AppInfo } | { kind: "browser" } | { kind: "error" };
 
@@ -57,13 +58,14 @@ function NativeStatus() {
   );
 }
 
-/** Page « Paramètres » : intelligence artificielle facultative, informations sur l'application. */
+/** Page « Paramètres » : intelligence artificielle facultative, profil de démonstration, informations sur l'application. */
 export function SettingsPage() {
   return (
     <>
       <PageHeader title="Paramètres" />
       <PageBody>
         <ApiKeySettings />
+        <DemoProfileSettings />
         <Section id="a-propos" title="À propos">
           <NativeStatus />
         </Section>

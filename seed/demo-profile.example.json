@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "profile": {
+    "firstName": "Camille",
+    "lastName": "Exemple",
+    "currentStatus": "Étudiante en master, à la recherche d'un stage",
+    "field": "Gouvernance, risques et conformité (GRC) en cybersécurité",
+    "careerObjective": "Rejoindre une équipe GRC pour contribuer à l'analyse des risques et à la conformité des systèmes d'information.",
+    "soughtPositionTypes": "Stage, poste junior",
+    "contacts": { "city": "Ville fictive", "country": "Pays fictif" }
+  },
+  "education": [
+    {
+      "ref": "master-en-cours",
+      "data": {
+        "institution": "École fictive de management",
+        "specialty": "Management de la cybersécurité",
+        "startDate": "2025-10",
+        "status": "in_progress"
+      }
+    },
+    {
+      "ref": "master-obtenu",
+      "data": {
+        "institution": "Institut fictif des systèmes d'information",
+        "degree": "Master Management des systèmes d'information",
+        "endDate": "2025-06",
+        "description": "Mémoire fictif : analyse prédictive appliquée à des infrastructures.",
+        "status": "obtained"
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "ref": "messagerie",
+      "data": {
+        "kind": "internship",
+        "title": "Stagiaire systèmes et sécurité",
+        "organization": "Société fictive de services",
+        "items": [{ "kind": "mission", "text": "Participation à la mise en place et à la sécurisation d'un serveur de messagerie collaborative." }]
+      }
+    },
+    {
+      "ref": "support",
+      "data": {
+        "kind": "job",
+        "title": "Conseiller technique télécommunications",
+        "organization": "Centre d'appels fictif"
+      }
+    }
+  ],
+  "certifications": [
+    { "ref": "mooc-cyber", "data": { "name": "Cours en ligne fictif de cybersécurité", "issuer": "Organisme fictif", "status": "in_progress" } },
+    { "ref": "risques", "data": { "name": "Formation fictive à l'analyse de risques", "issuer": "Plateforme fictive", "status": "planned" } }
+  ],
+  "projects": [
+    {
+      "ref": "outil-grc",
+      "data": {
+        "name": "Outil GRC fictif",
+        "kind": "personal",
+        "status": "in_development",
+        "goal": "Suivre les risques et la conformité d'une petite organisation.",
+        "description": "Projet personnel de démonstration, non déployé en production."
+      }
+    }
+  ],
+  "skills": [
+    { "data": { "name": "Analyse de risques", "category": "business", "masteryStatus": "project" }, "evidence": ["outil-grc", "risques"] },
+    { "data": { "name": "Réseaux", "category": "technical", "masteryStatus": "professional" }, "evidence": ["support"] },
+    { "data": { "name": "Sécurisation d'une messagerie", "category": "technical", "masteryStatus": "professional" }, "evidence": ["messagerie"] },
+    { "data": { "name": "Tableur", "category": "it", "declaredLevel": "beginner", "masteryStatus": "theoretical" } }
+  ],
+  "languages": [{ "ref": "anglais", "data": { "name": "Anglais" } }],
+  "jobTargets": [
+    { "title": "Analyste GRC junior", "experienceLevel": "junior" },
+    { "title": "Assistant RSSI", "contractType": "internship" }
+  ],
+  "notes": [
+    { "rubric": "education", "ref": "master-en-cours", "note": "Libellé officiel exact du diplôme à reprendre de l'attestation de scolarité." },
+    { "rubric": "experience", "ref": "support", "note": "Dates et missions à confirmer." },
+    { "rubric": "language", "ref": "anglais", "note": "Niveau CECRL à préciser." }
+  ]
+}

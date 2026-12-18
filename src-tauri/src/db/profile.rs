@@ -277,8 +277,15 @@ pub fn get(conn: &Connection) -> Result<Profile, AppError> {
 /// Enregistre tout le profil en une transaction : une coupure laisse
 /// l'état précédent intact.
 pub fn save(conn: &mut Connection, input: ValidProfile) -> Result<Profile, AppError> {
-    let p = input.0;
     let tx = conn.transaction()?;
+    let saved = save_in(&tx, input)?;
+    tx.commit()?;
+    Ok(saved)
+}
+
+/// Enregistre dans une transaction ouverte par l'appelant.
+pub(crate) fn save_in(tx: &Connection, input: ValidProfile) -> Result<Profile, AppError> {
+    let p = input.0;
     tx.execute(
         "INSERT INTO user_profile (id, first_name, last_name, headline, current_status, field,
                                    career_objective, career_summary, sought_position_types, mobility, availability)
@@ -313,9 +320,7 @@ pub fn save(conn: &mut Connection, input: ValidProfile) -> Result<Profile, AppEr
             )?;
         }
     }
-    let saved = get(&tx)?;
-    tx.commit()?;
-    Ok(saved)
+    get(tx)
 }
 
 #[cfg(test)]

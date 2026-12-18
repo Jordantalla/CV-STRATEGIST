@@ -330,6 +330,41 @@ export type Language = z.infer<typeof languageSchema>;
 export type LanguageInput = Omit<Language, "id" | "createdAt" | "updatedAt">;
 export const languages = crud<Language, LanguageInput>("language", languageSchema);
 
+// --- Profil de démonstration et informations à compléter (L5) ---------------------
+
+export const RUBRICS = ["identity", "education", "experience", "skill", "certification", "project", "language"] as const;
+export type Rubric = (typeof RUBRICS)[number];
+
+const demoStatusSchema = z.object({ items: z.number().int().nonnegative() });
+export type DemoStatus = z.infer<typeof demoStatusSchema>;
+
+const missingNoteSchema = z.object({
+  id: z.string(),
+  rubric: z.enum(RUBRICS),
+  entityId: z.string().nullable(),
+  note: z.string(),
+});
+export type MissingNote = z.infer<typeof missingNoteSchema>;
+
+export const demo = {
+  /** Ouvre la boîte de dialogue native ; le chemin ne transite jamais par l'interface. */
+  load: () =>
+    call(
+      "demo_load",
+      z.discriminatedUnion("outcome", [
+        z.object({ outcome: z.literal("cancelled") }),
+        z.object({ outcome: z.literal("loaded"), items: z.number().int().nonnegative() }),
+      ]),
+    ),
+  status: () => call("demo_status", demoStatusSchema),
+  remove: () => call("demo_remove", demoStatusSchema),
+};
+
+export const missingNotes = {
+  list: () => call("missing_note_list", z.array(missingNoteSchema)),
+  remove: (id: string) => call("missing_note_delete", z.null(), { id }),
+};
+
 // --- Rendu des CV (P0.3) ------------------------------------------------------
 
 export interface CvEntry {

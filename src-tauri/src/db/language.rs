@@ -45,7 +45,7 @@ pub struct Language {
     pub updated_at: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LanguageInput {
     pub name: String,
@@ -141,19 +141,24 @@ fn write(conn: &Connection, sql: &str, id: &str, l: &LanguageInput) -> rusqlite:
 }
 
 pub fn create(conn: &mut Connection, input: ValidLanguage) -> Result<Language, AppError> {
-    let id = Uuid::now_v7().to_string();
     let tx = conn.transaction()?;
-    check_unique(&tx, &input.0.name, None)?;
+    let created = insert(&tx, input)?;
+    tx.commit()?;
+    Ok(created)
+}
+
+/// Insère dans une transaction ouverte par l'appelant (chargement d'un profil complet).
+pub(crate) fn insert(tx: &Connection, input: ValidLanguage) -> Result<Language, AppError> {
+    let id = Uuid::now_v7().to_string();
+    check_unique(tx, &input.0.name, None)?;
     write(
-        &tx,
+        tx,
         "INSERT INTO language (id, name, overall_level, listening, speaking, reading, writing, certification)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         &id,
         &input.0,
     )?;
-    let created = get(&tx, &id)?;
-    tx.commit()?;
-    Ok(created)
+    get(tx, &id)
 }
 
 pub fn update(conn: &mut Connection, id: &str, input: ValidLanguage) -> Result<Language, AppError> {

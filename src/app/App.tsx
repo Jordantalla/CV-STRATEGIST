@@ -3,6 +3,7 @@ import { CertificationsPage } from "../features/profile/CertificationsPage";
 import { EducationPage } from "../features/profile/EducationPage";
 import { ExperiencePage } from "../features/profile/ExperiencePage";
 import { LanguagesPage } from "../features/profile/LanguagesPage";
+import { MissingInfoPage } from "../features/profile/MissingInfoPage";
 import { ProfilePage } from "../features/profile/ProfilePage";
 import { ProjectsPage } from "../features/profile/ProjectsPage";
 import { SkillsPage } from "../features/profile/SkillsPage";
@@ -25,6 +26,7 @@ const PAGES: Record<RouteId, () => ReactNode> = {
   "profil/certifications": () => <CertificationsPage />,
   "profil/projets": () => <ProjectsPage />,
   "profil/langues": () => <LanguagesPage />,
+  "profil/a-completer": () => <MissingInfoPage />,
   objectifs: () => <TargetsPage />,
   importer: () => <ImportPage />,
   apercu: () => <PreviewPage />,

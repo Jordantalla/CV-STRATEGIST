@@ -140,8 +140,15 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<JobTarget, AppError> {
 }
 
 pub fn create(conn: &mut Connection, input: ValidJobTarget) -> Result<JobTarget, AppError> {
-    let id = Uuid::now_v7();
     let tx = conn.transaction()?;
+    let created = insert(&tx, input)?;
+    tx.commit()?;
+    Ok(created)
+}
+
+/// Insère dans une transaction ouverte par l'appelant (chargement d'un profil complet).
+pub(crate) fn insert(tx: &Connection, input: ValidJobTarget) -> Result<JobTarget, AppError> {
+    let id = Uuid::now_v7();
     tx.execute(
         "INSERT INTO job_target (id, title, sector, experience_level, contract_type, location, description)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
@@ -155,9 +162,7 @@ pub fn create(conn: &mut Connection, input: ValidJobTarget) -> Result<JobTarget,
             input.description,
         ],
     )?;
-    let created = get(&tx, &id)?;
-    tx.commit()?;
-    Ok(created)
+    get(tx, &id)
 }
 
 pub fn update(conn: &mut Connection, id: &Uuid, input: ValidJobTarget) -> Result<JobTarget, AppError> {

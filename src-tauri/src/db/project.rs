@@ -168,18 +168,23 @@ fn write(conn: &Connection, sql: &str, id: &str, v: &ValidProject) -> rusqlite::
 }
 
 pub fn create(conn: &mut Connection, input: ValidProject) -> Result<Project, AppError> {
-    let id = Uuid::now_v7().to_string();
     let tx = conn.transaction()?;
+    let created = insert(&tx, input)?;
+    tx.commit()?;
+    Ok(created)
+}
+
+/// Insère dans une transaction ouverte par l'appelant (chargement d'un profil complet).
+pub(crate) fn insert(tx: &Connection, input: ValidProject) -> Result<Project, AppError> {
+    let id = Uuid::now_v7().to_string();
     write(
-        &tx,
+        tx,
         "INSERT INTO project (id, name, kind, status, goal, context, description, technologies, contributions, results, repo_url, demo_url)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         &id,
         &input,
     )?;
-    let created = get(&tx, &id)?;
-    tx.commit()?;
-    Ok(created)
+    get(tx, &id)
 }
 
 pub fn update(conn: &mut Connection, id: &str, input: ValidProject) -> Result<Project, AppError> {

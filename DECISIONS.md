@@ -197,3 +197,19 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Projets en rubrique propre** (personnel ou académique, état facultatif « en développement / terminé / abandonné ») : ils ne sont jamais présentés comme des emplois.
 
 **Point ouvert :** les types d'expérience « projet académique » et « projet personnel » (L3) recoupent la rubrique Projets. Les deux coexistent pour l'instant ; le choix (fusion, ou conversion proposée à l'utilisateur) sera fait avec la sélection des éléments par CV (L6), sans perte de données.
+
+## D-020 — Profil de démonstration chargé depuis un fichier ; informations à compléter calculées (18/12/2026)
+
+**Statut :** validée (L5).
+
+**Décision :**
+- **Le profil de démonstration n'est pas embarqué dans l'application.** Il se charge depuis un fichier JSON choisi dans la boîte de dialogue native (le chemin ne transite jamais par l'interface). Le profil réel (§15) reste dans `seed/demo-profile.local.json`, hors dépôt (D-005). Un exemple fictif est versionné et chargé par les tests. Raisons : il ne doit pas devenir « un jeu de données générique pour les autres utilisateurs » (§15), et un exécutable distribué ne doit contenir aucune donnée personnelle.
+- **Chargement réservé à un profil vide, en une transaction.** Tout est validé par les règles de saisie ; à la moindre erreur rien n'est enregistré, et le code d'erreur nomme la section fautive. Pas de fusion avec des données existantes : elle aurait été silencieuse et ambiguë.
+- **Retrait précis** : la table `demo_item` recense ce qui a été chargé. « Retirer » supprime ces entrées (même modifiées depuis), remet l'identité à vide et efface les notes ; ce que l'utilisateur a ajouté reste.
+- **Informations à compléter** (§15.8) :
+  - Ce qui se déduit des données est **calculé, jamais stocké** : date absente, diplôme sans libellé, expérience sans mission, compétence sans justificatif, langue sans niveau, rubrique vide. Le calcul est partagé (`core/profile/gaps.ts`) et ne peut pas se désynchroniser.
+  - Ce que les données ne peuvent pas révéler (libellé officiel à vérifier, résultats à confirmer) est une **note** (`missing_info`), fournie avec le profil chargé. L'utilisateur la retire par « C'est fait ».
+  - La note d'une entrée supprimée disparaît de la liste.
+- **Les postes visés de §15.7** sont chargés comme **objectifs** et retirés avec le reste.
+- **Statuts prudents dans le profil réel** : certifications « en cours » et pratique « étudiée théoriquement » quand rien n'atteste davantage. Une note invite à ajuster ; rien n'est présenté comme obtenu ou pratiqué sans preuve (§15.4, §15.5).
+

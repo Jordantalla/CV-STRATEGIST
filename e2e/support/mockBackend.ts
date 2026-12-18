@@ -72,6 +72,9 @@ export class MockBackend {
   certifications: Array<Record<string, unknown>> = [];
   projects: Array<Record<string, unknown>> = [];
   languages: Array<Record<string, unknown>> = [];
+  /** Notes « à compléter » et entrées chargées depuis un profil de démonstration. */
+  notes: Array<Record<string, unknown>> = [];
+  demoItems = 0;
 
   static emptyProfile(): Record<string, unknown> {
     const contacts = Object.fromEntries(
@@ -246,6 +249,22 @@ export class MockBackend {
         return upsert(this.languages, id, { ...input, id: id ?? uuid(), createdAt: now, updatedAt: now });
       },
     );
+    // Profil de démonstration (L5) : le choix du fichier est simulé par chaque test.
+    this.on("demo_status", () => ({ items: this.demoItems }));
+    this.on("demo_load", () => ({ outcome: "cancelled" }));
+    this.on("demo_remove", () => {
+      const removed = this.demoItems;
+      this.demoItems = 0;
+      this.notes = [];
+      return { items: removed };
+    });
+    this.on("missing_note_list", () => this.notes);
+    this.on("missing_note_delete", (args) => {
+      const before = this.notes.length;
+      this.notes = this.notes.filter((n) => n.id !== args.id);
+      if (this.notes.length === before) throw new IpcError({ kind: "not_found" });
+      return null;
+    });
     this.on("cv_preview", () => ({
       pages: [SVG_PAGE],
       issues: [],

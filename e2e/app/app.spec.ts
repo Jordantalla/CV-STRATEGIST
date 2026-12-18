@@ -185,6 +185,23 @@ test("compétences, certifications, projets, langues : justificatifs, unicité, 
   await expect(page.getByText("Expression orale B2")).toBeVisible();
 });
 
+test("informations à compléter : calculées depuis SQLite ; profil de démonstration non chargé", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Profil");
+  const tabs = page.getByRole("navigation", { name: "Rubriques du profil" });
+  await tabs.getByRole("link", { name: "À compléter" }).click();
+  // Les tests précédents ont laissé une compétence (certification pour seul justificatif) et une langue : rien à signaler pour elles.
+  await expect(page.getByRole("heading", { level: 1, name: "Informations à compléter" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /Identité/ })).toBeVisible();
+  // La formation (diplôme, statut « en cours », début connu) est complète ; l'expérience a été supprimée.
+  await expect(page.getByRole("heading", { level: 2, name: /Formations|Compétences|Langues/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /Expériences/ }).getByText("Aucune expérience enregistrée.")).toBeVisible();
+
+  await open(page, "Paramètres");
+  const demoSection = page.getByRole("region", { name: "Profil de démonstration" });
+  await expect(demoSection.getByText(/Aucun profil de démonstration chargé/)).toBeVisible();
+});
+
 test("rendu Typst réel : aperçu SVG, puis débordement détecté", async ({ app }) => {
   await open(app.page, "Aperçu et export");
   const render = section(app.page, /Rendu du CV/);

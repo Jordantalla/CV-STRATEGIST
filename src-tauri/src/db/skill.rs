@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use rusqlite::{params, Connection, OptionalExtension, Row, Transaction};
+use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -87,7 +87,7 @@ pub struct Skill {
     pub updated_at: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Default)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SkillInput {
     pub name: String,
@@ -211,7 +211,7 @@ fn check_unique(conn: &Connection, name: &str, except: Option<&str>) -> Result<(
 
 /// Remplace les justificatifs. Chaque source doit exister (sinon : supprimée
 /// entre-temps) ; la clé étrangère le garantit aussi, ceci donne un message clair.
-fn save_evidence(tx: &Transaction<'_>, skill_id: &str, evidence: &[Evidence]) -> Result<(), AppError> {
+fn save_evidence(tx: &Connection, skill_id: &str, evidence: &[Evidence]) -> Result<(), AppError> {
     tx.execute("DELETE FROM skill_evidence WHERE skill_id = ?1", [skill_id])?;
     for (order, e) in evidence.iter().enumerate() {
         let (column, table) = e.source_type.column_and_table();
@@ -228,9 +228,16 @@ fn save_evidence(tx: &Transaction<'_>, skill_id: &str, evidence: &[Evidence]) ->
 }
 
 pub fn create(conn: &mut Connection, input: ValidSkill) -> Result<Skill, AppError> {
-    let id = Uuid::now_v7().to_string();
     let tx = conn.transaction()?;
-    check_unique(&tx, &input.name, None)?;
+    let created = insert(&tx, input)?;
+    tx.commit()?;
+    Ok(created)
+}
+
+/// Insère dans une transaction ouverte par l'appelant (chargement d'un profil complet).
+pub(crate) fn insert(tx: &Connection, input: ValidSkill) -> Result<Skill, AppError> {
+    let id = Uuid::now_v7().to_string();
+    check_unique(tx, &input.name, None)?;
     tx.execute(
         "INSERT INTO skill (id, name, category, declared_level, mastery_status, usage_context) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![
@@ -242,10 +249,8 @@ pub fn create(conn: &mut Connection, input: ValidSkill) -> Result<Skill, AppErro
             input.usage_context,
         ],
     )?;
-    save_evidence(&tx, &id, &input.evidence)?;
-    let created = get(&tx, &id)?;
-    tx.commit()?;
-    Ok(created)
+    save_evidence(tx, &id, &input.evidence)?;
+    get(tx, &id)
 }
 
 pub fn update(conn: &mut Connection, id: &str, input: ValidSkill) -> Result<Skill, AppError> {
