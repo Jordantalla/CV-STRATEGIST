@@ -181,6 +181,20 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Une seule entrée modifiée à la fois ; suppression confirmée (Annuler a le focus) ; quitter un formulaire modifié demande confirmation ; focus replacé après chaque action
 - [x] Tests : Rust 68 réussis · Vitest 142 réussis (1 ignoré) · e2e simulés 63/63 (dont 7 pour L3 et l'accessibilité des formulaires ouverts) · e2e application réelle 8/8 (persistance SQLite, ordre des éléments, suppression en cascade) · Clippy, lint et types OK
 - [x] axe-core : 0 violation sur les deux rubriques, vides et avec formulaires ouverts en erreur ; captures revues à 1366×768 et 1024×640
-- [ ] Rattachement des compétences aux expériences (justificatifs) : lot L4
+- [x] Rattachement des compétences aux expériences (justificatifs) : fait en L4
 - [ ] Choix des éléments affichés dans chaque CV : lot L6
+- [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés
+
+### L4 — Compétences, certifications, projets, langues
+- [x] Migration `0004_skills_certifications_projects_languages.sql` : compétences, justificatifs, certifications, projets, langues ; contraintes en base (valeurs permises, liens http(s), un seul type de source par justificatif, suppression en cascade)
+- [x] Compétences : nom, catégorie (technique, informatique, métier, organisationnelle, comportementale), niveau déclaré facultatif, **pratique réelle obligatoire**, contexte d'utilisation ; liste regroupée par catégorie ; avertissement si niveau élevé sans pratique
+- [x] Justificatifs : expériences, projets, formations, certifications du profil, cochés dans l'éditeur ; affichés en clair dans la liste ; compétence **sans justificatif signalée** ; source supprimée → justificatif retiré, compétence conservée ; source disparue entre-temps → refus expliqué
+- [x] Certifications : nom, organisme, date (sens selon le statut), durée, numéro, lien de vérification ; statut obtenue / en cours / prévue **obligatoire**
+- [x] Projets : personnel ou académique (obligatoire), état facultatif, objectif, contexte, description, contributions, résultats, technologies, dépôt, démonstration ; jamais présentés comme des emplois
+- [x] Langues : niveau général (langue maternelle, A1 à C2 avec intitulés CECRL, ou non précisé), détail par activité (compréhension et expression, orales et écrites), certification
+- [x] Noms de compétences et de langues uniques, casse et **accents** compris (défaut NOCASE corrigé, voir D-019)
+- [x] Pages Formations et Expériences reconstruites sur les briques partagées `EntriesPage` / `useEntryForm`, sans changement de comportement (tests e2e antérieurs inchangés et réussis)
+- [x] Tests : Rust 84 réussis · Vitest 147 réussis (1 ignoré) · e2e simulés 75/75 (dont 12 pour L4 : rubriques, justificatifs, doublons, accessibilité des quatre formulaires ouverts) · e2e application réelle 9/9 (justificatifs, doublon accentué refusé, cascade, relecture SQLite) · Clippy, lint et types OK
+- [x] axe-core : 0 violation sur les quatre rubriques, vides et avec formulaires ouverts en erreur ; captures revues à 1366 et 1024 px
+- [ ] Recoupement des types d'expérience « projet » (L3) et de la rubrique Projets : point ouvert D-019, à trancher en L6
 - [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés

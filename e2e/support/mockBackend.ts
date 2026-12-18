@@ -8,6 +8,39 @@ import type { Page } from "@playwright/test";
 
 export type Payload = { kind: string; field?: string; code?: string };
 
+const STAMP = { createdAt: "2026-12-16T10:00:00Z", updatedAt: "2026-12-16T10:00:00Z" };
+
+/** Expérience complète (fictive) pour préremplir le simulateur. */
+export const fakeExperience = (fields: Record<string, unknown>) => ({
+  kind: "job",
+  organization: null,
+  contractType: null,
+  startDate: null,
+  endDate: null,
+  isCurrent: false,
+  location: null,
+  tools: null,
+  items: [],
+  ...STAMP,
+  ...fields,
+});
+
+/** Projet complet (fictif) pour préremplir le simulateur. */
+export const fakeProject = (fields: Record<string, unknown>) => ({
+  kind: "personal",
+  status: null,
+  goal: null,
+  context: null,
+  description: null,
+  technologies: null,
+  contributions: null,
+  results: null,
+  repoUrl: null,
+  demoUrl: null,
+  ...STAMP,
+  ...fields,
+});
+
 /** Erreur renvoyée par une commande, au format de `AppError` côté Rust. */
 export class IpcError {
   constructor(readonly payload: Payload) {}
@@ -35,6 +68,10 @@ export class MockBackend {
   profile: Record<string, unknown> = MockBackend.emptyProfile();
   educations: Array<Record<string, unknown>> = [];
   experiences: Array<Record<string, unknown>> = [];
+  skills: Array<Record<string, unknown>> = [];
+  certifications: Array<Record<string, unknown>> = [];
+  projects: Array<Record<string, unknown>> = [];
+  languages: Array<Record<string, unknown>> = [];
 
   static emptyProfile(): Record<string, unknown> {
     const contacts = Object.fromEntries(
@@ -132,6 +169,83 @@ export class MockBackend {
       this.experiences = this.experiences.filter((e) => e.id !== args.id);
       return null;
     });
+    // Compétences, certifications, projets, langues (L4).
+    const required = (input: Record<string, unknown>, fields: string[]) => {
+      for (const field of fields) if (!input[field]) throw new IpcError({ kind: "validation", field, code: "required" });
+    };
+    const unique = (list: Array<Record<string, unknown>>, id: string | null, name: unknown) => {
+      const key = String(name).toLowerCase();
+      if (list.some((e) => e.id !== id && String(e.name).toLowerCase() === key))
+        throw new IpcError({ kind: "validation", field: "name", code: "duplicate" });
+    };
+    const crud = (prefix: string, store: () => Array<Record<string, unknown>>, save: (id: string | null, input: Record<string, unknown>) => Record<string, unknown>) => {
+      this.on(`${prefix}_list`, () => store());
+      this.on(`${prefix}_create`, (args) => save(null, args.input as Record<string, unknown>));
+      this.on(`${prefix}_update`, (args) => save(String(args.id), args.input as Record<string, unknown>));
+      this.on(`${prefix}_delete`, (args) => {
+        const list = store();
+        const index = list.findIndex((e) => e.id === args.id);
+        if (index < 0) throw new IpcError({ kind: "not_found" });
+        list.splice(index, 1);
+        return null;
+      });
+    };
+    const CATEGORY_ORDER = ["technical", "it", "business", "organizational", "behavioral"];
+    const sourceExists = (e: { sourceType: string; sourceId: string }) => {
+      const lists: Record<string, Array<Record<string, unknown>>> = {
+        experience: this.experiences,
+        project: this.projects,
+        education: this.educations,
+        certification: this.certifications,
+      };
+      return (lists[e.sourceType] ?? []).some((x) => x.id === e.sourceId);
+    };
+    crud(
+      "skill",
+      () => {
+        // Suppression d'une source : ses justificatifs disparaissent (ON DELETE CASCADE).
+        for (const s of this.skills) s.evidence = (s.evidence as Array<{ sourceType: string; sourceId: string }>).filter(sourceExists);
+        return this.skills.sort(
+          (a, b) => CATEGORY_ORDER.indexOf(String(a.category)) - CATEGORY_ORDER.indexOf(String(b.category)) || String(a.name).localeCompare(String(b.name), "fr"),
+        );
+      },
+      (id, raw) => {
+        const { evidence, ...rest } = raw as Record<string, unknown> & { evidence: Array<{ sourceType: string; sourceId: string }> };
+        const input = clean(rest);
+        required(input, ["name", "category", "masteryStatus"]);
+        unique(this.skills, id, input.name);
+        if (!evidence.every(sourceExists)) throw new IpcError({ kind: "validation", field: "evidence", code: "invalid" });
+        return upsert(this.skills, id, { ...input, evidence, id: id ?? uuid(), createdAt: now, updatedAt: now });
+      },
+    );
+    crud(
+      "certification",
+      () => this.certifications,
+      (id, raw) => {
+        const input = clean(raw);
+        required(input, ["name", "status"]);
+        return upsert(this.certifications, id, { ...input, id: id ?? uuid(), createdAt: now, updatedAt: now });
+      },
+    );
+    crud(
+      "project",
+      () => this.projects,
+      (id, raw) => {
+        const input = clean(raw);
+        required(input, ["name", "kind"]);
+        return upsert(this.projects, id, { ...input, id: id ?? uuid(), createdAt: now, updatedAt: now });
+      },
+    );
+    crud(
+      "language",
+      () => this.languages,
+      (id, raw) => {
+        const input = clean(raw);
+        required(input, ["name"]);
+        unique(this.languages, id, input.name);
+        return upsert(this.languages, id, { ...input, id: id ?? uuid(), createdAt: now, updatedAt: now });
+      },
+    );
     this.on("cv_preview", () => ({
       pages: [SVG_PAGE],
       issues: [],

@@ -204,6 +204,11 @@ fn url(value: Option<String>, field: &'static str, site: Site) -> Result<Option<
     Ok(Some(normalized))
 }
 
+/// Lien web quelconque (`http`/`https`), même règle que les liens du profil.
+pub(crate) fn web_url(value: Option<String>, field: &'static str) -> Result<Option<String>, AppError> {
+    url(value, field, Site::Any)
+}
+
 impl ProfileInput {
     pub fn validate(self) -> Result<ValidProfile, AppError> {
         let c = self.contacts;

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, section, test } from "./setup";
+import { expect, fakeProject, section, test } from "./setup";
 
 /** Règles WCAG 2.0 à 2.2, niveaux A et AA (cible du projet). */
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -14,6 +14,10 @@ const PAGES = [
   { route: "profil", ready: (p: Page) => p.getByLabel("Prénom") },
   { route: "profil/formations", ready: (p: Page) => p.getByText("Aucune formation enregistrée.") },
   { route: "profil/experiences", ready: (p: Page) => p.getByText("Aucune expérience enregistrée.") },
+  { route: "profil/competences", ready: (p: Page) => p.getByText("Aucune compétence enregistrée.") },
+  { route: "profil/certifications", ready: (p: Page) => p.getByText("Aucune certification enregistrée.") },
+  { route: "profil/projets", ready: (p: Page) => p.getByText("Aucun projet enregistré.") },
+  { route: "profil/langues", ready: (p: Page) => p.getByText("Aucune langue enregistrée.") },
   { route: "objectifs", ready: (p: Page) => p.getByText("Aucun objectif enregistré.") },
   { route: "importer", ready: (p: Page) => p.getByRole("button", { name: "Importer un CV…" }) },
   { route: "apercu", ready: (p: Page) => section(p, /Rendu du CV/).getByRole("img", { name: /page 1/i }) },
@@ -113,4 +117,30 @@ test("aucune violation WCAG A/AA : formulaires de formation et d'expérience ouv
   await page.getByRole("button", { name: "Enregistrer l'expérience" }).click();
   await expect(page.getByText("L'élément 1 est vide : écrivez son texte ou retirez-le.")).toBeVisible();
   expect(await violations(page)).toEqual([]);
+});
+
+test("aucune violation WCAG A/AA : formulaires de compétence, certification, projet et langue ouverts, avec erreurs", async ({ page, backend }) => {
+  backend.projects.push(fakeProject({ id: "0193f000-0000-7000-9000-0000000000a1", name: "Projet fictif" }));
+  await page.goto("/#/profil/competences");
+  await page.getByRole("button", { name: "Ajouter une compétence" }).click();
+  await page.getByRole("button", { name: "Enregistrer la compétence" }).click();
+  await expect(page.getByText("Choisissez la catégorie de la compétence.")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Projet fictif" })).toBeVisible();
+  await page.getByLabel("Niveau déclaré").selectOption({ label: "Expert" });
+  await page.getByRole("radio", { name: "Étudiée théoriquement" }).check();
+  await expect(page.getByText(/perçu comme trompeur/)).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  for (const [route, add, submit, error] of [
+    ["certifications", "Ajouter une certification", "Enregistrer la certification", "Indiquez le statut de la certification : obtenue, en cours ou prévue."],
+    ["projets", "Ajouter un projet", "Enregistrer le projet", "Choisissez le type de projet : personnel ou académique."],
+    ["langues", "Ajouter une langue", "Enregistrer la langue", "Indiquez la langue."],
+  ] as const) {
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await page.goto(`/#/profil/${route}`);
+    await page.getByRole("button", { name: add }).click();
+    await page.getByRole("button", { name: submit }).click();
+    await expect(page.getByText(error)).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  }
 });

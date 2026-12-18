@@ -3,7 +3,7 @@
 /// Énumération stockée en texte, avec `CHECK` correspondant en base.
 macro_rules! sql_enum {
     ($name:ident { $($variant:ident => $text:literal),+ $(,)? }) => {
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
         pub enum $name { $(#[serde(rename = $text)] $variant),+ }
 
         impl $name {
@@ -17,11 +17,15 @@ macro_rules! sql_enum {
     };
 }
 
+pub mod certification;
 pub mod education;
 pub mod experience;
 pub mod job_target;
+pub mod language;
 mod migrations;
 pub mod profile;
+pub mod project;
+pub mod skill;
 mod text;
 
 use std::path::Path;

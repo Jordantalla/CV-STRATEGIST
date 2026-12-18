@@ -14,7 +14,7 @@ test("rubriques du profil : onglets, menu principal toujours actif sur « Profil
   await tabs(page).getByRole("link", { name: "Expériences" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Expériences" })).toBeVisible();
   expect(new URL(page.url()).hash).toBe("#/profil/experiences");
-  await tabs(page).getByRole("link", { name: "Identité et présentation" }).click();
+  await tabs(page).getByRole("link", { name: "Identité", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
 });
 

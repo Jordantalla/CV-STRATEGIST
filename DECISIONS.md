@@ -183,3 +183,17 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Statut de formation obligatoire**, sans valeur par défaut : un diplôme ne doit jamais paraître obtenu sans que l'utilisateur l'ait dit (STRATEGIST §15.2).
 - **Rubriques du profil en onglets** sous le titre plutôt qu'en entrées du menu principal : avec L4 (compétences, certifications, projets, langues), le menu en aurait compté huit de plus. Les onglets sont horizontaux plutôt que dans une colonne à gauche (PROPOSITION §13.2) pour laisser toute la largeur aux formulaires à 1366 px.
 - **Réordonnancement par boutons** Monter / Descendre, sans glisser-déposer : utilisable au clavier et au lecteur d'écran, sans dépendance.
+
+## D-019 — Compétences, justificatifs, certifications, projets, langues (18/12/2026)
+
+**Statut :** validée (L4).
+
+**Décision :**
+- **Justificatifs** dans une table `skill_evidence` avec **une colonne de clé étrangère par type de source** (expérience, projet, formation, certification) et une contrainte « exactement une renseignée », plutôt qu'un couple générique `source_type` / `source_id`. Raison : SQLite garantit alors l'intégrité (une source inexistante est refusée) et **supprime le justificatif avec sa source** (`ON DELETE CASCADE`), sans code applicatif. Des index uniques partiels empêchent de citer deux fois la même source. 20 justificatifs au plus par compétence.
+- **Niveau déclaré et pratique réelle séparés** : le niveau (débutant → expert) est facultatif ; la pratique réelle (étudiée, laboratoire, projet, professionnelle, en apprentissage) est **obligatoire**, sans valeur par défaut. Un niveau élevé sans pratique déclenche un avertissement, pas un refus : l'utilisateur reste maître de sa déclaration (STRATEGIST §4.1 E, §15).
+- **Langues dans leur propre rubrique** (niveau général, dont « langue maternelle », et détail CECRL par activité), pas dans une catégorie de compétences : le CECRL a sa propre échelle et les CV les présentent à part.
+- **Statut de certification obligatoire** (obtenue, en cours, prévue), sans valeur par défaut, comme pour les formations ; le sens de la date suit le statut (obtention, début, date prévue).
+- **Noms uniques sans tenir compte de la casse, accents compris**, pour les compétences et les langues. `COLLATE NOCASE` de SQLite ne replie que l'ASCII (« COMPÉTENCE » ≠ « compétence ») : la vérification est faite en Rust (`to_lowercase`, Unicode) ; l'index `NOCASE` reste le garde-fou de la base. Défaut trouvé par le test en application réelle.
+- **Projets en rubrique propre** (personnel ou académique, état facultatif « en développement / terminé / abandonné ») : ils ne sont jamais présentés comme des emplois.
+
+**Point ouvert :** les types d'expérience « projet académique » et « projet personnel » (L3) recoupent la rubrique Projets. Les deux coexistent pour l'instant ; le choix (fusion, ou conversion proposée à l'utilisateur) sera fait avec la sélection des éléments par CV (L6), sans perte de données.

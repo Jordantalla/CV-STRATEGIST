@@ -1,10 +1,9 @@
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { EMPTY_DATE, formatPeriod, toParts } from "../../core/profile/dates";
 import { EXPERIENCE_LIMITS, ITEMS_MAX, validateExperience, type ExperienceValues, type ItemValues } from "../../core/profile/history";
-import { fieldMessage, userMessage } from "../../lib/errors";
+import { fieldMessage } from "../../lib/errors";
 import {
-  CommandError,
   experiences,
   type Experience,
   type ExperienceInput,
@@ -14,11 +13,9 @@ import {
   ITEM_KINDS,
 } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
-import { DesktopOnly } from "../../ui/DesktopOnly";
 import { CheckboxField, MonthYearField, SelectField, TextAreaField, TextField } from "../../ui/Field";
-import { EmptyState, PageHeader } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
-import { DeleteDialog, EditorFrame, EntryRow, focusKey, ProfileTabs, useEntries } from "./entries";
+import { EditorFooter, EditorFrame, EntriesPage, useEntryForm, type EditorCallbacks } from "./entries";
 
 const KIND_LABEL: Record<ExperienceKind, string> = {
   job: "Expérience professionnelle",
@@ -83,142 +80,57 @@ const API = { list: experiences.list, remove: experiences.remove };
 
 /** Rubrique « Expériences » du profil (cahier des charges §4.1 D). */
 export function ExperiencePage() {
-  const s = useEntries(API, { saved: "Expérience enregistrée.", deleted: "Expérience supprimée." });
-
-  const header = (
-    <>
-      <PageHeader
-        title="Expériences"
-        description="Emplois, stages, alternances, projets, bénévolat, missions indépendantes. Détaillez chaque mission ou réalisation sur une ligne : vous choisirez ensuite lesquelles figurent dans chaque CV."
-      />
-      <ProfileTabs current="profil/experiences" />
-    </>
-  );
-
-  if (s.load.kind !== "ready") {
-    return (
-      <>
-        {header}
-        <div aria-live="polite">
-          {s.load.kind === "loading" && <p className="text-ink-muted">Chargement des expériences…</p>}
-          {s.load.kind === "unavailable" && <DesktopOnly />}
-          {s.load.kind === "error" && (
-            <Notice tone="danger" variant="block">
-              {s.load.message}
-            </Notice>
-          )}
-        </div>
-      </>
-    );
-  }
-
-  const items = s.load.items;
-  const editor = (initial: Experience | null) => (
-    <ExperienceEditor key={initial?.id ?? "new"} initial={initial} onDirtyChange={s.setDirty} onCancel={s.close} onSaved={(e) => void s.saved(e)} />
-  );
-
   return (
-    <>
-      {header}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {s.editing === null && (
-            <Button variant="primary" data-focus={focusKey.add} icon={<Plus aria-hidden="true" className="size-4" />} onClick={() => s.open("new")}>
-              Ajouter une expérience
-            </Button>
-          )}
-          <div aria-live="polite" className="min-w-0">
-            {s.notice && (
-              <Notice tone={s.notice.ok ? "success" : "danger"} role={s.notice.ok ? "status" : "alert"}>
-                {s.notice.text}
-              </Notice>
-            )}
-          </div>
-        </div>
-
-        {s.editing === "new" && editor(null)}
-
-        {items.length === 0 && s.editing === null ? (
-          <EmptyState title="Aucune expérience enregistrée.">
-            Ajoutez vos emplois, stages et projets. Un projet personnel ou académique est une vraie expérience à valoriser.
-          </EmptyState>
-        ) : (
-          <ul aria-label="Expériences enregistrées" className="flex flex-col">
-            {items.map((item) =>
-              s.editing === item.id ? (
-                <li key={item.id} className="py-2">
-                  {editor(item)}
-                </li>
-              ) : (
-                <EntryRow
-                  key={item.id}
-                  id={item.id}
-                  title={item.title}
-                  meta={
-                    <>
-                      <p>
-                        {[KIND_LABEL[item.kind], item.contractType ? CONTRACT_LABEL[item.contractType] : null, item.organization, item.location]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                      {formatPeriod(item.startDate, item.endDate, item.isCurrent) && (
-                        <p>{formatPeriod(item.startDate, item.endDate, item.isCurrent)}</p>
-                      )}
-                    </>
-                  }
-                  actions={
-                    s.editing === null && (
-                      <>
-                        <Button
-                          variant="tertiary"
-                          data-focus={focusKey.edit(item.id)}
-                          icon={<Pencil aria-hidden="true" className="size-4" />}
-                          aria-label={`Modifier l'expérience ${item.title}`}
-                          onClick={() => s.open(item.id)}
-                        >
-                          Modifier
-                        </Button>
-                        <Button
-                          variant="danger-tertiary"
-                          icon={<Trash2 aria-hidden="true" className="size-4" />}
-                          aria-label={`Supprimer l'expérience ${item.title}`}
-                          onClick={() => s.askDelete(item)}
-                        >
-                          Supprimer
-                        </Button>
-                      </>
-                    )
-                  }
-                >
-                  {item.items.length > 0 && (
-                    <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink">
-                      {item.items.map((i) => (
-                        <li key={i.id}>
-                          <span className="text-ink-muted">{ITEM_LABEL[i.kind]} : </span>
-                          {i.text}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {item.tools && (
-                    <p className="mt-2 text-ink">
-                      <span className="text-ink-muted">Outils : </span>
-                      {item.tools}
-                    </p>
-                  )}
-                </EntryRow>
-              ),
-            )}
-          </ul>
-        )}
-      </div>
-
-      {s.pendingDelete && (
-        <DeleteDialog title="Supprimer cette expérience ?" onCancel={s.cancelDelete} onConfirm={() => void s.confirmDelete()} busy={s.deleting}>
-          {deleteSentence(s.pendingDelete)} Cette action est définitive.
-        </DeleteDialog>
+    <EntriesPage
+      route="profil/experiences"
+      title="Expériences"
+      description="Emplois, stages, alternances, projets, bénévolat, missions indépendantes. Détaillez chaque mission ou réalisation sur une ligne : vous choisirez ensuite lesquelles figurent dans chaque CV."
+      api={API}
+      entity="l'expérience"
+      nameOf={(e) => e.title}
+      text={{
+        add: "Ajouter une expérience",
+        saved: "Expérience enregistrée.",
+        deleted: "Expérience supprimée.",
+        loading: "Chargement des expériences…",
+        emptyTitle: "Aucune expérience enregistrée.",
+        emptyText: "Ajoutez vos emplois, stages et projets. Un projet personnel ou académique est une vraie expérience à valoriser.",
+        listLabel: "Expériences enregistrées",
+        deleteTitle: "Supprimer cette expérience ?",
+      }}
+      deleteText={deleteSentence}
+      renderMeta={(item) => (
+        <>
+          <p>
+            {[KIND_LABEL[item.kind], item.contractType ? CONTRACT_LABEL[item.contractType] : null, item.organization, item.location]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {formatPeriod(item.startDate, item.endDate, item.isCurrent) && <p>{formatPeriod(item.startDate, item.endDate, item.isCurrent)}</p>}
+        </>
       )}
-    </>
+      renderBody={(item) => (
+        <>
+          {item.items.length > 0 && (
+            <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink">
+              {item.items.map((i) => (
+                <li key={i.id}>
+                  <span className="text-ink-muted">{ITEM_LABEL[i.kind]} : </span>
+                  {i.text}
+                </li>
+              ))}
+            </ul>
+          )}
+          {item.tools && (
+            <p className="mt-2 text-ink">
+              <span className="text-ink-muted">Outils : </span>
+              {item.tools}
+            </p>
+          )}
+        </>
+      )}
+      renderEditor={(initial, callbacks) => <ExperienceEditor key={initial?.id ?? "new"} initial={initial} {...callbacks} />}
+    />
   );
 }
 
@@ -230,41 +142,46 @@ function deleteSentence(e: Experience): string {
   return `« ${e.title} » et ses ${n} éléments détaillés seront supprimés de votre profil.`;
 }
 
-type Field = "kind" | "title" | "organization" | "startDate" | "endDate" | "location" | "tools";
-const ORDER: Field[] = ["kind", "title", "organization", "startDate", "endDate", "location", "tools"];
-const LIMIT: Record<string, number> = EXPERIENCE_LIMITS;
+const ORDER = ["kind", "contractType", "title", "organization", "startDate", "endDate", "location", "tools"] as const;
 
-function ExperienceEditor({
-  initial,
-  onDirtyChange,
-  onCancel,
-  onSaved,
-}: {
-  initial: Experience | null;
-  onDirtyChange: (dirty: boolean) => void;
-  onCancel: () => void;
-  onSaved: (e: Experience) => void;
-}) {
-  const [values, setValues] = useState<ExperienceValues>(() => toValues(initial));
-  const [submitted, setSubmitted] = useState(false);
-  const [server, setServer] = useState<{ field: string; code: string } | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+function ExperienceEditor({ initial, ...callbacks }: { initial: Experience | null } & EditorCallbacks<Experience>) {
   // Élément à refocaliser après la prochaine mise à jour de la liste.
   const focusItem = useRef<string | null>(null);
   const setFocusItem = (key: string) => {
     focusItem.current = key;
   };
+
   const formRef = useRef<HTMLFormElement>(null);
-  const initialJson = useRef(JSON.stringify(toValues(initial)));
-
-  useEffect(() => {
-    onDirtyChange(JSON.stringify(values) !== initialJson.current);
-  }, [values, onDirtyChange]);
-
-  useEffect(() => {
-    formRef.current?.querySelector<HTMLElement>('[name="kind"]')?.focus();
-  }, []);
+  const f = useEntryForm({
+    ...callbacks,
+    formRef,
+    initial: toValues(initial),
+    validate: validateExperience,
+    order: ORDER,
+    limits: EXPERIENCE_LIMITS,
+    firstField: "kind",
+    extraInvalid: (c) => {
+      const key = Object.keys(c.itemErrors)[0];
+      return key ? `[data-item-focus="texte-${key}"]` : null;
+    },
+    save: (v, c) => {
+      const input: ExperienceInput = {
+        kind: v.kind as ExperienceKind,
+        title: v.title,
+        organization: v.organization.trim() || null,
+        contractType: v.kind === "job" && v.contractType !== "" ? (v.contractType as ExperienceInput["contractType"]) : null,
+        startDate: c.startDate,
+        endDate: v.isCurrent ? null : c.endDate,
+        isCurrent: v.isCurrent,
+        location: v.location.trim() || null,
+        tools: v.tools.trim() || null,
+        items: v.items.map((i) => ({ ...(i.id ? { id: i.id } : {}), kind: i.kind as ItemKind, text: i.text })),
+      };
+      return initial ? experiences.update(initial.id, input) : experiences.create(input);
+    },
+  });
+  const { values, set, errorOf, submitted, server, onSubmit } = f;
+  const check = f.checked;
 
   useEffect(() => {
     if (!focusItem.current) return;
@@ -273,20 +190,6 @@ function ExperienceEditor({
     target.focus();
     focusItem.current = null;
   });
-
-  const check = validateExperience(values);
-  const errorOf = (field: Field): string | null => {
-    const code = submitted ? check.errors[field] : undefined;
-    if (code) return fieldMessage(field, code, LIMIT[field]);
-    if (server?.field === field) return fieldMessage(field, server.code, LIMIT[field]);
-    return null;
-  };
-
-  const set = <K extends keyof ExperienceValues>(key: K, value: ExperienceValues[K]) => {
-    setValues((v) => ({ ...v, [key]: value }));
-    setServer(null);
-    setFailure(null);
-  };
 
   const setItems = (update: (items: ItemValues[]) => ItemValues[]) => set("items", update(values.items));
 
@@ -316,48 +219,7 @@ function ExperienceEditor({
     setFocusItem(`${atEdge ? (delta === -1 ? "bas" : "haut") : delta === -1 ? "haut" : "bas"}-${moving.key}`);
   };
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (saving) return;
-    setSubmitted(true);
-    setFailure(null);
-    setServer(null);
-    const first = ORDER.find((f) => check.errors[f]);
-    const firstItem = values.items.find((i) => check.itemErrors[i.key]);
-    if (first || firstItem) {
-      const selector = first ? `[name="${first}"]` : `[data-item-focus="texte-${firstItem?.key ?? ""}"]`;
-      formRef.current?.querySelector<HTMLElement>(selector)?.focus();
-      return;
-    }
-    setSaving(true);
-    const input: ExperienceInput = {
-      kind: values.kind as ExperienceKind,
-      title: values.title,
-      organization: values.organization.trim() || null,
-      contractType: values.kind === "job" && values.contractType !== "" ? (values.contractType as ExperienceInput["contractType"]) : null,
-      startDate: check.startDate,
-      endDate: values.isCurrent ? null : check.endDate,
-      isCurrent: values.isCurrent,
-      location: values.location.trim() || null,
-      tools: values.tools.trim() || null,
-      items: values.items.map((i) => ({ ...(i.id ? { id: i.id } : {}), kind: i.kind as ItemKind, text: i.text })),
-    };
-    try {
-      onSaved(initial ? await experiences.update(initial.id, input) : await experiences.create(input));
-    } catch (error) {
-      if (error instanceof CommandError && error.payload.kind === "validation") {
-        setServer({ field: error.payload.field, code: error.payload.code });
-        formRef.current?.querySelector<HTMLElement>(`[name="${error.payload.field}"]`)?.focus();
-      } else {
-        setFailure(userMessage(error));
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
   const project = isProject(values.kind);
-  const hasErrors = Object.keys(check.errors).length + Object.keys(check.itemErrors).length > 0;
 
   return (
     <EditorFrame title={initial ? `Modifier l'expérience ${initial.title}` : "Nouvelle expérience"}>
@@ -418,7 +280,7 @@ function ExperienceEditor({
               checked={values.isCurrent}
               onChange={(e) => {
                 const checked = e.currentTarget.checked;
-                setValues((v) => ({ ...v, isCurrent: checked, end: checked ? EMPTY_DATE : v.end }));
+                f.update((v) => ({ ...v, isCurrent: checked, end: checked ? EMPTY_DATE : v.end }));
               }}
             />
           </div>
@@ -536,24 +398,12 @@ function ExperienceEditor({
           </div>
         </fieldset>
 
-        {submitted && hasErrors && (
-          <Notice tone="danger" role="alert">
-            L'expérience n'a pas été enregistrée : corrigez les champs signalés.
-          </Notice>
-        )}
-        {failure && (
-          <Notice tone="danger" role="alert">
-            {failure}
-          </Notice>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" variant="primary" loading={saving} loadingLabel="Enregistrement…">
-            {initial ? "Enregistrer les modifications" : "Enregistrer l'expérience"}
-          </Button>
-          <Button variant="secondary" onClick={onCancel} disabled={saving}>
-            Annuler
-          </Button>
-        </div>
+        <EditorFooter
+          form={f}
+          notSaved="L'expérience n'a pas été enregistrée"
+          submitLabel={initial ? "Enregistrer les modifications" : "Enregistrer l'expérience"}
+          onCancel={callbacks.onCancel}
+        />
       </form>
     </EditorFrame>
   );

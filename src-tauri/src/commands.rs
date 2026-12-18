@@ -13,6 +13,10 @@ use tauri_plugin_dialog::DialogExt;
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
 use crate::db::education::{self, Education, EducationInput};
 use crate::db::experience::{self, Experience, ExperienceInput};
+use crate::db::certification::{self, Certification, CertificationInput};
+use crate::db::language::{self, Language, LanguageInput};
+use crate::db::project::{self, Project, ProjectInput};
+use crate::db::skill::{self, Skill, SkillInput};
 use crate::db::profile::{self, Profile, ProfileInput};
 use crate::error::AppError;
 use crate::import::{self, Imported, Paragraph};
@@ -132,6 +136,96 @@ pub fn experience_update(db: State<'_, Db>, id: String, input: ExperienceInput) 
 #[tauri::command]
 pub fn experience_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     db.with(|conn| experience::delete(conn, &id))
+}
+
+// --- Compétences, certifications, projets, langues (L4) ---
+
+#[tauri::command]
+pub fn skill_list(db: State<'_, Db>) -> Result<Vec<Skill>, AppError> {
+    db.with(|conn| skill::list(conn))
+}
+
+#[tauri::command]
+pub fn skill_create(db: State<'_, Db>, input: SkillInput) -> Result<Skill, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| skill::create(conn, valid))
+}
+
+#[tauri::command]
+pub fn skill_update(db: State<'_, Db>, id: String, input: SkillInput) -> Result<Skill, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| skill::update(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn skill_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| skill::delete(conn, &id))
+}
+
+#[tauri::command]
+pub fn certification_list(db: State<'_, Db>) -> Result<Vec<Certification>, AppError> {
+    db.with(|conn| certification::list(conn))
+}
+
+#[tauri::command]
+pub fn certification_create(db: State<'_, Db>, input: CertificationInput) -> Result<Certification, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| certification::create(conn, valid))
+}
+
+#[tauri::command]
+pub fn certification_update(db: State<'_, Db>, id: String, input: CertificationInput) -> Result<Certification, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| certification::update(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn certification_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| certification::delete(conn, &id))
+}
+
+#[tauri::command]
+pub fn project_list(db: State<'_, Db>) -> Result<Vec<Project>, AppError> {
+    db.with(|conn| project::list(conn))
+}
+
+#[tauri::command]
+pub fn project_create(db: State<'_, Db>, input: ProjectInput) -> Result<Project, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| project::create(conn, valid))
+}
+
+#[tauri::command]
+pub fn project_update(db: State<'_, Db>, id: String, input: ProjectInput) -> Result<Project, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| project::update(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn project_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| project::delete(conn, &id))
+}
+
+#[tauri::command]
+pub fn language_list(db: State<'_, Db>) -> Result<Vec<Language>, AppError> {
+    db.with(|conn| language::list(conn))
+}
+
+#[tauri::command]
+pub fn language_create(db: State<'_, Db>, input: LanguageInput) -> Result<Language, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| language::create(conn, valid))
+}
+
+#[tauri::command]
+pub fn language_update(db: State<'_, Db>, id: String, input: LanguageInput) -> Result<Language, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| language::update(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn language_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| language::delete(conn, &id))
 }
 
 /// Compile le CV et renvoie l'aperçu SVG, les problèmes détectés et les mesures.

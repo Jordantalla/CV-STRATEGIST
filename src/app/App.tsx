@@ -1,7 +1,11 @@
 import { useEffect, type ReactNode } from "react";
+import { CertificationsPage } from "../features/profile/CertificationsPage";
 import { EducationPage } from "../features/profile/EducationPage";
 import { ExperiencePage } from "../features/profile/ExperiencePage";
+import { LanguagesPage } from "../features/profile/LanguagesPage";
 import { ProfilePage } from "../features/profile/ProfilePage";
+import { ProjectsPage } from "../features/profile/ProjectsPage";
+import { SkillsPage } from "../features/profile/SkillsPage";
 import { ImportPage } from "../features/import/ImportPage";
 import { PreviewPage } from "../features/preview/PreviewPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
@@ -17,6 +21,10 @@ const PAGES: Record<RouteId, () => ReactNode> = {
   profil: () => <ProfilePage />,
   "profil/formations": () => <EducationPage />,
   "profil/experiences": () => <ExperiencePage />,
+  "profil/competences": () => <SkillsPage />,
+  "profil/certifications": () => <CertificationsPage />,
+  "profil/projets": () => <ProjectsPage />,
+  "profil/langues": () => <LanguagesPage />,
   objectifs: () => <TargetsPage />,
   importer: () => <ImportPage />,
   apercu: () => <PreviewPage />,

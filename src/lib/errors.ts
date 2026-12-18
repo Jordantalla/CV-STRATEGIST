@@ -40,9 +40,29 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   organization: { label: "L'organisation", feminine: true },
   tools: { label: "La liste des outils", feminine: true },
   items: { label: "Un élément détaillé", feminine: false },
+  // Compétences, certifications, projets, langues (L4)
+  name: { label: "Le nom", feminine: false },
+  category: { label: "La catégorie", feminine: true },
+  declaredLevel: { label: "Le niveau déclaré", feminine: false },
+  masteryStatus: { label: "Le statut de maîtrise", feminine: false },
+  usageContext: { label: "Le contexte d'utilisation", feminine: false },
+  evidence: { label: "Un justificatif", feminine: false },
+  issuer: { label: "L'organisme", feminine: false },
+  date: { label: "La date", feminine: true },
+  duration: { label: "La durée", feminine: true },
+  credentialId: { label: "Le numéro de certification", feminine: false },
+  verificationUrl: { label: "Le lien de vérification", feminine: false },
+  goal: { label: "L'objectif", feminine: false },
+  context: { label: "Le contexte", feminine: false },
+  technologies: { label: "La liste des technologies", feminine: true },
+  contributions: { label: "La description de vos contributions", feminine: true },
+  results: { label: "La description des résultats", feminine: true },
+  repoUrl: { label: "Le lien du dépôt de code", feminine: false },
+  demoUrl: { label: "Le lien de démonstration", feminine: false },
+  certification: { label: "La certification", feminine: true },
 };
 
-const URL_FIELDS = new Set(["linkedin", "github", "portfolio", "website"]);
+const URL_FIELDS = new Set(["linkedin", "github", "portfolio", "website", "verificationUrl", "repoUrl", "demoUrl"]);
 
 /** Message d'un champ refusé : ce qui ne va pas et comment le corriger. */
 export function fieldMessage(field: string, code: string, maxChars?: number): string {
@@ -61,10 +81,15 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
     case "month_without_year":
       return `${label} a un mois sans année : indiquez l'année, ou retirez le mois.`;
     case "too_many":
+      if (field === "evidence") return "Trop de justificatifs : 20 au plus par compétence.";
       return "Trop d'éléments détaillés : 30 au plus par expérience.";
+    case "duplicate":
+      return "Ce nom est déjà utilisé dans cette rubrique : modifiez l'entrée existante plutôt que d'en créer une seconde.";
     case "invalid":
       if (field === "items")
         return "Un élément détaillé n'a pas pu être enregistré, sans doute modifié ailleurs entre-temps. Rechargez la page et réessayez.";
+      if (field === "evidence")
+        return "Un justificatif choisi n'existe plus (supprimé entre-temps). Rechargez la page et choisissez à nouveau.";
       break;
     case "too_long":
       return `${label} est trop long${feminine ? "ue" : ""}${max ? ` : ${max} caractères au plus` : ""}.`;
@@ -75,7 +100,7 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
       if (field === "api_key")
         return "La clé d'API ne doit contenir ni espace ni retour à la ligne. Copiez-la à nouveau depuis le site du fournisseur.";
       if (URL_FIELDS.has(field)) return `${label} n'est pas une adresse web valide (exemple : https://exemple.fr).`;
-      if (field === "startDate" || field === "endDate") return `${label} n'est pas valide : l'année s'écrit avec 4 chiffres (exemple : 2023).`;
+      if (field === "startDate" || field === "endDate" || field === "date") return `${label} n'est pas valide : l'année s'écrit avec 4 chiffres (exemple : 2023).`;
       break;
     case "scheme":
       return `${label} doit être une adresse web commençant par https:// ou http://.`;

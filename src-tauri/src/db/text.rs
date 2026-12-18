@@ -43,6 +43,32 @@ pub fn check_range(start: Option<&str>, end: Option<&str>) -> Result<(), AppErro
     if ok { Ok(()) } else { Err(AppError::Validation { field: "endDate", code: "before_start" }) }
 }
 
+/// Supprime la ligne `id` de `table` (nom constant du code, jamais une saisie).
+pub fn delete_row(conn: &rusqlite::Connection, table: &'static str, id: &str) -> Result<(), AppError> {
+    let id = super::job_target::parse_id(id)?.to_string();
+    match conn.execute(&format!("DELETE FROM {table} WHERE id = ?1"), [id])? {
+        0 => Err(AppError::NotFound),
+        _ => Ok(()),
+    }
+}
+
+/// Refuse un nom déjà présent dans `table` (hors la ligne `except`), sans tenir
+/// compte de la casse, **accents compris** : `COLLATE NOCASE` de SQLite ne replie
+/// que l'ASCII (« É » ≠ « é »). L'index NOCASE reste le garde-fou de la base.
+/// `table` est un nom constant du code, jamais une saisie ; les tables visées
+/// sont petites (quelques dizaines de lignes).
+pub fn check_unique_name(conn: &rusqlite::Connection, table: &'static str, name: &str, except: Option<&str>) -> Result<(), AppError> {
+    let key = name.to_lowercase();
+    let mut stmt = conn.prepare(&format!("SELECT name FROM {table} WHERE id IS NOT ?1"))?;
+    let mut rows = stmt.query([except])?;
+    while let Some(row) = rows.next()? {
+        if row.get::<_, String>(0)?.to_lowercase() == key {
+            return Err(AppError::Validation { field: "name", code: "duplicate" });
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -55,6 +81,17 @@ mod tests {
         for bad in ["23", "2023-3", "2023-13", "2023-00", "1899", "2101", "mars 2023", "2023-03-01", "２０２３"] {
             assert!(partial_date(Some(bad.into()), "d").is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn nom_unique_insensible_a_la_casse_accents_compris() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE t (id TEXT PRIMARY KEY, name TEXT NOT NULL); INSERT INTO t VALUES ('a', 'Compétence');").unwrap();
+        let dup = Err(AppError::Validation { field: "name", code: "duplicate" });
+        assert_eq!(check_unique_name(&conn, "t", "COMPÉTENCE", None), dup);
+        assert_eq!(check_unique_name(&conn, "t", "compétence", None), dup);
+        assert!(check_unique_name(&conn, "t", "Competence", None).is_ok());
+        assert!(check_unique_name(&conn, "t", "COMPÉTENCE", Some("a")).is_ok());
     }
 
     #[test]

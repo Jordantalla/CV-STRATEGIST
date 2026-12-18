@@ -57,7 +57,12 @@ export type Site = "any" | "linkedin" | "github";
 
 /** Renvoie l'adresse normalisée (https:// ajouté si absent) ou le code d'erreur. */
 export function checkUrl(text: string, field: ProfileField, site: Site): { url: string } | { code: FieldCode } {
-  if (tooLong(text, field)) return { code: "too_long" };
+  return checkWebUrl(text, LIMITS[field], site);
+}
+
+/** Même règle que `checkUrl`, avec une limite donnée (liens des autres rubriques). */
+export function checkWebUrl(text: string, max: number, site: Site = "any"): { url: string } | { code: FieldCode } {
+  if (charCount(text) > max) return { code: "too_long" };
   if (/[\s\p{Cc}]/u.test(text)) return { code: "format" };
   const lower = text.toLowerCase();
   let normalized: string;
@@ -74,7 +79,7 @@ export function checkUrl(text: string, field: ProfileField, site: Site): { url: 
     host.includes(".") &&
     host.split(".").every((l) => l !== "" && !l.startsWith("-") && !l.endsWith("-")) &&
     /^[a-z0-9.-]+$/.test(host);
-  if (!hostOk || !portOk || charCount(normalized) > LIMITS[field]) return { code: "format" };
+  if (!hostOk || !portOk || charCount(normalized) > max) return { code: "format" };
   const siteOk =
     site === "any" ||
     (site === "linkedin" && (host === "linkedin.com" || host.endsWith(".linkedin.com"))) ||

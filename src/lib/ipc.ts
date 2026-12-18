@@ -228,6 +228,108 @@ export const experiences = {
   remove: (id: string) => call("experience_delete", z.null(), { id }),
 };
 
+// --- Compétences, certifications, projets, langues (L4) ------------------------
+
+/** Liste, création, modification, suppression : le même contrat pour chaque rubrique. */
+function crud<T, I>(prefix: string, schema: z.ZodType<T>) {
+  return {
+    list: () => call(`${prefix}_list`, z.array(schema)),
+    create: (input: I) => call(`${prefix}_create`, schema, { input }),
+    update: (id: string, input: I) => call(`${prefix}_update`, schema, { id, input }),
+    remove: (id: string) => call(`${prefix}_delete`, z.null(), { id }),
+  };
+}
+
+export const SKILL_CATEGORIES = ["technical", "it", "business", "organizational", "behavioral"] as const;
+export const DECLARED_LEVELS = ["beginner", "intermediate", "operational", "advanced", "expert"] as const;
+export const MASTERY_STATUSES = ["theoretical", "lab", "project", "professional", "learning"] as const;
+export const SOURCE_TYPES = ["experience", "project", "education", "certification"] as const;
+export type SourceType = (typeof SOURCE_TYPES)[number];
+
+const evidenceSchema = z.object({ sourceType: z.enum(SOURCE_TYPES), sourceId: z.string() });
+export type Evidence = z.infer<typeof evidenceSchema>;
+
+const skillSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.enum(SKILL_CATEGORIES),
+  declaredLevel: z.enum(DECLARED_LEVELS).nullable(),
+  masteryStatus: z.enum(MASTERY_STATUSES),
+  usageContext: z.string().nullable(),
+  evidence: z.array(evidenceSchema),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Skill = z.infer<typeof skillSchema>;
+export interface SkillInput {
+  name: string;
+  category: Skill["category"] | null;
+  declaredLevel: Skill["declaredLevel"];
+  masteryStatus: Skill["masteryStatus"] | null;
+  usageContext: string | null;
+  evidence: Evidence[];
+}
+export const skills = crud<Skill, SkillInput>("skill", skillSchema);
+
+export const CERTIFICATION_STATUSES = ["obtained", "in_progress", "planned"] as const;
+const certificationSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  issuer: z.string().nullable(),
+  date: z.string().nullable(),
+  duration: z.string().nullable(),
+  credentialId: z.string().nullable(),
+  verificationUrl: z.string().nullable(),
+  status: z.enum(CERTIFICATION_STATUSES),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Certification = z.infer<typeof certificationSchema>;
+export type CertificationInput = Omit<Certification, "id" | "createdAt" | "updatedAt" | "status"> & {
+  status: Certification["status"] | null;
+};
+export const certifications = crud<Certification, CertificationInput>("certification", certificationSchema);
+
+export const PROJECT_KINDS = ["personal", "academic"] as const;
+export const PROJECT_STATUSES = ["in_development", "completed", "abandoned"] as const;
+const projectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(PROJECT_KINDS),
+  status: z.enum(PROJECT_STATUSES).nullable(),
+  goal: z.string().nullable(),
+  context: z.string().nullable(),
+  description: z.string().nullable(),
+  technologies: z.string().nullable(),
+  contributions: z.string().nullable(),
+  results: z.string().nullable(),
+  repoUrl: z.string().nullable(),
+  demoUrl: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Project = z.infer<typeof projectSchema>;
+export type ProjectInput = Omit<Project, "id" | "createdAt" | "updatedAt" | "kind"> & { kind: Project["kind"] | null };
+export const projects = crud<Project, ProjectInput>("project", projectSchema);
+
+export const CEFR_LEVELS = ["C2", "C1", "B2", "B1", "A2", "A1"] as const;
+export const OVERALL_LEVELS = ["native", ...CEFR_LEVELS] as const;
+const languageSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  overallLevel: z.enum(OVERALL_LEVELS).nullable(),
+  listening: z.enum(CEFR_LEVELS).nullable(),
+  speaking: z.enum(CEFR_LEVELS).nullable(),
+  reading: z.enum(CEFR_LEVELS).nullable(),
+  writing: z.enum(CEFR_LEVELS).nullable(),
+  certification: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Language = z.infer<typeof languageSchema>;
+export type LanguageInput = Omit<Language, "id" | "createdAt" | "updatedAt">;
+export const languages = crud<Language, LanguageInput>("language", languageSchema);
+
 // --- Rendu des CV (P0.3) ------------------------------------------------------
 
 export interface CvEntry {

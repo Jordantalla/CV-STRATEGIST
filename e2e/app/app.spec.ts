@@ -120,6 +120,71 @@ test("formations et expériences : validation native, persistance SQLite, élém
   await expect(page.getByText("septembre 2025 · En cours")).toBeVisible();
 });
 
+test("compétences, certifications, projets, langues : justificatifs, unicité, cascade dans SQLite", async ({ app }) => {
+  const { page } = app;
+  const tabs = page.getByRole("navigation", { name: "Rubriques du profil" });
+  await open(page, "Profil");
+
+  await tabs.getByRole("link", { name: "Projets" }).click();
+  await page.getByRole("button", { name: "Ajouter un projet" }).click();
+  await page.getByLabel("Nom du projet").fill("Projet fictif de test");
+  await page.getByRole("radio", { name: "Projet académique" }).check();
+  await page.getByLabel("Lien du dépôt de code").fill("example.org/depot");
+  await page.getByRole("button", { name: "Enregistrer le projet" }).click();
+  await expect(page.getByRole("status")).toContainText("Projet enregistré.");
+  // Le processus natif a normalisé le lien.
+  await expect(page.getByText("Code : https://example.org/depot")).toBeVisible();
+
+  await tabs.getByRole("link", { name: "Certifications" }).click();
+  await page.getByRole("button", { name: "Ajouter une certification" }).click();
+  await page.getByLabel("Nom de la certification").fill("Certification fictive de test");
+  await page.getByRole("radio", { name: "En cours" }).check();
+  await page.getByRole("button", { name: "Enregistrer la certification" }).click();
+  await expect(page.getByRole("status")).toContainText("Certification enregistrée.");
+
+  await tabs.getByRole("link", { name: "Compétences" }).click();
+  await page.getByRole("button", { name: "Ajouter une compétence" }).click();
+  await page.getByLabel("Compétence", { exact: true }).fill("Compétence fictive");
+  await page.getByLabel("Catégorie").selectOption({ label: "Compétences techniques" });
+  await page.getByRole("radio", { name: "Utilisée en projet" }).check();
+  await page.getByRole("checkbox", { name: "Projet fictif de test" }).check();
+  await page.getByRole("checkbox", { name: "Certification fictive de test" }).check();
+  await page.getByRole("button", { name: "Enregistrer la compétence" }).click();
+  await expect(page.getByRole("status")).toContainText("Compétence enregistrée.");
+
+  // Doublon (casse différente) refusé par la contrainte NOCASE.
+  await page.getByRole("button", { name: "Ajouter une compétence" }).click();
+  await page.getByLabel("Compétence", { exact: true }).fill("COMPÉTENCE FICTIVE");
+  await page.getByLabel("Catégorie").selectOption({ label: "Compétences métier" });
+  await page.getByRole("radio", { name: "Utilisée en projet" }).check();
+  await page.getByRole("button", { name: "Enregistrer la compétence" }).click();
+  await expect(page.getByText("Cette compétence est déjà dans votre profil : modifiez l'entrée existante.")).toBeVisible();
+  await page.getByRole("button", { name: "Annuler" }).click();
+
+  await page.reload();
+  const skill = page.getByRole("region", { name: "Compétences enregistrées" });
+  await expect(skill.getByText("Projet : Projet fictif de test ; Certification : Certification fictive de test")).toBeVisible();
+
+  // Supprimer le projet retire le justificatif (ON DELETE CASCADE), pas la compétence.
+  await tabs.getByRole("link", { name: "Projets" }).click();
+  await page.getByRole("button", { name: "Supprimer le projet Projet fictif de test" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByText("Aucun projet enregistré.")).toBeVisible();
+  await tabs.getByRole("link", { name: "Compétences" }).click();
+  await expect(skill.getByText("Certification : Certification fictive de test")).toBeVisible();
+  await expect(skill.getByText(/Projet fictif de test/)).toHaveCount(0);
+
+  await tabs.getByRole("link", { name: "Langues" }).click();
+  await page.getByRole("button", { name: "Ajouter une langue" }).click();
+  await page.getByLabel("Langue", { exact: true }).fill("Langue fictive");
+  await page.getByLabel("Niveau général (facultatif)").selectOption({ label: "C1 — Autonome" });
+  await page.getByLabel("Expression orale").selectOption({ label: "B2 — Avancé ou indépendant" });
+  await page.getByRole("button", { name: "Enregistrer la langue" }).click();
+  await expect(page.getByRole("status")).toContainText("Langue enregistrée.");
+  await page.reload();
+  await expect(page.getByText("Expression orale B2")).toBeVisible();
+});
+
 test("rendu Typst réel : aperçu SVG, puis débordement détecté", async ({ app }) => {
   await open(app.page, "Aperçu et export");
   const render = section(app.page, /Rendu du CV/);
