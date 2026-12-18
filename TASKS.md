@@ -127,7 +127,9 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Rapport `docs/POC_REPORT.md` : 10 critères évalués ; D-001 et D-002 confirmées
 - [x] **Windows 11 vierge (Windows Sandbox)** : NSIS installé en 4,7 s, lancé (processus WebView2, base créée), désinstallé en 6,1 s proprement ; MSI installé (code 0, 124 s) puis désinstallé (3,2 s) ; deux passages concordants
 - [ ] Parcours fonctionnel dans l'interface sur machine vierge : impossible à automatiser dans le Sandbox (contrôle à distance de WebView2 ignoré) ; vérifié sur ce poste seulement
-- [ ] Clé `HKCU\Software\CV Strategist` laissée par la désinstallation NSIS (le MSI réutilise alors le dossier de l'utilisateur) ; raccourci du MSI introuvable : à corriger
+- [x] Clé `HKCU\Software\CV Strategist` laissée par la désinstallation NSIS : supprimée par un crochet (`src-tauri/windows/installer-hooks.nsh`), sauf en mise à jour ; vérifié sur ce poste ; dans le Sandbox, le MSI s'installe désormais dans `Program Files`
+- [x] Raccourcis du MSI : présents (menu Démarrer, sous-dossier « CV Strategist », et Bureau) et supprimés à la désinstallation ; l'absence signalée venait du script de test
+- [ ] Installateur NSIS recompilé **bloqué** dans le Sandbox par une stratégie de contrôle d'application (non signé) : à résoudre par la signature de code (A11)
 - [ ] **Windows 10 vierge** : non testé ; procédure écrite dans le rapport
 - [ ] Écrans de l'installateur NSIS : seul le premier vu (en français)
 - [ ] Signature de code (SmartScreen) : décision A11

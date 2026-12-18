@@ -64,7 +64,8 @@
           "French"
         ],
         "displayLanguageSelector": false,
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerHooks": "./windows/installer-hooks.nsh"
       },
       "wix": {
         "language": "fr-FR"

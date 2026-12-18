@@ -142,4 +142,6 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 
 **Raisons :** CV Strategist est une application personnelle (un profil par session Windows, A7). Une installation sans droits administrateur évite une invite UAC et convient aux postes verrouillés. La désinstallation conserve les données de l'utilisateur : l'effacement sera une action explicite dans l'application.
 
-**À revoir :** signature de code (A11) et mises à jour automatiques, avant toute diffusion.
+**Complément (18/12/2026) :** la désinstallation NSIS supprime aussi la clé `HKCU\Software\CV Strategist\CV Strategist` (dossier d'installation mémorisé), sauf pendant une mise à jour, via le crochet `src-tauri/windows/installer-hooks.nsh`. Par défaut, Tauri ne la supprime que si l'utilisateur efface aussi ses données ; la clé restante faisait installer un MSI ultérieur dans le dossier de l'utilisateur au lieu de `Program Files`. Les données de l'utilisateur restent conservées.
+
+**À revoir :** signature de code (A11) et mises à jour automatiques, avant toute diffusion. La signature devient nécessaire : dans un Windows 11 vierge (Windows Sandbox), une stratégie de contrôle d'application a bloqué l'installateur NSIS non signé recompilé le 18/12/2026, alors que la version précédente, non signée elle aussi, s'y était installée.

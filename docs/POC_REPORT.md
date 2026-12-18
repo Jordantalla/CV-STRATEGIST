@@ -37,7 +37,7 @@ Installateur NSIS (`CV Strategist_0.1.0_x64-setup.exe`) testé sur ce poste, en 
 - Les deux installateurs sont **en français** : NSIS limité au français (configuration `languages: ["French"]`, sans sélecteur) ; MSI en langue 1036, assistant « Bienvenue dans l'Assistant Installation de CV Strategist » (lu dans la base MSI). Les écrans NSIS n'ont pas été affichés pendant le test, qui était silencieux.
 - WebView2 : s'il manque, l'installateur télécharge et installe silencieusement le programme d'amorçage de Microsoft (`downloadBootstrapper`). Ce cas ne se produit pas sous Windows 11 ni sous Windows 10 à jour ; **non testé**.
 - Le MSI s'installe pour toute la machine (`ALLUSERS=1`, droits administrateur nécessaires) : installé seulement dans Windows Sandbox (voir ci-dessous). NSIS (utilisateur courant, sans droits administrateur) est l'installateur recommandé pour la distribution.
-- Installateurs **non signés** (A11) : Windows SmartScreen affichera un avertissement au premier téléchargement.
+- Installateurs **non signés** (A11) : Windows SmartScreen affichera un avertissement au premier téléchargement, et une stratégie de contrôle d'application peut refuser l'installateur (constaté dans Windows Sandbox, voir ci-dessous).
 - La version livrable **ignore** les variables d'isolement des tests (D-014) : leurs noms sont absents de l'exécutable livrable, présents dans celui de développement (vérifié par recherche dans les binaires).
 
 **Windows 11 vierge (Windows Sandbox).** Windows 11 Entreprise 10.0.26100, session administrateur, WebView2 159.0.4402.55 déjà présent, aucune donnée de l'application avant l'installation. Test automatisé, exécuté deux fois avec des résultats concordants (valeurs du second passage) :
@@ -53,10 +53,12 @@ Installateur NSIS (`CV Strategist_0.1.0_x64-setup.exe`) testé sur ce poste, en 
 Limites de ce test :
 - **Parcours fonctionnel non vérifié dans le Sandbox** : le contrôle à distance de WebView2 (utilisé pour piloter l'interface) y est ignoré ; l'affichage de l'interface n'a pas non plus pu être capturé. Ce parcours est vérifié sur ce poste.
 - Seul le premier écran de l'installateur NSIS a été vu, et il est en français.
-- **Défauts relevés** :
-  - la désinstallation NSIS laisse la clé `HKCU\Software\CV Strategist` ; le MSI installé ensuite réutilise alors le dossier de l'utilisateur au lieu de `Program Files` ;
-  - aucun raccourci du MSI trouvé aux emplacements vérifiés ;
-  - l'installation du MSI est lente dans le Sandbox, environ 2 minutes.
+- L'installation du MSI est lente dans le Sandbox, environ 2 minutes.
+
+**Correction et nouveau test (18/12/2026).**
+- *Clé de registre laissée par la désinstallation NSIS* : elle faisait installer le MSI dans le dossier de l'utilisateur au lieu de `Program Files`. Corrigé par un crochet de désinstallation (D-015). Vérifié sur ce poste : clé présente avant, supprimée après la désinstallation, données de l'utilisateur conservées. Vérifié dans le Sandbox : le MSI s'installe désormais dans `C:\Program Files\CV Strategist\`.
+- *Raccourci du MSI « introuvable »* : erreur du script de test, pas de l'installateur. Le MSI crée le raccourci dans un sous-dossier, `Menu Démarrer\Programmes\CV Strategist\`, ainsi qu'un raccourci sur le Bureau public. Les deux sont vérifiés présents après l'installation et supprimés par la désinstallation (code 0, 2,0 s).
+- **Nouveau point bloquant pour la diffusion** : dans le Sandbox, l'installateur NSIS recompilé a été **refusé** par Windows (« Une stratégie de contrôle d'application a bloqué ce fichier »), deux fois de suite. La version précédente, non signée elle aussi, avait été acceptée. La règle exacte n'a pas pu être identifiée : le diagnostic n'a pas pu s'exécuter dans le Sandbox. La cause la plus probable est un contrôle de réputation des exécutables non signés. La signature de code (A11) devient donc nécessaire avant toute diffusion.
 
 **Non fait : Windows 10.** Procédure à suivre dans une machine vierge (machine virtuelle avec une image d'évaluation de Microsoft) :
 
@@ -132,8 +134,7 @@ L'exécutable est gros surtout à cause des polices embarquées par `typst-asset
 | Point | Gravité | Suite |
 |---|---|---|
 | Installation sur Windows 10 non vérifiée | Moyenne | Procédure ci-dessus, à exécuter dans une machine vierge |
-| Clé de registre laissée par la désinstallation NSIS ; raccourci du MSI introuvable | Faible | À corriger avant la diffusion (lot L0/L1) |
-| Installateurs non signés (SmartScreen) | Moyenne pour la diffusion | Certificat de signature à décider (A11) |
+| Installateur NSIS non signé bloqué par une stratégie de contrôle d'application (Windows vierge) | Haute pour la diffusion | Signature de code (A11) |
 | Taille de l'exécutable (polices inutiles) | Faible | Lot L7 (D-009) |
 | Ordre de lecture des PDF en colonnes à l'import | Moyenne | Lot L11, corpus d'au moins 10 CV |
 | Pas de copie de sauvegarde avant migration ; pas d'écran d'erreur si la base ne s'ouvre pas | Moyenne | Lots L13 et L1 |
