@@ -4,10 +4,10 @@
  * Ce module est pur (aucun accès au DOM) pour être testé seul.
  */
 
-export const ROUTE_IDS = ["objectifs", "importer", "apercu", "parametres"] as const;
+export const ROUTE_IDS = ["profil", "objectifs", "importer", "apercu", "parametres"] as const;
 export type RouteId = (typeof ROUTE_IDS)[number];
 
-export const DEFAULT_ROUTE: RouteId = "objectifs";
+export const DEFAULT_ROUTE: RouteId = "profil";
 
 const isRouteId = (value: string): value is RouteId => (ROUTE_IDS as readonly string[]).includes(value);
 

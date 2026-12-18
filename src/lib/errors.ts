@@ -1,3 +1,4 @@
+import { LIMITS, type ProfileField } from "../core/profile/validate";
 import { CommandError, NativeUnavailableError } from "./ipc";
 
 /** Libellé du champ et genre grammatical, pour accorder les messages. */
@@ -9,7 +10,55 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   id: { label: "L'identifiant", feminine: false },
   docx: { label: "Le document Word généré", feminine: false },
   api_key: { label: "La clé d'API", feminine: true },
+  // Profil maître (L2)
+  firstName: { label: "Le prénom", feminine: false },
+  lastName: { label: "Le nom", feminine: false },
+  headline: { label: "L'intitulé professionnel", feminine: false },
+  currentStatus: { label: "La situation actuelle", feminine: true },
+  field: { label: "Le domaine d'activité", feminine: false },
+  careerObjective: { label: "L'objectif professionnel", feminine: false },
+  careerSummary: { label: "Le résumé de carrière", feminine: false },
+  soughtPositionTypes: { label: "Le type de poste recherché", feminine: false },
+  mobility: { label: "La mobilité", feminine: true },
+  availability: { label: "La disponibilité", feminine: true },
+  email: { label: "L'adresse e-mail", feminine: true },
+  phone: { label: "Le numéro de téléphone", feminine: false },
+  city: { label: "La ville", feminine: true },
+  country: { label: "Le pays", feminine: false },
+  linkedin: { label: "Le lien LinkedIn", feminine: false },
+  github: { label: "Le lien GitHub", feminine: false },
+  portfolio: { label: "Le lien du portfolio", feminine: false },
+  website: { label: "Le lien du site personnel", feminine: false },
 };
+
+const URL_FIELDS = new Set(["linkedin", "github", "portfolio", "website"]);
+
+/** Message d'un champ refusé : ce qui ne va pas et comment le corriger. */
+export function fieldMessage(field: string, code: string): string {
+  const { label, feminine } = FIELD_LABELS[field] ?? { label: "Un champ", feminine: false };
+  const max = field in LIMITS ? LIMITS[field as ProfileField] : null;
+  switch (code) {
+    case "required":
+      return `${label} est obligatoire.`;
+    case "too_long":
+      return `${label} est trop long${feminine ? "ue" : ""}${max ? ` : ${max} caractères au plus` : ""}.`;
+    case "format":
+      if (field === "email") return "L'adresse e-mail n'a pas un format valide (exemple : prenom.nom@exemple.fr).";
+      if (field === "phone")
+        return "Le numéro de téléphone n'est pas valide : utilisez des chiffres, des espaces, des points ou des tirets, et « + » seulement au début.";
+      if (field === "api_key")
+        return "La clé d'API ne doit contenir ni espace ni retour à la ligne. Copiez-la à nouveau depuis le site du fournisseur.";
+      if (URL_FIELDS.has(field)) return `${label} n'est pas une adresse web valide (exemple : https://exemple.fr).`;
+      break;
+    case "scheme":
+      return `${label} doit être une adresse web commençant par https:// ou http://.`;
+    case "domain":
+      if (field === "linkedin") return "Le lien LinkedIn doit pointer vers linkedin.com (exemple : linkedin.com/in/votre-nom).";
+      if (field === "github") return "Le lien GitHub doit pointer vers github.com (exemple : github.com/votre-nom).";
+      break;
+  }
+  return `${label} n'est pas valide.`;
+}
 
 /** Messages des refus d'import : ce qui s'est passé et ce que l'on peut faire. */
 const IMPORT_MESSAGES: Record<string, string> = {
@@ -42,13 +91,7 @@ export function userMessage(error: unknown): string {
     switch (p.kind) {
       case "validation": {
         if (p.field === "import") return importMessage(p.code);
-        const { label, feminine } = FIELD_LABELS[p.field] ?? { label: "Un champ", feminine: false };
-        if (p.code === "required") return `${label} est obligatoire.`;
-        if (p.code === "too_long") return `${label} est trop long${feminine ? "ue" : ""}.`;
-        if (p.field === "api_key" && p.code === "format") {
-          return "La clé d'API ne doit contenir ni espace ni retour à la ligne. Copiez-la à nouveau depuis le site du fournisseur.";
-        }
-        return `${label} n'est pas valide.`;
+        return fieldMessage(p.field, p.code);
       }
       case "not_found":
         return "Cet élément n'existe plus. La liste a peut-être changé : actualisez-la.";

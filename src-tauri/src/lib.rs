@@ -68,6 +68,8 @@ pub fn run() {
             commands::job_target_create,
             commands::job_target_update,
             commands::job_target_delete,
+            commands::profile_get,
+            commands::profile_save,
             commands::cv_preview,
             commands::cv_export_pdf,
             commands::cv_pdf_bytes,

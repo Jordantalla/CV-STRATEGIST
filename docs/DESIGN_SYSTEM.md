@@ -59,8 +59,8 @@ Une seule famille : **Lucide** (ISC), 16 px, trait de 2 px, toujours accompagné
 
 ## 3. Structure de l'application
 
-- **Menu latéral** (216 px, fond `sunken`), regroupé par intention : *Préparer* (Objectifs, Importer un CV), *Produire* (Aperçu et export) ; en pied : Paramètres. Liste dans [`src/app/navigation.ts`](../src/app/navigation.ts).
-- **Adresses** : `#/objectifs`, `#/importer`, `#/apercu`, `#/parametres`. Retour, Suivant et rechargement fonctionnent ; une adresse vide mène à Objectifs ; une adresse inconnue affiche « Page introuvable » avec un lien de retour.
+- **Menu latéral** (216 px, fond `sunken`), regroupé par intention : *Préparer* (Profil, Objectifs, Importer un CV), *Produire* (Aperçu et export) ; en pied : Paramètres. Liste dans [`src/app/navigation.ts`](../src/app/navigation.ts).
+- **Adresses** : `#/profil`, `#/objectifs`, `#/importer`, `#/apercu`, `#/parametres`. Retour, Suivant et rechargement fonctionnent ; une adresse vide mène au Profil ; une adresse inconnue affiche « Page introuvable » avec un lien de retour.
 - **Contenu** : zone défilante indépendante, alignée à gauche, largeur maximale 1440 px. Les formulaires se limitent à environ 48 rem de large pour rester lisibles.
 - **Clavier** : le premier arrêt de tabulation est le lien « Aller au contenu », puis le menu, puis la page. Après un changement de page, le focus va au titre (h1) et le titre de la fenêtre change (« Objectifs — CV Strategist »).
 - **Tailles vérifiées** : 1024×640 (minimum de la fenêtre), 1366×768 (à 100 % et 125 %), 1920×1080 : aucun débordement horizontal, menu entièrement visible.
@@ -77,6 +77,11 @@ Une seule famille : **Lucide** (ISC), 16 px, trait de 2 px, toujours accompagné
 | `EmptyState` | `ui/Layout.tsx` | action | Dit ce qui manque et comment avancer. |
 | `DesktopOnly` | `ui/DesktopOnly.tsx` | | Affiché quand l'interface tourne dans un navigateur, sans le processus natif. |
 | `Spinner` | `ui/Spinner.tsx` | | Décoratif : l'état est toujours aussi écrit. |
+| `Dialog` | `ui/Dialog.tsx` | titre, texte, actions | Élément natif `<dialog>` modal : focus piégé et rendu par le navigateur, Échap et clic hors de la boîte = action la plus sûre, qui reçoit le focus (`autoFocus`). Réservé aux confirmations de perte de données. |
+
+**Protection des modifications** (`useLeaveGuard(dirty)` dans `app/useRoute.ts`) : tant qu'une page a des modifications non enregistrées, quitter la page (menu, Précédent) ouvre la boîte « Quitter sans enregistrer ? ». L'adresse n'est pas modifiée tant que l'utilisateur n'a pas confirmé.
+
+**Formulaire long** (page Profil) : sections h2, deux colonnes à partir de 640 px, barre d'enregistrement fixée en bas avec l'état (« Modifications non enregistrées », date du dernier enregistrement, résultat) et le raccourci Ctrl+S. Quand **tous** les champs d'un formulaire sont facultatifs, on le dit une fois dans la description de la page au lieu d'ajouter « (facultatif) » à chaque champ.
 
 États couverts sur chaque page existante : chargement, vide, réussite, erreur de validation, erreur du processus natif, désactivé, en cours, « navigateur seul ».
 
@@ -88,7 +93,7 @@ Une seule famille : **Lucide** (ISC), 16 px, trait de 2 px, toujours accompagné
 
 ## 6. Accessibilité — vérifications
 
-- axe-core (WCAG 2.0 à 2.2, A et AA) sur les 4 pages et sur les états d'erreur : **0 violation** (`e2e/mock/accessibility.spec.ts`).
+- axe-core (WCAG 2.0 à 2.2, A et AA) sur les 5 pages et sur les états d'erreur : **0 violation** (`e2e/mock/accessibility.spec.ts`).
 - Parcours au clavier : focus visible sur chaque contrôle, ordre lien d'évitement → menu → contenu.
 - Non vérifié à ce stade : lecteur d'écran réel (NVDA, Narrateur), zoom du texte à 200 %.
 

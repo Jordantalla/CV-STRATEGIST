@@ -20,7 +20,7 @@ const userDbBefore = existsSync(userDb) ? statSync(userDb).mtimeMs : null;
 test.describe.configure({ mode: "serial" });
 
 test("l'application démarre et le canal natif répond", async ({ app }) => {
-  await expect(app.page.getByRole("heading", { level: 1, name: "Objectifs" })).toBeVisible();
+  await expect(app.page.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
   await open(app.page, "Paramètres");
   await expect(app.page.getByText("Connecté")).toBeVisible();
   await expect(app.page.getByText(/CV Strategist \d+\.\d+\.\d+/)).toBeVisible();
@@ -44,6 +44,32 @@ test("objectif : création persistée dans SQLite, puis suppression", async ({ a
 
   await section(page, "Objectifs enregistrés").getByRole("button", { name: "Supprimer l'objectif Auditeur sécurité — test e2e" }).click();
   await expect(section(page, "Objectifs enregistrés").getByText("Aucun objectif enregistré.")).toBeVisible();
+});
+
+test("profil : validation native, enregistrement persisté dans SQLite", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Profil");
+  await expect(page.getByText("Profil jamais enregistré")).toBeVisible();
+  await page.getByLabel("Prénom").fill("Camille");
+  await page.getByLabel("Nom", { exact: true }).fill("Exemple");
+  await page.getByLabel("GitHub").fill("github.com/exemple");
+  await page.getByLabel("Résumé de carrière").fill("Profil fictif de test.\nDeuxième ligne.");
+  await page.getByRole("button", { name: "Enregistrer le profil" }).click();
+  await expect(page.getByRole("status")).toContainText("Profil enregistré.");
+  // Normalisation faite par le processus natif.
+  await expect(page.getByLabel("GitHub")).toHaveValue("https://github.com/exemple");
+
+  await page.reload();
+  await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Exemple");
+  await expect(page.getByLabel("Résumé de carrière")).toHaveValue("Profil fictif de test.\nDeuxième ligne.");
+  await expect(page.getByText(/Dernier enregistrement :/)).toBeVisible();
+
+  // Quitter sans enregistrer : confirmation, puis la valeur enregistrée reste.
+  await page.getByLabel("Prénom").fill("Brouillon");
+  await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Objectifs" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Quitter sans enregistrer" }).click();
+  await open(page, "Profil");
+  await expect(page.getByLabel("Prénom")).toHaveValue("Camille");
 });
 
 test("rendu Typst réel : aperçu SVG, puis débordement détecté", async ({ app }) => {

@@ -2,6 +2,8 @@
 
 pub mod job_target;
 mod migrations;
+pub mod profile;
+mod text;
 
 use std::path::Path;
 

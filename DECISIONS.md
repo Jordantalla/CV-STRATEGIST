@@ -158,3 +158,17 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - Le menu ne montre que les pages qui fonctionnent ; chaque lot ajoute les siennes (`src/app/navigation.ts`).
 
 **Raisons :** application hors ligne (aucune police distante), dépendances minimales, accessibilité vérifiable automatiquement. Détail : `docs/DESIGN_SYSTEM.md`.
+
+## D-017 — Profil maître : un enregistrement explicite, une validation des deux côtés (18/12/2026)
+
+**Statut :** validée (L2).
+
+**Décision :**
+- **Un seul profil** par installation (contrainte `id = 1`, A7), enregistré en entier en une transaction : une panne laisse l'état précédent intact.
+- **Coordonnées en table séparée**, une ligne par type (modèle de PROPOSITION §6.1), pour permettre le choix par CV (L6) sans migration.
+- **Enregistrement explicite** (bouton et Ctrl+S) plutôt qu'automatique : l'utilisateur sait ce qui est enregistré ; quitter avec des modifications demande confirmation.
+- **Validation dans le processus natif** (autorité, défense en profondeur avec les contraintes SQLite) **et dans l'interface** (toutes les erreurs signalées d'un coup). Les deux suivent les mêmes cas de test.
+- **Liens** limités à `http` et `https` : un lien `javascript:` ou `file:` placé dans un CV PDF serait dangereux pour le lecteur.
+- **Rien n'est obligatoire** : ce qui manque pour un CV est signalé, jamais imposé (§4.1).
+
+**Raisons :** intégrité des données, sécurité des documents produits, respect du choix de l'utilisateur. La photo (A14) attend le lot L6.

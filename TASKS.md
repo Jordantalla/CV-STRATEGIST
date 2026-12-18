@@ -152,3 +152,20 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Vérifications : Vitest 87 réussis (1 ignoré) · e2e simulés 40/40 · e2e application réelle 6/6 · lint et types OK · build OK
 - [ ] Lecteur d'écran réel (NVDA, Narrateur) et zoom du texte à 200 % : non testés
 - [ ] Suppression d'un objectif sans confirmation ni annulation : à revoir quand les CV y seront rattachés
+
+### L2 — Profil maître : identité, coordonnées, présentation
+- [x] Migration `0002_user_profile.sql` : profil unique (`id = 1`), coordonnées une par type (e-mail, téléphone, ville, pays, LinkedIn, GitHub, portfolio, site), contraintes de longueur et de type en base
+- [x] Dépôt Rust `db/profile.rs` : lecture (profil vide si rien n'est enregistré), enregistrement complet en une transaction ; champs inconnus refusés ; tous les champs facultatifs (§4.1 : rien n'est imposé, pas d'adresse postale)
+- [x] Validation native : longueurs en caractères ; e-mail ; téléphone (6 à 15 chiffres) ; liens `http`/`https` seulement (`javascript:`, `file:`, `data:` refusés), `https://` ajouté si absent ; LinkedIn et GitHub sur leur domaine
+- [x] Même validation côté interface (`src/core/profile/validate.ts`) pour signaler toutes les erreurs avant l'envoi ; mêmes cas de test qu'en Rust
+- [x] Commandes `profile_get` et `profile_save`, client typé Zod
+- [x] Page « Profil » (première du menu, page d'accueil) : Identité, Coordonnées, Présentation professionnelle (intitulé, situation, domaine, objectif, résumé, type de poste, mobilité, disponibilité)
+- [x] États : chargement, échec de chargement (aucun formulaire vide trompeur), jamais enregistré, modifications non enregistrées, enregistrement en cours, réussi (date du dernier enregistrement), erreurs par champ (focus sur la première), refus du processus natif, panne de stockage (saisie conservée)
+- [x] Éléments utiles à un CV encore vides signalés (nom, moyen de contact, intitulé) sans être imposés
+- [x] Quitter la page avec des modifications non enregistrées demande confirmation (menu et bouton Précédent) ; Échap = rester ; Ctrl+S enregistre
+- [x] Tests : Rust 56 réussis (dont 11 pour le profil : transaction annulée sur panne, réouverture du fichier, contraintes en base) · Vitest 125 réussis (1 ignoré) · e2e simulés 53/53 (dont 12 pour le profil) · e2e application réelle 7/7 (persistance SQLite, normalisation native, confirmation de sortie) · Clippy, lint et types OK
+- [x] axe-core : 0 violation sur la page Profil ; aucun débordement à 1024×640, 1366×768, 1920×1080 ; captures revues (dont la vraie fenêtre WebView2)
+- [ ] Photo facultative : non incluse (désactivée par défaut, A14) ; à ajouter avec le choix des éléments affichés par CV (L6)
+- [ ] Choix, CV par CV, des coordonnées affichées : lot L6
+- [ ] Export et suppression des données du profil (§13) : lot L13
+- [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés

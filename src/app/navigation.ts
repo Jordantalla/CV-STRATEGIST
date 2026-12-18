@@ -1,4 +1,4 @@
-import { FileSearch, FileUp, Settings, Target, type LucideIcon } from "lucide-react";
+import { FileSearch, FileUp, Settings, Target, UserRound, type LucideIcon } from "lucide-react";
 import type { RouteId } from "./routing";
 
 export interface NavItem {
@@ -20,6 +20,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Préparer",
     items: [
+      { id: "profil", label: "Profil", icon: UserRound },
       { id: "objectifs", label: "Objectifs", icon: Target },
       { id: "importer", label: "Importer un CV", icon: FileUp },
     ],

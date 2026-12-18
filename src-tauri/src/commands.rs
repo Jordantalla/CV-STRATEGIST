@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
+use crate::db::profile::{self, Profile, ProfileInput};
 use crate::error::AppError;
 use crate::import::{self, Imported, Paragraph};
 use crate::secrets::{SecretName, SecretStatus, Secrets};
@@ -69,6 +70,19 @@ pub fn job_target_update(
 pub fn job_target_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     let id = job_target::parse_id(&id)?;
     db.with(|conn| job_target::delete(conn, &id))
+}
+
+/// Profil maître (vide si rien n'a encore été enregistré).
+#[tauri::command]
+pub fn profile_get(db: State<'_, Db>) -> Result<Profile, AppError> {
+    db.with(|conn| profile::get(conn))
+}
+
+/// Enregistre tout le profil (identité, coordonnées, présentation) en une transaction.
+#[tauri::command]
+pub fn profile_save(db: State<'_, Db>, input: ProfileInput) -> Result<Profile, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| profile::save(conn, valid))
 }
 
 /// Compile le CV et renvoie l'aperçu SVG, les problèmes détectés et les mesures.

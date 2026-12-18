@@ -4,6 +4,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::text::optional_text;
 use crate::error::AppError;
 
 pub const TITLE_MAX: usize = 120;
@@ -84,22 +85,6 @@ pub struct ValidJobTarget {
     contract_type: Option<ContractType>,
     location: Option<String>,
     description: Option<String>,
-}
-
-fn optional_text(
-    value: Option<String>,
-    field: &'static str,
-    max: usize,
-) -> Result<Option<String>, AppError> {
-    let Some(text) = value else { return Ok(None) };
-    let text = text.trim();
-    if text.is_empty() {
-        return Ok(None);
-    }
-    if text.chars().count() > max {
-        return Err(AppError::Validation { field, code: "too_long" });
-    }
-    Ok(Some(text.to_owned()))
 }
 
 impl JobTargetInput {

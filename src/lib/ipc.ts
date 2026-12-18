@@ -97,6 +97,47 @@ export const jobTargets = {
   remove: (id: string) => call("job_target_delete", z.null(), { id }),
 };
 
+// --- Profil maître (L2) -------------------------------------------------------
+
+export const CONTACT_KINDS = ["email", "phone", "city", "country", "linkedin", "github", "portfolio", "website"] as const;
+export type ContactKind = (typeof CONTACT_KINDS)[number];
+
+const contactsSchema = z.object(
+  Object.fromEntries(CONTACT_KINDS.map((k) => [k, z.string().nullable()])) as Record<ContactKind, z.ZodNullable<z.ZodString>>,
+);
+
+export const PROFILE_TEXT_FIELDS = [
+  "firstName",
+  "lastName",
+  "headline",
+  "currentStatus",
+  "field",
+  "careerObjective",
+  "careerSummary",
+  "soughtPositionTypes",
+  "mobility",
+  "availability",
+] as const;
+export type ProfileTextField = (typeof PROFILE_TEXT_FIELDS)[number];
+
+const profileSchema = z.object({
+  ...(Object.fromEntries(PROFILE_TEXT_FIELDS.map((f) => [f, z.string().nullable()])) as Record<
+    ProfileTextField,
+    z.ZodNullable<z.ZodString>
+  >),
+  contacts: contactsSchema,
+  updatedAt: z.string().nullable(),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
+/** Saisie envoyée au processus natif, qui valide et normalise (espaces, https://). */
+export type ProfileInput = Record<ProfileTextField, string | null> & { contacts: Record<ContactKind, string | null> };
+
+export const profile = {
+  get: () => call("profile_get", profileSchema),
+  save: (input: ProfileInput) => call("profile_save", profileSchema, { input }),
+};
+
 // --- Rendu des CV (P0.3) ------------------------------------------------------
 
 export interface CvEntry {

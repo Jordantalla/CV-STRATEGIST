@@ -11,6 +11,7 @@ async function violations(page: Page) {
 }
 
 const PAGES = [
+  { route: "profil", ready: (p: Page) => p.getByLabel("Prénom") },
   { route: "objectifs", ready: (p: Page) => p.getByText("Aucun objectif enregistré.") },
   { route: "importer", ready: (p: Page) => p.getByRole("button", { name: "Importer un CV…" }) },
   { route: "apercu", ready: (p: Page) => section(p, /Rendu du CV/).getByRole("img", { name: /page 1/i }) },
@@ -75,7 +76,7 @@ test("clavier : lien d'évitement, menu, puis contenu, avec un focus toujours vi
 
   const visited = await tabThrough(page);
   expect(visited[0]).toMatch(/^A Aller au contenu/);
-  expect(visited.slice(1, 5)).toEqual(["A Objectifs", "A Importer un CV", "A Aperçu et export", "A Paramètres"]);
+  expect(visited.slice(1, 6)).toEqual(["A Profil", "A Objectifs", "A Importer un CV", "A Aperçu et export", "A Paramètres"]);
   expect(visited).toContainEqual(expect.stringMatching(/Intitulé de l'objectif/));
   expect(visited.at(-1)).toMatch(/Ajouter/);
 });

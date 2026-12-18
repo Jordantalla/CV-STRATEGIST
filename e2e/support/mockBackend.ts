@@ -31,6 +31,16 @@ export class MockBackend {
   private handlers = new Map<string, Handler>();
   private jobTargets: Array<Record<string, unknown>> = [];
   private apiKeyHint: string | null | undefined = undefined; // undefined : aucune clé
+  /** Profil simulé : normalisation identique au processus natif (espaces, https://). */
+  profile: Record<string, unknown> = MockBackend.emptyProfile();
+
+  static emptyProfile(): Record<string, unknown> {
+    const contacts = Object.fromEntries(
+      ["email", "phone", "city", "country", "linkedin", "github", "portfolio", "website"].map((k) => [k, null]),
+    );
+    const fields = ["firstName", "lastName", "headline", "currentStatus", "field", "careerObjective", "careerSummary", "soughtPositionTypes", "mobility", "availability"];
+    return { ...Object.fromEntries(fields.map((f) => [f, null])), contacts, updatedAt: null };
+  }
 
   constructor() {
     const now = "2026-12-16T10:00:00Z";
@@ -57,6 +67,24 @@ export class MockBackend {
     this.on("job_target_delete", (args) => {
       this.jobTargets = this.jobTargets.filter((t) => t.id !== args.id);
       return null;
+    });
+    this.on("profile_get", () => this.profile);
+    this.on("profile_save", (args) => {
+      const input = args.input as Record<string, unknown> & { contacts: Record<string, string | null> };
+      const norm = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+      const url = (v: unknown) => {
+        const t = norm(v);
+        return t && !/^https?:\/\//i.test(t) ? `https://${t}` : t;
+      };
+      const { contacts, ...rest } = input;
+      this.profile = {
+        ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, norm(v)])),
+        contacts: Object.fromEntries(
+          Object.entries(contacts).map(([k, v]) => [k, ["linkedin", "github", "portfolio", "website"].includes(k) ? url(v) : norm(v)]),
+        ),
+        updatedAt: "2026-12-18T09:30:00.000Z",
+      };
+      return this.profile;
     });
     this.on("cv_preview", () => ({
       pages: [SVG_PAGE],

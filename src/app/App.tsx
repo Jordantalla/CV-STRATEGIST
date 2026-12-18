@@ -1,14 +1,18 @@
 import { useEffect, type ReactNode } from "react";
+import { ProfilePage } from "../features/profile/ProfilePage";
 import { ImportPage } from "../features/import/ImportPage";
 import { PreviewPage } from "../features/preview/PreviewPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { TargetsPage } from "../features/targets/TargetsPage";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { PageHeader } from "../ui/Layout";
 import { AppShell } from "./AppShell";
 import { DEFAULT_ROUTE, hrefOf, type RouteId } from "./routing";
-import { useRoute } from "./useRoute";
+import { cancelNavigation, confirmNavigation, replaceHash, usePendingNavigation, useRoute } from "./useRoute";
 
 const PAGES: Record<RouteId, () => ReactNode> = {
+  profil: () => <ProfilePage />,
   objectifs: () => <TargetsPage />,
   importer: () => <ImportPage />,
   apercu: () => <PreviewPage />,
@@ -23,7 +27,7 @@ function NotFound() {
         <>
           Cette adresse ne correspond à aucune page.{" "}
           <a href={hrefOf(DEFAULT_ROUTE)} className="text-accent underline underline-offset-2">
-            Revenir aux objectifs
+            Revenir au profil
           </a>
           .
         </>
@@ -37,7 +41,7 @@ export function App() {
 
   // Adresse vide : afficher la page par défaut sans ajouter d'entrée à l'historique.
   useEffect(() => {
-    if (route.kind === "default") window.history.replaceState(null, "", hrefOf(DEFAULT_ROUTE));
+    if (route.kind === "default") replaceHash(hrefOf(DEFAULT_ROUTE));
   }, [route.kind]);
 
   const current: RouteId | null = route.kind === "page" ? route.id : route.kind === "default" ? DEFAULT_ROUTE : null;
@@ -46,7 +50,32 @@ export function App() {
     <AppShell current={current}>
       {/* `key` : chaque page repart d'un état neuf. */}
       {current ? <PageView key={current} id={current} /> : <NotFound />}
+      <LeaveDialog />
     </AppShell>
+  );
+}
+
+/** Confirmation avant de quitter une page qui a des modifications non enregistrées. */
+function LeaveDialog() {
+  const pending = usePendingNavigation();
+  if (pending === null) return null;
+  return (
+    <Dialog
+      title="Quitter sans enregistrer ?"
+      onCancel={cancelNavigation}
+      actions={
+        <>
+          <Button variant="primary" onClick={cancelNavigation} autoFocus>
+            Rester sur la page
+          </Button>
+          <Button variant="danger-secondary" onClick={confirmNavigation}>
+            Quitter sans enregistrer
+          </Button>
+        </>
+      }
+    >
+      Vos modifications n'ont pas été enregistrées. Si vous quittez cette page, elles seront perdues.
+    </Dialog>
   );
 }
 
