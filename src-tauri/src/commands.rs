@@ -11,6 +11,8 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
+use crate::db::education::{self, Education, EducationInput};
+use crate::db::experience::{self, Experience, ExperienceInput};
 use crate::db::profile::{self, Profile, ProfileInput};
 use crate::error::AppError;
 use crate::import::{self, Imported, Paragraph};
@@ -83,6 +85,53 @@ pub fn profile_get(db: State<'_, Db>) -> Result<Profile, AppError> {
 pub fn profile_save(db: State<'_, Db>, input: ProfileInput) -> Result<Profile, AppError> {
     let valid = input.validate()?;
     db.with(|conn| profile::save(conn, valid))
+}
+
+/// Formations, les plus récentes d'abord.
+#[tauri::command]
+pub fn education_list(db: State<'_, Db>) -> Result<Vec<Education>, AppError> {
+    db.with(|conn| education::list(conn))
+}
+
+#[tauri::command]
+pub fn education_create(db: State<'_, Db>, input: EducationInput) -> Result<Education, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| education::create(conn, valid))
+}
+
+#[tauri::command]
+pub fn education_update(db: State<'_, Db>, id: String, input: EducationInput) -> Result<Education, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| education::update(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn education_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| education::delete(conn, &id))
+}
+
+/// Expériences avec leurs éléments, les plus récentes d'abord.
+#[tauri::command]
+pub fn experience_list(db: State<'_, Db>) -> Result<Vec<Experience>, AppError> {
+    db.with(|conn| experience::list(conn))
+}
+
+#[tauri::command]
+pub fn experience_create(db: State<'_, Db>, input: ExperienceInput) -> Result<Experience, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| experience::create(conn, valid))
+}
+
+/// Enregistre l'expérience et tous ses éléments en une transaction.
+#[tauri::command]
+pub fn experience_update(db: State<'_, Db>, id: String, input: ExperienceInput) -> Result<Experience, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| experience::update(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn experience_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| experience::delete(conn, &id))
 }
 
 /// Compile le CV et renvoie l'aperçu SVG, les problèmes détectés et les mesures.

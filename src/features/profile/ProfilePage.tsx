@@ -9,6 +9,7 @@ import { DesktopOnly } from "../../ui/DesktopOnly";
 import { TextAreaField, TextField } from "../../ui/Field";
 import { PageBody, PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
+import { ProfileTabs } from "./entries";
 
 type Values = Record<ProfileField, string>;
 
@@ -162,11 +163,13 @@ export function ProfilePage() {
       description="Les informations communes à tous vos CV. Rien n'est obligatoire : complétez à votre rythme, vous choisirez pour chaque CV ce qui y figure."
     />
   );
+  const tabs = <ProfileTabs current="profil" />;
 
   if (load.kind !== "ready" || !values) {
     return (
       <>
         {header}
+        {tabs}
         <div aria-live="polite">
           {load.kind === "loading" && <p className="text-ink-muted">Chargement du profil…</p>}
           {load.kind === "unavailable" && <DesktopOnly />}
@@ -200,6 +203,7 @@ export function ProfilePage() {
   return (
     <>
       {header}
+      {tabs}
       {missing.length > 0 && (
         <Notice tone="info" variant="block">
           À compléter pour un CV : {missing.map((m) => MISSING_TEXT[m]).join(", ")}.

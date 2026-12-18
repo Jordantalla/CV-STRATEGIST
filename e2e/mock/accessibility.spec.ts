@@ -12,6 +12,8 @@ async function violations(page: Page) {
 
 const PAGES = [
   { route: "profil", ready: (p: Page) => p.getByLabel("Prénom") },
+  { route: "profil/formations", ready: (p: Page) => p.getByText("Aucune formation enregistrée.") },
+  { route: "profil/experiences", ready: (p: Page) => p.getByText("Aucune expérience enregistrée.") },
   { route: "objectifs", ready: (p: Page) => p.getByText("Aucun objectif enregistré.") },
   { route: "importer", ready: (p: Page) => p.getByRole("button", { name: "Importer un CV…" }) },
   { route: "apercu", ready: (p: Page) => section(p, /Rendu du CV/).getByRole("img", { name: /page 1/i }) },
@@ -93,4 +95,22 @@ test("clavier : le lien d'évitement place le focus sur le contenu principal", a
   expect(new URL(page.url()).hash).toBe("#/parametres");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("textbox", { name: "Clé d'API" })).toBeFocused();
+});
+
+test("aucune violation WCAG A/AA : formulaires de formation et d'expérience ouverts, avec erreurs", async ({ page }) => {
+  await page.goto("/#/profil/formations");
+  await page.getByRole("button", { name: "Ajouter une formation" }).click();
+  await page.getByRole("button", { name: "Enregistrer la formation" }).click();
+  await expect(page.getByText("L'établissement est obligatoire.")).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await page.goto("/#/profil/experiences");
+  await page.getByRole("button", { name: "Ajouter une expérience" }).click();
+  await page.getByLabel("Type d'expérience").selectOption({ label: "Expérience professionnelle" });
+  await page.getByRole("button", { name: "Ajouter un élément" }).click();
+  await page.getByRole("button", { name: "Ajouter un élément" }).click();
+  await page.getByRole("button", { name: "Enregistrer l'expérience" }).click();
+  await expect(page.getByText("L'élément 1 est vide : écrivez son texte ou retirez-le.")).toBeVisible();
+  expect(await violations(page)).toEqual([]);
 });

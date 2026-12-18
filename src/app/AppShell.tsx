@@ -3,13 +3,15 @@ import { NAV_FOOTER, NAV_GROUPS, type NavItem } from "./navigation";
 import { hrefOf, type RouteId } from "./routing";
 
 function NavLink({ item, current }: { item: NavItem; current: RouteId | null }) {
-  const active = item.id === current;
+  // Une rubrique (« profil/formations ») garde son entrée de menu (« profil ») active.
+  const exact = item.id === current;
+  const active = exact || (current?.startsWith(`${item.id}/`) ?? false);
   const Icon = item.icon;
   return (
     <li>
       <a
         href={hrefOf(item.id)}
-        aria-current={active ? "page" : undefined}
+        aria-current={exact ? "page" : active ? "true" : undefined}
         className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 transition-colors duration-150 ${
           active ? "bg-accent-subtle font-semibold text-accent" : "text-ink hover:bg-paper"
         }`}

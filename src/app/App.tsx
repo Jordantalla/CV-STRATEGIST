@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from "react";
+import { EducationPage } from "../features/profile/EducationPage";
+import { ExperiencePage } from "../features/profile/ExperiencePage";
 import { ProfilePage } from "../features/profile/ProfilePage";
 import { ImportPage } from "../features/import/ImportPage";
 import { PreviewPage } from "../features/preview/PreviewPage";
@@ -13,6 +15,8 @@ import { cancelNavigation, confirmNavigation, replaceHash, usePendingNavigation,
 
 const PAGES: Record<RouteId, () => ReactNode> = {
   profil: () => <ProfilePage />,
+  "profil/formations": () => <EducationPage />,
+  "profil/experiences": () => <ExperiencePage />,
   objectifs: () => <TargetsPage />,
   importer: () => <ImportPage />,
   apercu: () => <PreviewPage />,

@@ -72,6 +72,54 @@ test("profil : validation native, enregistrement persisté dans SQLite", async (
   await expect(page.getByLabel("Prénom")).toHaveValue("Camille");
 });
 
+test("formations et expériences : validation native, persistance SQLite, éléments ordonnés", async ({ app }) => {
+  const { page } = app;
+  const tabs = page.getByRole("navigation", { name: "Rubriques du profil" });
+  await open(page, "Profil");
+  await tabs.getByRole("link", { name: "Formations" }).click();
+  await page.getByRole("button", { name: "Ajouter une formation" }).click();
+  await page.getByLabel("Établissement").fill("École fictive de test");
+  await page.getByLabel("Diplôme").fill("Master fictif");
+  await page.getByRole("radio", { name: "En cours" }).check();
+  await page.getByRole("group", { name: /Début/ }).getByLabel("Mois").selectOption({ label: "septembre" });
+  await page.getByRole("group", { name: /Début/ }).getByLabel("Année").fill("2025");
+  await page.getByRole("button", { name: "Enregistrer la formation" }).click();
+  await expect(page.getByRole("status")).toContainText("Formation enregistrée.");
+
+  await tabs.getByRole("link", { name: "Expériences" }).click();
+  await page.getByRole("button", { name: "Ajouter une expérience" }).click();
+  await page.getByLabel("Type d'expérience").selectOption({ label: "Stage" });
+  await page.getByLabel("Intitulé du poste").fill("Stagiaire fictif");
+  await page.getByRole("group", { name: /Début/ }).getByLabel("Année").fill("2023");
+  await page.getByRole("group", { name: /Fin/ }).getByLabel("Année").fill("2024");
+  for (const text of ["Mission A", "Résultat B"]) {
+    await page.getByRole("button", { name: "Ajouter un élément" }).click();
+    await page.keyboard.type(text);
+  }
+  await page.getByRole("button", { name: "Monter l'élément 2" }).click();
+  await page.getByRole("button", { name: "Enregistrer l'expérience" }).click();
+  await expect(page.getByRole("status")).toContainText("Expérience enregistrée.");
+
+  // Après rechargement, tout est relu depuis SQLite, dans l'ordre choisi.
+  await page.reload();
+  const entry = page.getByRole("list", { name: "Expériences enregistrées" }).getByRole("listitem").first();
+  await expect(entry.getByText("Stage")).toBeVisible();
+  await expect(entry.getByText("2023 – 2024")).toBeVisible();
+  await expect(entry.getByRole("listitem")).toHaveText(["Mission : Résultat B", "Mission : Mission A"]);
+
+  // Modifier en gardant les éléments, puis supprimer : les éléments partent avec l'expérience.
+  await page.getByRole("button", { name: "Modifier l'expérience Stagiaire fictif" }).click();
+  await page.getByRole("button", { name: "Retirer l'élément 1" }).click();
+  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  await expect(entry.getByRole("listitem")).toHaveText(["Mission : Mission A"]);
+  await page.getByRole("button", { name: "Supprimer l'expérience Stagiaire fictif" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByText("Aucune expérience enregistrée.")).toBeVisible();
+
+  await tabs.getByRole("link", { name: "Formations" }).click();
+  await expect(page.getByText("septembre 2025 · En cours")).toBeVisible();
+});
+
 test("rendu Typst réel : aperçu SVG, puis débordement détecté", async ({ app }) => {
   await open(app.page, "Aperçu et export");
   const render = section(app.page, /Rendu du CV/);

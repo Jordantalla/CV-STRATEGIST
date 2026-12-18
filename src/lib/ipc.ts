@@ -138,6 +138,96 @@ export const profile = {
   save: (input: ProfileInput) => call("profile_save", profileSchema, { input }),
 };
 
+// --- Formations et expériences (L3) --------------------------------------------
+
+export const EDUCATION_STATUSES = ["obtained", "in_progress", "interrupted"] as const;
+export type EducationStatus = (typeof EDUCATION_STATUSES)[number];
+
+const educationSchema = z.object({
+  id: z.string(),
+  institution: z.string(),
+  degree: z.string().nullable(),
+  specialty: z.string().nullable(),
+  startDate: z.string().nullable(),
+  endDate: z.string().nullable(),
+  location: z.string().nullable(),
+  description: z.string().nullable(),
+  status: z.enum(EDUCATION_STATUSES),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Education = z.infer<typeof educationSchema>;
+
+export interface EducationInput {
+  institution: string;
+  degree: string | null;
+  specialty: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  location: string | null;
+  description: string | null;
+  status: EducationStatus | null;
+}
+
+export const education = {
+  list: () => call("education_list", z.array(educationSchema)),
+  create: (input: EducationInput) => call("education_create", educationSchema, { input }),
+  update: (id: string, input: EducationInput) => call("education_update", educationSchema, { id, input }),
+  remove: (id: string) => call("education_delete", z.null(), { id }),
+};
+
+export const EXPERIENCE_KINDS = [
+  "job",
+  "internship",
+  "apprenticeship",
+  "academic_project",
+  "personal_project",
+  "volunteer",
+  "freelance",
+] as const;
+export type ExperienceKind = (typeof EXPERIENCE_KINDS)[number];
+
+export const ITEM_KINDS = ["mission", "responsibility", "achievement", "result"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+const experienceSchema = z.object({
+  id: z.string(),
+  kind: z.enum(EXPERIENCE_KINDS),
+  title: z.string(),
+  organization: z.string().nullable(),
+  contractType: z.enum(CONTRACT_TYPES).nullable(),
+  startDate: z.string().nullable(),
+  endDate: z.string().nullable(),
+  isCurrent: z.boolean(),
+  location: z.string().nullable(),
+  tools: z.string().nullable(),
+  items: z.array(z.object({ id: z.string(), kind: z.enum(ITEM_KINDS), text: z.string() })),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Experience = z.infer<typeof experienceSchema>;
+
+export interface ExperienceInput {
+  kind: ExperienceKind | null;
+  title: string;
+  organization: string | null;
+  contractType: (typeof CONTRACT_TYPES)[number] | null;
+  startDate: string | null;
+  endDate: string | null;
+  isCurrent: boolean;
+  location: string | null;
+  tools: string | null;
+  /** Ordre du tableau = ordre d'affichage ; `id` absent pour un nouvel élément. */
+  items: { id?: string; kind: ItemKind; text: string }[];
+}
+
+export const experiences = {
+  list: () => call("experience_list", z.array(experienceSchema)),
+  create: (input: ExperienceInput) => call("experience_create", experienceSchema, { input }),
+  update: (id: string, input: ExperienceInput) => call("experience_update", experienceSchema, { id, input }),
+  remove: (id: string) => call("experience_delete", z.null(), { id }),
+};
+
 // --- Rendu des CV (P0.3) ------------------------------------------------------
 
 export interface CvEntry {

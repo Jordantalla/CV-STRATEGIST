@@ -172,3 +172,14 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Rien n'est obligatoire** : ce qui manque pour un CV est signalé, jamais imposé (§4.1).
 
 **Raisons :** intégrité des données, sécurité des documents produits, respect du choix de l'utilisateur. La photo (A14) attend le lot L6.
+
+## D-018 — Formations et expériences : dates partielles, éléments à identifiant stable, rubriques en onglets (18/12/2026)
+
+**Statut :** validée (L3).
+
+**Décision :**
+- **Dates partielles** stockées en texte ISO 8601 : « 2023 » ou « 2023-03 ». La précision se déduit de la longueur, ce qui remplace la colonne `date_precision` prévue (PROPOSITION §6) : une colonne de moins, et un tri qui reste correct. Le jour n'est pas demandé, un CV ne le porte presque jamais. Une date absente est inconnue (« à compléter », L5).
+- **Éléments détaillés** dans une table à part, un par ligne. Leur **identifiant est conservé** quand l'expérience est modifiée (mise à jour, ajout, retrait ; jamais « tout supprimer puis tout recréer »), parce que les CV (L6) et les reformulations (L9) les référenceront.
+- **Statut de formation obligatoire**, sans valeur par défaut : un diplôme ne doit jamais paraître obtenu sans que l'utilisateur l'ait dit (STRATEGIST §15.2).
+- **Rubriques du profil en onglets** sous le titre plutôt qu'en entrées du menu principal : avec L4 (compétences, certifications, projets, langues), le menu en aurait compté huit de plus. Les onglets sont horizontaux plutôt que dans une colonne à gauche (PROPOSITION §13.2) pour laisser toute la largeur aux formulaires à 1366 px.
+- **Réordonnancement par boutons** Monter / Descendre, sans glisser-déposer : utilisable au clavier et au lecteur d'écran, sans dépendance.

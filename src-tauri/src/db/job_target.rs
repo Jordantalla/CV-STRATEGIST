@@ -11,22 +11,6 @@ pub const TITLE_MAX: usize = 120;
 pub const SHORT_TEXT_MAX: usize = 120;
 pub const DESCRIPTION_MAX: usize = 5000;
 
-macro_rules! sql_enum {
-    ($name:ident { $($variant:ident => $text:literal),+ $(,)? }) => {
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-        pub enum $name { $(#[serde(rename = $text)] $variant),+ }
-
-        impl $name {
-            pub fn as_str(self) -> &'static str {
-                match self { $(Self::$variant => $text),+ }
-            }
-            fn parse(text: &str) -> Option<Self> {
-                match text { $($text => Some(Self::$variant),)+ _ => None }
-            }
-        }
-    };
-}
-
 sql_enum!(ExperienceLevel {
     Student => "student",
     Junior => "junior",

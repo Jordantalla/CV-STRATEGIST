@@ -33,6 +33,8 @@ export class MockBackend {
   private apiKeyHint: string | null | undefined = undefined; // undefined : aucune clé
   /** Profil simulé : normalisation identique au processus natif (espaces, https://). */
   profile: Record<string, unknown> = MockBackend.emptyProfile();
+  educations: Array<Record<string, unknown>> = [];
+  experiences: Array<Record<string, unknown>> = [];
 
   static emptyProfile(): Record<string, unknown> {
     const contacts = Object.fromEntries(
@@ -85,6 +87,50 @@ export class MockBackend {
         updatedAt: "2026-12-18T09:30:00.000Z",
       };
       return this.profile;
+    });
+    // Formations et expériences : stockage simple, plus récentes en tête ; la validation
+    // détaillée est testée côté Rust, le simulateur ne vérifie que l'essentiel.
+    let seq = 0;
+    const uuid = () => `0193f000-0000-7000-9000-${String(++seq).padStart(12, "0")}`;
+    const clean = (input: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(input).map(([k, v]) => [k, typeof v === "string" ? (v.trim() === "" ? null : v.trim()) : v]));
+    const upsert = (list: Array<Record<string, unknown>>, id: string | null, item: Record<string, unknown>) => {
+      if (id === null) {
+        list.unshift(item);
+        return item;
+      }
+      const index = list.findIndex((e) => e.id === id);
+      if (index < 0) throw new IpcError({ kind: "not_found" });
+      list[index] = { ...item, createdAt: list[index]?.createdAt };
+      return list[index];
+    };
+    const educationSave = (id: string | null, raw: Record<string, unknown>) => {
+      const input = clean(raw);
+      if (!input.institution) throw new IpcError({ kind: "validation", field: "institution", code: "required" });
+      if (!input.status) throw new IpcError({ kind: "validation", field: "status", code: "required" });
+      return upsert(this.educations, id, { ...input, id: id ?? uuid(), createdAt: now, updatedAt: now });
+    };
+    const experienceSave = (id: string | null, raw: Record<string, unknown>) => {
+      const { items, ...rest } = raw as Record<string, unknown> & { items: Array<{ id?: string; kind: string; text: string }> };
+      const input = clean(rest);
+      if (!input.kind) throw new IpcError({ kind: "validation", field: "kind", code: "required" });
+      if (!input.title) throw new IpcError({ kind: "validation", field: "title", code: "required" });
+      const saved = items.map((i) => ({ id: i.id ?? uuid(), kind: i.kind, text: i.text.trim() }));
+      return upsert(this.experiences, id, { ...input, items: saved, id: id ?? uuid(), createdAt: now, updatedAt: now });
+    };
+    this.on("education_list", () => this.educations);
+    this.on("education_create", (args) => educationSave(null, args.input as Record<string, unknown>));
+    this.on("education_update", (args) => educationSave(String(args.id), args.input as Record<string, unknown>));
+    this.on("education_delete", (args) => {
+      this.educations = this.educations.filter((e) => e.id !== args.id);
+      return null;
+    });
+    this.on("experience_list", () => this.experiences);
+    this.on("experience_create", (args) => experienceSave(null, args.input as Record<string, unknown>));
+    this.on("experience_update", (args) => experienceSave(String(args.id), args.input as Record<string, unknown>));
+    this.on("experience_delete", (args) => {
+      this.experiences = this.experiences.filter((e) => e.id !== args.id);
+      return null;
     });
     this.on("cv_preview", () => ({
       pages: [SVG_PAGE],

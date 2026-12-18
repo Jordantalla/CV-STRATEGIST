@@ -169,3 +169,18 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Choix, CV par CV, des coordonnées affichées : lot L6
 - [ ] Export et suppression des données du profil (§13) : lot L13
 - [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés
+
+### L3 — Formations et expériences
+- [x] Migration `0003_education_experience.sql` : formations, expériences, éléments détaillés (une ligne par élément), dates partielles « 2023 » ou « 2023-03 », contraintes en base (types, statuts, période cohérente, « en cours » sans date de fin, suppression en cascade)
+- [x] Formations : établissement, diplôme, spécialité, début, fin (« fin prévue » si en cours), lieu, description, statut obtenu / en cours / interrompu **obligatoire** (un diplôme ne paraît jamais obtenu par défaut)
+- [x] Expériences : 7 types (expérience professionnelle, stage, alternance, projet académique, projet personnel, bénévolat, mission indépendante), intitulé, organisation, contrat (pour un emploi), période ou « en cours », lieu, outils
+- [x] Éléments détaillés (mission, responsabilité, réalisation, résultat mesurable) : ajout, modification, réordonnancement au clavier (Monter / Descendre), retrait ; 30 au plus ; **identifiant conservé** à chaque modification (pour le choix et la reformulation par CV, L6) ; un élément d'une autre expérience est refusé
+- [x] Validation native (autorité) et côté interface (toutes les erreurs d'un coup) avec les mêmes cas de test ; dates et périodes testées des deux côtés
+- [x] Rubriques du profil en onglets (`#/profil`, `#/profil/formations`, `#/profil/experiences`) ; le menu principal reste sur « Profil »
+- [x] Listes triées : en cours d'abord, puis les plus récentes, sans date en dernier ; périodes lisibles (« mars 2024 – aujourd'hui »)
+- [x] Une seule entrée modifiée à la fois ; suppression confirmée (Annuler a le focus) ; quitter un formulaire modifié demande confirmation ; focus replacé après chaque action
+- [x] Tests : Rust 68 réussis · Vitest 142 réussis (1 ignoré) · e2e simulés 63/63 (dont 7 pour L3 et l'accessibilité des formulaires ouverts) · e2e application réelle 8/8 (persistance SQLite, ordre des éléments, suppression en cascade) · Clippy, lint et types OK
+- [x] axe-core : 0 violation sur les deux rubriques, vides et avec formulaires ouverts en erreur ; captures revues à 1366×768 et 1024×640
+- [ ] Rattachement des compétences aux expériences (justificatifs) : lot L4
+- [ ] Choix des éléments affichés dans chaque CV : lot L6
+- [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés

@@ -4,7 +4,15 @@
  * Ce module est pur (aucun accès au DOM) pour être testé seul.
  */
 
-export const ROUTE_IDS = ["profil", "objectifs", "importer", "apercu", "parametres"] as const;
+export const ROUTE_IDS = [
+  "profil",
+  "profil/formations",
+  "profil/experiences",
+  "objectifs",
+  "importer",
+  "apercu",
+  "parametres",
+] as const;
 export type RouteId = (typeof ROUTE_IDS)[number];
 
 export const DEFAULT_ROUTE: RouteId = "profil";
