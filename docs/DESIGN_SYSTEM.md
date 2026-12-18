@@ -59,11 +59,17 @@ Une seule famille : **Lucide** (ISC), 16 px, trait de 2 px, toujours accompagné
 
 ## 3. Structure de l'application
 
-- **Menu latéral** (216 px, fond `sunken`), regroupé par intention : *Préparer* (Profil — avec ses rubriques Identité et présentation, Formations, Expériences —, Objectifs, Importer un CV), *Produire* (Aperçu et export) ; en pied : Paramètres. Liste dans [`src/app/navigation.ts`](../src/app/navigation.ts).
-- **Adresses** : `#/profil`, `#/profil/formations`, `#/profil/experiences`, `#/objectifs`, `#/importer`, `#/apercu`, `#/parametres`. Retour, Suivant et rechargement fonctionnent ; une adresse vide mène au Profil ; une adresse inconnue affiche « Page introuvable » avec un lien de retour.
+- **Menu latéral** (216 px, fond `sunken`), regroupé par intention : *Préparer* (Profil — avec ses rubriques Identité et présentation, Formations, Expériences —, Objectifs, Importer un CV), *Produire* (Mes CV, Aperçu et export) ; en pied : Paramètres. Liste dans [`src/app/navigation.ts`](../src/app/navigation.ts).
+- **Adresses** : `#/profil`, `#/profil/formations`, `#/profil/experiences`, `#/objectifs`, `#/importer`, `#/cv` (Mes CV), `#/cv/<identifiant>` (un CV ; le menu garde « Mes CV » actif), `#/apercu`, `#/parametres`. Retour, Suivant et rechargement fonctionnent ; une adresse vide mène au Profil ; une adresse inconnue affiche « Page introuvable » avec un lien de retour.
 - **Contenu** : zone défilante indépendante, alignée à gauche, largeur maximale 1440 px. Les formulaires se limitent à environ 48 rem de large pour rester lisibles.
 - **Clavier** : le premier arrêt de tabulation est le lien « Aller au contenu », puis le menu, puis la page. Après un changement de page, le focus va au titre (h1) et le titre de la fenêtre change (« Objectifs — CV Strategist »).
 - **Tailles vérifiées** : 1024×640 (minimum de la fenêtre), 1366×768 (à 100 % et 125 %), 1920×1080 : aucun débordement horizontal, menu entièrement visible.
+
+- **Écran d'un CV** (`features/cv/CvEditorPage.tsx`) : deux colonnes dès que la zone de contenu atteint 56 rem (requête de conteneur), une seule en dessous.
+  - **Gauche, la structure** : informations générales, coordonnées affichées (cases à cocher, valeur du profil en aide), puis les rubriques dans l'ordre du CV (titre de niveau 3, Monter / Descendre, case « Afficher… », titre sur le CV, entrées « Sur ce CV » ordonnées et « À ajouter depuis le profil »). Les éléments détaillés d'une expérience se déplient (`<details>`).
+  - Une barre d'enregistrement reste collée en bas : « Enregistrer le CV », « Annuler les modifications » et l'état (« Modifications non enregistrées. » / « Tout est enregistré. »).
+  - **Droite, l'aperçu** (collé en haut en deux colonnes) : problèmes de mise en page, export PDF et Word, pages. Ses briques (`features/preview/CvPreview.tsx`) sont partagées avec la page de démonstration.
+  - Monter / Descendre restent focalisables en bout de liste (`aria-disabled`) : le focus n'est jamais perdu. Après un ajout ou un retrait, le focus va au titre « Sur ce CV (n) » et l'action est annoncée (région `status`).
 
 ## 4. Composants
 

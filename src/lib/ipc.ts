@@ -365,6 +365,66 @@ export const missingNotes = {
   remove: (id: string) => call("missing_note_delete", z.null(), { id }),
 };
 
+// --- CV créés à partir du profil (L6) ------------------------------------------
+
+/** Rubriques d'un CV ; chacune existe toujours, incluse ou non. */
+export const CV_SECTION_KINDS = ["summary", "experience", "education", "projects", "certifications", "skills", "languages"] as const;
+export type CvSectionKind = (typeof CV_SECTION_KINDS)[number];
+export const CV_SOURCE_TYPES = ["experience", "education", "project", "certification", "skill", "language"] as const;
+export type CvSourceType = (typeof CV_SOURCE_TYPES)[number];
+
+const cvListItemSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  targetId: z.string().nullable(),
+  targetTitle: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type CvListItem = z.infer<typeof cvListItemSchema>;
+
+const cvDocumentSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  targetId: z.string().nullable(),
+  contacts: z.array(z.enum(CONTACT_KINDS)),
+  sections: z.array(
+    z.object({
+      kind: z.enum(CV_SECTION_KINDS),
+      title: z.string(),
+      included: z.boolean(),
+      entries: z.array(
+        z.object({ id: z.string(), sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()) }),
+      ),
+    }),
+  ),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type CvDocument = z.infer<typeof cvDocumentSchema>;
+
+/** État complet d'un CV, enregistré en une fois (l'ordre des tableaux fait foi). */
+export interface CvSaveInput {
+  title: string;
+  targetId: string | null;
+  contacts: ContactKind[];
+  sections: {
+    kind: CvSectionKind;
+    title: string;
+    included: boolean;
+    entries: { sourceType: CvSourceType; sourceId: string; hiddenItems: string[] }[];
+  }[];
+}
+
+export const cvs = {
+  list: () => call("cv_list", z.array(cvListItemSchema)),
+  get: (id: string) => call("cv_get", cvDocumentSchema, { id }),
+  create: (input: { title: string; targetId: string | null; start: "full" | "empty" }) =>
+    call("cv_create", cvDocumentSchema, { input }),
+  save: (id: string, input: CvSaveInput) => call("cv_save", cvDocumentSchema, { id, input }),
+  remove: (id: string) => call("cv_delete", z.null(), { id }),
+};
+
 // --- Rendu des CV (P0.3) ------------------------------------------------------
 
 export interface CvEntry {

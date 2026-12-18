@@ -15,6 +15,7 @@ export const ROUTE_IDS = [
   "profil/a-completer",
   "objectifs",
   "importer",
+  "cv",
   "apercu",
   "parametres",
 ] as const;
@@ -27,7 +28,16 @@ const isRouteId = (value: string): value is RouteId => (ROUTE_IDS as readonly st
 /** Adresse d'une page, à utiliser dans `href`. */
 export const hrefOf = (id: RouteId) => `#/${id}`;
 
-export type Resolved = { kind: "page"; id: RouteId } | { kind: "default" } | { kind: "not-found"; path: string };
+export type Resolved =
+  | { kind: "page"; id: RouteId }
+  | { kind: "cv"; id: string }
+  | { kind: "default" }
+  | { kind: "not-found"; path: string };
+
+/** Adresse d'un CV : `#/cv/<identifiant>`. */
+export const cvHref = (id: string) => `#/cv/${id}`;
+
+const CV_PATH = /^cv\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 /**
  * Interprète `location.hash`. Une adresse vide mène à la page par défaut ;
@@ -37,5 +47,7 @@ export function resolveHash(hash: string): Resolved {
   const path = hash.replace(/^#\/?/, "").replace(/\/+$/, "").toLowerCase();
   if (path === "") return { kind: "default" };
   if (isRouteId(path)) return { kind: "page", id: path };
+  const cv = CV_PATH.exec(path);
+  if (cv?.[1]) return { kind: "cv", id: cv[1] };
   return { kind: "not-found", path: path.slice(0, 80) };
 }

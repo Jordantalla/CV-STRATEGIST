@@ -10,7 +10,8 @@ const LINE_MAX: usize = 300;
 const TEXT_MAX: usize = 3000;
 const SECTIONS_MAX: usize = 30;
 const ENTRIES_MAX: usize = 60;
-const BULLETS_MAX: usize = 20;
+/// Égal au nombre maximal d'éléments détaillés d'une expérience (`db::experience::ITEMS_MAX`).
+const BULLETS_MAX: usize = 30;
 const ITEMS_MAX: usize = 80;
 const CONTACTS_MAX: usize = 10;
 

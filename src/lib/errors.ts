@@ -165,6 +165,25 @@ export function demoMessage(code: string): string {
   }
 }
 
+/** Refus d'enregistrement d'un CV (champs propres aux CV, voir src-tauri/src/db/cv.rs). */
+const CV_FIELDS = new Set(["sections", "sectionTitle", "entries", "hiddenItems", "contacts", "targetId"]);
+
+export function cvMessage(field: string, code: string): string {
+  const reload = "Le CV n'a pas été enregistré : rechargez la page pour repartir de l'état enregistré.";
+  if (field === "sectionTitle")
+    return code === "required"
+      ? "Le titre d'une rubrique est vide : donnez-lui un titre, ou décochez la rubrique."
+      : "Le titre d'une rubrique est trop long : 80 caractères au plus.";
+  if (field === "targetId") return "L'objectif choisi n'existe plus. Choisissez-en un autre, ou aucun.";
+  if (field === "entries") {
+    if (code === "unknown_source") return `Une entrée choisie n'existe plus dans le profil (supprimée entre-temps). ${reload}`;
+    if (code === "too_many") return "Trop d'entrées dans une rubrique : 60 au plus (80 pour les compétences et les langues).";
+    if (code === "duplicate") return "Une même entrée figure deux fois sur le CV : retirez-la de l'une des rubriques.";
+  }
+  if (field === "hiddenItems" && code === "unknown_item") return `Un élément détaillé a été modifié dans le profil entre-temps. ${reload}`;
+  return `La structure du CV est incohérente. ${reload}`;
+}
+
 export function importMessage(code: string): string {
   return IMPORT_MESSAGES[code] ?? (IMPORT_MESSAGES.malformed as string);
 }
@@ -180,6 +199,7 @@ export function userMessage(error: unknown): string {
       case "validation": {
         if (p.field === "import") return importMessage(p.code);
         if (p.field === "demoFile") return demoMessage(p.code);
+        if (CV_FIELDS.has(p.field)) return cvMessage(p.field, p.code);
         return fieldMessage(p.field, p.code);
       }
       case "not_found":

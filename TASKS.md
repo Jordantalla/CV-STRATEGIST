@@ -165,8 +165,8 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Quitter la page avec des modifications non enregistrées demande confirmation (menu et bouton Précédent) ; Échap = rester ; Ctrl+S enregistre
 - [x] Tests : Rust 56 réussis (dont 11 pour le profil : transaction annulée sur panne, réouverture du fichier, contraintes en base) · Vitest 125 réussis (1 ignoré) · e2e simulés 53/53 (dont 12 pour le profil) · e2e application réelle 7/7 (persistance SQLite, normalisation native, confirmation de sortie) · Clippy, lint et types OK
 - [x] axe-core : 0 violation sur la page Profil ; aucun débordement à 1024×640, 1366×768, 1920×1080 ; captures revues (dont la vraie fenêtre WebView2)
-- [ ] Photo facultative : non incluse (désactivée par défaut, A14) ; à ajouter avec le choix des éléments affichés par CV (L6)
-- [ ] Choix, CV par CV, des coordonnées affichées : lot L6
+- [ ] Photo facultative : non incluse (désactivée par défaut, A14) ; toujours absente après L6, à reprendre avec les modèles
+- [x] Choix, CV par CV, des coordonnées affichées : fait en L6
 - [ ] Export et suppression des données du profil (§13) : lot L13
 - [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés
 
@@ -182,7 +182,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Tests : Rust 68 réussis · Vitest 142 réussis (1 ignoré) · e2e simulés 63/63 (dont 7 pour L3 et l'accessibilité des formulaires ouverts) · e2e application réelle 8/8 (persistance SQLite, ordre des éléments, suppression en cascade) · Clippy, lint et types OK
 - [x] axe-core : 0 violation sur les deux rubriques, vides et avec formulaires ouverts en erreur ; captures revues à 1366×768 et 1024×640
 - [x] Rattachement des compétences aux expériences (justificatifs) : fait en L4
-- [ ] Choix des éléments affichés dans chaque CV : lot L6
+- [x] Choix des éléments affichés dans chaque CV : fait en L6
 - [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés
 
 ### L4 — Compétences, certifications, projets, langues
@@ -196,7 +196,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Pages Formations et Expériences reconstruites sur les briques partagées `EntriesPage` / `useEntryForm`, sans changement de comportement (tests e2e antérieurs inchangés et réussis)
 - [x] Tests : Rust 84 réussis · Vitest 147 réussis (1 ignoré) · e2e simulés 75/75 (dont 12 pour L4 : rubriques, justificatifs, doublons, accessibilité des quatre formulaires ouverts) · e2e application réelle 9/9 (justificatifs, doublon accentué refusé, cascade, relecture SQLite) · Clippy, lint et types OK
 - [x] axe-core : 0 violation sur les quatre rubriques, vides et avec formulaires ouverts en erreur ; captures revues à 1366 et 1024 px
-- [ ] Recoupement des types d'expérience « projet » (L3) et de la rubrique Projets : point ouvert D-019, à trancher en L6
+- [x] Recoupement des types d'expérience « projet » (L3) et de la rubrique Projets : tranché en L6 (D-021), sans fusion
 - [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés
 
 ### L5 — Profil de démonstration et informations à compléter
@@ -210,3 +210,16 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Tests : Rust 91 réussis · Vitest 153 réussis (1 ignoré) · e2e simulés 80/80 · e2e application réelle 10/10 · Clippy, lint et types OK ; axe 0 violation (rubrique et Paramètres)
 - [x] Vérifié dans l'application réelle, instance isolée : vraie boîte de dialogue Windows, chargement de l'exemple (15 entrées), rubrique « À compléter », retrait (retour au profil vide)
 - [ ] Chargement du profil réel dans votre propre base : à faire par vous (Paramètres), non fait par l'assistant
+
+### L6 — Création manuelle d'un CV
+- [x] Migration `0006_cv.sql` : CV, coordonnées affichées, rubriques, entrées et éléments masqués ; un CV **sélectionne** dans le profil (une clé étrangère par type de source, suppression en cascade), il ne copie rien (D-021)
+- [x] Commandes `cv_list`, `cv_get`, `cv_create`, `cv_save`, `cv_delete` ; validation complète côté Rust (7 rubriques, source unique par CV, rubrique compatible, élément appartenant à son expérience, 60 entrées et 80 compétences ou langues au plus) ; enregistrement dans une transaction, identifiants des entrées conservés
+- [x] Écran « Mes CV » : liste, création (tout le profil ou CV vide, objectif facultatif qui propose le titre), suppression après confirmation
+- [x] Écran d'un CV : titre et objectif, coordonnées affichées, rubriques à afficher, renommer et réordonner, entrées à ajouter, retirer et réordonner, éléments d'expérience à masquer ; tout au clavier (Monter / Descendre), annonces pour lecteur d'écran, garde contre la perte des modifications
+- [x] Aperçu Typst réel à côté de l'éditeur, mis à jour à chaque changement ; export PDF et Word du CV
+- [x] Expériences de type « projet » proposées dans la rubrique Projets ; une source n'apparaît qu'une fois par CV (D-021, ferme le point ouvert de D-019)
+- [x] Tests : Rust 99 réussis · Vitest 169 réussis (1 ignoré) · e2e simulés 87/88, puis le test en échec rejoué seul et réussi · e2e application réelle 11/11 · Clippy, lint et types OK ; axe 0 violation sur l'écran d'un CV
+- [x] Vérifié dans l'application réelle, instance isolée et profil fictif : création depuis le profil, aperçu Typst d'une page, déplacement d'une expérience, rubrique masquée et coordonnée ajoutée, enregistrement relu dans SQLite après rechargement ; 1280 et 1024 px sans débordement horizontal
+- [ ] Test instable : « langue … niveaux CECRL … doublon refusé » (sections.spec) a échoué une fois sous charge dans la suite complète, réussi seul ; à surveiller
+- [ ] Enregistrement automatique : prévu en L8 (enregistrement explicite pour l'instant)
+- [ ] Lecteur d'écran réel : non testé

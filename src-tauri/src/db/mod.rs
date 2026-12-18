@@ -18,6 +18,7 @@ macro_rules! sql_enum {
 }
 
 pub mod certification;
+pub mod cv;
 pub mod demo;
 pub mod education;
 pub mod experience;

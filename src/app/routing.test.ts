@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ROUTE, hrefOf, resolveHash, ROUTE_IDS } from "./routing";
+import { cvHref, DEFAULT_ROUTE, hrefOf, resolveHash, ROUTE_IDS } from "./routing";
 
 describe("resolveHash", () => {
   it("mène à la page par défaut quand l'adresse est vide", () => {
@@ -17,6 +17,14 @@ describe("resolveHash", () => {
   it("signale une adresse inconnue au lieu d'afficher une page vide", () => {
     expect(resolveHash("#/inconnue")).toEqual({ kind: "not-found", path: "inconnue" });
     expect(resolveHash("#/objectifs/42")).toEqual({ kind: "not-found", path: "objectifs/42" });
+  });
+
+  it("reconnaît l'adresse d'un CV, et seulement avec un identifiant valide", () => {
+    const id = "01937a2b-3c4d-7e8f-9a0b-1c2d3e4f5a6b";
+    expect(resolveHash(cvHref(id))).toEqual({ kind: "cv", id });
+    expect(resolveHash(`#/CV/${id.toUpperCase()}/`)).toEqual({ kind: "cv", id });
+    expect(resolveHash("#/cv/42").kind).toBe("not-found");
+    expect(resolveHash(`#/cv/${id}/x`).kind).toBe("not-found");
   });
 
   it("tronque une adresse anormalement longue", () => {

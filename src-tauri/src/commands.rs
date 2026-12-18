@@ -15,6 +15,7 @@ use crate::db::education::{self, Education, EducationInput};
 use crate::db::experience::{self, Experience, ExperienceInput};
 use crate::db::certification::{self, Certification, CertificationInput};
 use crate::db::demo::{self, DemoStatus, MissingNote};
+use crate::db::cv::{self, Cv, CvCreateInput, CvInput, CvSummary};
 use crate::db::language::{self, Language, LanguageInput};
 use crate::db::project::{self, Project, ProjectInput};
 use crate::db::skill::{self, Skill, SkillInput};
@@ -302,6 +303,37 @@ pub fn missing_note_list(db: State<'_, Db>) -> Result<Vec<MissingNote>, AppError
 #[tauri::command]
 pub fn missing_note_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     db.with(|conn| demo::delete_note(conn, &id))
+}
+
+// --- CV (L6) -------------------------------------------------------------------
+
+#[tauri::command]
+pub fn cv_list(db: State<'_, Db>) -> Result<Vec<CvSummary>, AppError> {
+    db.with(|conn| cv::list(conn))
+}
+
+#[tauri::command]
+pub fn cv_get(db: State<'_, Db>, id: String) -> Result<Cv, AppError> {
+    let id = job_target::parse_id(&id)?;
+    db.with(|conn| cv::get(conn, &id))
+}
+
+#[tauri::command]
+pub fn cv_create(db: State<'_, Db>, input: CvCreateInput) -> Result<Cv, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| cv::create(conn, valid))
+}
+
+#[tauri::command]
+pub fn cv_save(db: State<'_, Db>, id: String, input: CvInput) -> Result<Cv, AppError> {
+    let id = job_target::parse_id(&id)?;
+    let valid = input.validate()?;
+    db.with(|conn| cv::save(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn cv_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| cv::delete(conn, &id))
 }
 
 /// Compile le CV et renvoie l'aperçu SVG, les problèmes détectés et les mesures.

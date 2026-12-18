@@ -3,25 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { hrefOf } from "../../app/routing";
 import { entityLabel, profileGaps, RUBRIC_LABEL, RUBRIC_ROUTE, type ProfileData } from "../../core/profile/gaps";
 import { userMessage } from "../../lib/errors";
-import {
-  certifications,
-  education,
-  experiences,
-  languages,
-  missingNotes,
-  NativeUnavailableError,
-  profile,
-  projects,
-  RUBRICS,
-  skills,
-  type MissingNote,
-  type Rubric,
-} from "../../lib/ipc";
+import { missingNotes, NativeUnavailableError, RUBRICS, type MissingNote, type Rubric } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { EmptyState, PageHeader } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { ProfileTabs } from "./entries";
+import { loadProfileData } from "./profileData";
 
 type Load =
   | { kind: "loading" }
@@ -43,20 +31,8 @@ interface Group {
 }
 
 async function fetchAll(): Promise<{ data: ProfileData; notes: MissingNote[] }> {
-  const [p, edu, exp, sk, cert, proj, lang, notes] = await Promise.all([
-    profile.get(),
-    education.list(),
-    experiences.list(),
-    skills.list(),
-    certifications.list(),
-    projects.list(),
-    languages.list(),
-    missingNotes.list(),
-  ]);
-  return {
-    data: { profile: p, education: edu, experiences: exp, skills: sk, certifications: cert, projects: proj, languages: lang },
-    notes,
-  };
+  const [data, notes] = await Promise.all([loadProfileData(), missingNotes.list()]);
+  return { data, notes };
 }
 
 /** Points de chaque rubrique, dans l'ordre des onglets ; d'abord la rubrique entière, puis par entrée. */

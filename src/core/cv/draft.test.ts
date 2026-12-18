@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import type { CvDocument } from "../../lib/ipc";
+import { addEntry, moveEntry, moveSection, removeEntry, sameDraft, toDraft, toggleContact, toggleItem, updateSection, usedSources } from "./draft";
+
+const cv: CvDocument = {
+  id: "cv1",
+  title: "CV",
+  targetId: null,
+  contacts: ["email", "phone"],
+  sections: [
+    { kind: "summary", title: "Profil", included: true, entries: [] },
+    {
+      kind: "experience",
+      title: "Expérience",
+      included: true,
+      entries: [
+        { id: "a", sourceType: "experience", sourceId: "x1", hiddenItems: [] },
+        { id: "b", sourceType: "experience", sourceId: "x2", hiddenItems: ["i9"] },
+      ],
+    },
+    { kind: "projects", title: "Projets", included: true, entries: [] },
+  ],
+  createdAt: "x",
+  updatedAt: "x",
+};
+
+const kinds = (d: ReturnType<typeof toDraft>) => d.sections.map((s) => s.kind);
+const ids = (d: ReturnType<typeof toDraft>, i = 1) => d.sections[i]?.entries.map((e) => e.sourceId);
+
+describe("brouillon d'un CV", () => {
+  it("reprend l'état enregistré sans les identifiants internes", () => {
+    const d = toDraft(cv);
+    expect(d.sections[1]?.entries[1]).toEqual({ sourceType: "experience", sourceId: "x2", hiddenItems: ["i9"] });
+    expect(sameDraft(d, toDraft(cv))).toBe(true);
+  });
+
+  it("déplace les rubriques et les entrées, sans sortir des limites", () => {
+    const d = toDraft(cv);
+    expect(kinds(moveSection(d, 1, -1))).toEqual(["experience", "summary", "projects"]);
+    expect(kinds(moveSection(d, 0, -1))).toEqual(kinds(d));
+    expect(kinds(moveSection(d, 2, 1))).toEqual(kinds(d));
+    expect(ids(moveEntry(d, "experience", 0, 1))).toEqual(["x2", "x1"]);
+    expect(ids(moveEntry(d, "experience", 1, 1))).toEqual(["x1", "x2"]);
+    expect(kinds(d)).toEqual(["summary", "experience", "projects"]); // l'original est intact
+  });
+
+  it("ajoute une source une seule fois dans tout le CV, et la retire", () => {
+    const d = toDraft(cv);
+    expect(addEntry(d, "projects", { type: "experience", id: "x1" })).toBe(d);
+    const added = addEntry(d, "projects", { type: "project", id: "p1" });
+    expect(added.sections[2]?.entries).toEqual([{ sourceType: "project", sourceId: "p1", hiddenItems: [] }]);
+    expect(usedSources(added)).toEqual(new Set(["experience:x1", "experience:x2", "project:p1"]));
+    expect(ids(removeEntry(added, "experience", 0))).toEqual(["x2"]);
+  });
+
+  it("masque et réaffiche un élément détaillé", () => {
+    const d = toDraft(cv);
+    const hidden = toggleItem(d, "experience", 0, "i1");
+    expect(hidden.sections[1]?.entries[0]?.hiddenItems).toEqual(["i1"]);
+    expect(toggleItem(hidden, "experience", 0, "i1").sections[1]?.entries[0]?.hiddenItems).toEqual([]);
+  });
+
+  it("titre, inclusion et coordonnées (toujours dans l'ordre de la page Identité)", () => {
+    const d = updateSection(toDraft(cv), "projects", { included: false, title: "Réalisations" });
+    expect(d.sections[2]).toMatchObject({ included: false, title: "Réalisations" });
+    expect(toggleContact(d, "city").contacts).toEqual(["email", "phone", "city"]);
+    expect(toggleContact(toggleContact(d, "linkedin"), "email").contacts).toEqual(["phone", "linkedin"]);
+  });
+});

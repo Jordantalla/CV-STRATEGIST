@@ -75,6 +75,8 @@ export class MockBackend {
   /** Notes « à compléter » et entrées chargées depuis un profil de démonstration. */
   notes: Array<Record<string, unknown>> = [];
   demoItems = 0;
+  /** CV (L6) : structure enregistrée, comme `cv_get` la renvoie. */
+  cvs: Array<Record<string, unknown> & { id: string; sections: Array<Record<string, unknown>> }> = [];
 
   static emptyProfile(): Record<string, unknown> {
     const contacts = Object.fromEntries(
@@ -263,6 +265,91 @@ export class MockBackend {
       const before = this.notes.length;
       this.notes = this.notes.filter((n) => n.id !== args.id);
       if (this.notes.length === before) throw new IpcError({ kind: "not_found" });
+      return null;
+    });
+    // CV (L6) : mêmes règles principales que src-tauri/src/db/cv.rs.
+    const SECTIONS: Array<[string, string]> = [
+      ["summary", "Profil"],
+      ["experience", "Expérience professionnelle"],
+      ["education", "Formation"],
+      ["projects", "Projets"],
+      ["certifications", "Certifications"],
+      ["skills", "Compétences"],
+      ["languages", "Langues"],
+    ];
+    const isProject = (e: Record<string, unknown>) => e.kind === "academic_project" || e.kind === "personal_project";
+    const entriesOf = (kind: string): Array<[string, unknown]> => {
+      const pick = (type: string, list: Array<Record<string, unknown>>) => list.map((x): [string, unknown] => [type, x.id]);
+      switch (kind) {
+        case "experience":
+          return pick("experience", this.experiences.filter((e) => !isProject(e)));
+        case "projects":
+          return [...pick("project", this.projects), ...pick("experience", this.experiences.filter(isProject))];
+        case "education":
+          return pick("education", this.educations);
+        case "certifications":
+          return pick("certification", this.certifications);
+        case "skills":
+          return pick("skill", this.skills);
+        case "languages":
+          return pick("language", this.languages);
+        default:
+          return [];
+      }
+    };
+    const findCv = (id: unknown) => {
+      const cv = this.cvs.find((c) => c.id === id);
+      if (!cv) throw new IpcError({ kind: "not_found" });
+      return cv;
+    };
+    const targetTitle = (id: unknown) => (this.jobTargets.find((t) => t.id === id)?.title as string | undefined) ?? null;
+    this.on("cv_list", () =>
+      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), createdAt: now, updatedAt: c.updatedAt })),
+    );
+    this.on("cv_get", (args) => findCv(args.id));
+    this.on("cv_create", (args) => {
+      const input = args.input as { title: string; targetId: string | null; start: string };
+      const title = input.title.trim();
+      if (!title) throw new IpcError({ kind: "validation", field: "title", code: "required" });
+      let n = 0;
+      const cv = {
+        id: `0193f000-0000-7000-a000-${String(this.cvs.length + 1).padStart(12, "0")}`,
+        title,
+        targetId: input.targetId,
+        contacts: ["email", "phone", "city", "linkedin"],
+        sections: SECTIONS.map(([kind, sectionTitle]) => ({
+          kind,
+          title: sectionTitle,
+          included: true,
+          entries:
+            input.start === "full"
+              ? entriesOf(kind).map(([sourceType, sourceId]) => ({ id: `entree-${++n}`, sourceType, sourceId, hiddenItems: [] }))
+              : [],
+        })),
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.cvs.unshift(cv);
+      return cv;
+    });
+    this.on("cv_save", (args) => {
+      const cv = findCv(args.id);
+      const input = args.input as Record<string, unknown> & { title: string; sections: Array<Record<string, unknown> & { title: string; entries: Array<Record<string, unknown>> }> };
+      if (!input.title.trim()) throw new IpcError({ kind: "validation", field: "title", code: "required" });
+      if (input.sections.some((s) => !s.title.trim())) throw new IpcError({ kind: "validation", field: "sectionTitle", code: "required" });
+      let n = 0;
+      Object.assign(cv, {
+        title: input.title.trim(),
+        targetId: input.targetId,
+        contacts: input.contacts,
+        sections: input.sections.map((s) => ({ ...s, title: s.title.trim(), entries: s.entries.map((e) => ({ id: `entree-${++n}`, ...e })) })),
+        updatedAt: "2026-12-18T09:30:00.000Z",
+      });
+      return cv;
+    });
+    this.on("cv_delete", (args) => {
+      findCv(args.id);
+      this.cvs = this.cvs.filter((c) => c.id !== args.id);
       return null;
     });
     this.on("cv_preview", () => ({

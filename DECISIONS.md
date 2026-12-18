@@ -213,3 +213,22 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Les postes visés de §15.7** sont chargés comme **objectifs** et retirés avec le reste.
 - **Statuts prudents dans le profil réel** : certifications « en cours » et pratique « étudiée théoriquement » quand rien n'atteste davantage. Une note invite à ajuster ; rien n'est présenté comme obtenu ou pratiqué sans preuve (§15.4, §15.5).
 
+## D-021 — Un CV est une sélection ordonnée du profil ; recoupement « projets » tranché (18/12/2026)
+
+**Statut :** validée (L6). Clôt le point ouvert de D-019.
+
+**Décision :**
+- **Le CV ne copie pas le profil.** Il enregistre une sélection : les sept rubriques (incluses ou non, titre propre au CV, ordre), les entrées choisies dans chacune (ordre) et les coordonnées affichées.
+  - Chaque entrée pointe vers sa source par **une vraie clé étrangère par type**, comme les justificatifs (D-019). Supprimer une entrée du profil la retire des CV (`ON DELETE CASCADE`) : aucune référence orpheline.
+  - Corriger le profil corrige donc tous les CV qui s'en servent. Les instantanés figés, qui ne bougent plus, viendront avec les versions (L9).
+  - Une entrée conservée garde son identifiant d'un enregistrement à l'autre : les reformulations par CV (L9) s'y rattacheront.
+- **Éléments détaillés d'une expérience** : le CV enregistre ceux qui sont **masqués**. Un élément ajouté ensuite au profil apparaît donc dans les CV qui montrent l'expérience. Une entrée nouvelle du profil, elle, n'est jamais ajoutée d'office à un CV existant : c'est un choix.
+- **Recoupement des types « projet » (D-019)** : pas de fusion ni de conversion des données.
+  - Une expérience de type « projet académique » ou « projet personnel » est proposée dans la rubrique **Projets** du CV, avec les projets ; les autres types, dans **Expérience**.
+  - Une même source figure au plus **une fois par CV**, toutes rubriques confondues (vérifié côté natif).
+- **Coordonnées affichées par défaut** : adresse e-mail, téléphone, ville et LinkedIn, l'en-tête attendu d'un CV. Le pays, GitHub, le portfolio et le site personnel s'ajoutent d'un clic (§4.1 A : rien d'inutile n'est imposé). Ville et pays s'affichent sur une ligne ; les liens sans `https://`.
+- **Présentation honnête** : une formation en cours ou interrompue, une certification en cours ou prévue, un projet en développement le disent toujours sur le CV. Une information absente reste absente.
+- **Enregistrement explicite** (« Enregistrer le CV »), en une transaction validée côté natif ; quitter avec des modifications demande confirmation. La sauvegarde automatique viendra avec l'éditeur (L8).
+- **Aperçu** : le modèle ATS existant, avec une mise en page par défaut (2 pages visées) jusqu'aux réglages de l'éditeur (L8). La limite d'éléments par entrée du rendu passe de 20 à 30, celle du profil.
+- La page de démonstration « Aperçu et export » (CV fictif) est conservée pour l'instant ; elle sera retirée ou fondue dans l'éditeur en L8.
+

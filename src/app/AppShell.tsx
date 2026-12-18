@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { NAV_FOOTER, NAV_GROUPS, type NavItem } from "./navigation";
-import { hrefOf, type RouteId } from "./routing";
+import { hrefOf } from "./routing";
 
-function NavLink({ item, current }: { item: NavItem; current: RouteId | null }) {
+function NavLink({ item, current }: { item: NavItem; current: string | null }) {
   // Une rubrique (« profil/formations ») garde son entrée de menu (« profil ») active.
   const exact = item.id === current;
   const active = exact || (current?.startsWith(`${item.id}/`) ?? false);
@@ -28,7 +28,8 @@ function NavLink({ item, current }: { item: NavItem; current: RouteId | null }) 
  * intention, zone de contenu défilante. Conçue pour 1366×768 et au-delà
  * (largeur minimale de la fenêtre : 1024 px).
  */
-export function AppShell({ current, children }: { current: RouteId | null; children: ReactNode }) {
+/** `current` : page affichée (« cv/edition » pour un CV ouvert, qui active « Mes CV »). */
+export function AppShell({ current, children }: { current: string | null; children: ReactNode }) {
   return (
     <div className="grid h-full grid-cols-[13.5rem_minmax(0,1fr)]">
       <a

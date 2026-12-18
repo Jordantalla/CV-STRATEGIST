@@ -202,6 +202,44 @@ test("informations à compléter : calculées depuis SQLite ; profil de démonst
   await expect(demoSection.getByText(/Aucun profil de démonstration chargé/)).toBeVisible();
 });
 
+test("CV : créé depuis le profil, sélection persistée dans SQLite, aperçu Typst réel, cascade depuis le profil", async ({ app }) => {
+  const { page } = app;
+  const rubric = (name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name }) });
+  await open(page, "Mes CV");
+  await page.getByLabel("Titre du CV").fill("CV fictif de test");
+  await page.getByRole("button", { name: "Créer le CV" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "CV fictif de test" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Page 1 de l'aperçu du CV" })).toHaveAttribute("src", /^data:image\/svg\+xml/);
+  await expect(page.getByText("Aucun problème de mise en page détecté.")).toBeVisible();
+  await expect(rubric("Compétences").getByRole("heading", { level: 4, name: "Sur ce CV (1)" })).toBeVisible();
+
+  await rubric("Langues").getByRole("button", { name: "Retirer Langue fictive du CV" }).click();
+  await section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" }).check();
+  await page.getByRole("button", { name: "Monter la rubrique Certifications" }).click();
+  await page.getByRole("button", { name: "Enregistrer le CV" }).click();
+  await expect(page.getByText("Tout est enregistré.")).toBeVisible();
+
+  await page.reload();
+  await expect(rubric("Langues").getByRole("heading", { level: 4, name: "Sur ce CV (0)" })).toBeVisible();
+  await expect(section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" })).toBeChecked();
+  const order = await page.getByRole("list", { name: "Rubriques du CV" }).getByRole("heading", { level: 3 }).allTextContents();
+  expect(order.indexOf("Certifications")).toBeLessThan(order.indexOf("Projets"));
+
+  // Une compétence supprimée du profil disparaît du CV (clé étrangère, ON DELETE CASCADE).
+  await open(page, "Profil");
+  await page.getByRole("navigation", { name: "Rubriques du profil" }).getByRole("link", { name: "Compétences" }).click();
+  await page.getByRole("button", { name: /^Supprimer .*Compétence fictive$/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+  await open(page, "Mes CV");
+  await page.getByRole("link", { name: "CV fictif de test" }).click();
+  await expect(rubric("Compétences").getByRole("heading", { level: 4, name: "Sur ce CV (0)" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Tous mes CV" }).click();
+  await page.getByRole("button", { name: "Supprimer le CV CV fictif de test" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByText("Aucun CV pour le moment.")).toBeVisible();
+});
+
 test("rendu Typst réel : aperçu SVG, puis débordement détecté", async ({ app }) => {
   await open(app.page, "Aperçu et export");
   const render = section(app.page, /Rendu du CV/);

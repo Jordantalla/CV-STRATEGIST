@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from "react";
+import { CvEditorPage } from "../features/cv/CvEditorPage";
+import { CvListPage } from "../features/cv/CvListPage";
 import { CertificationsPage } from "../features/profile/CertificationsPage";
 import { EducationPage } from "../features/profile/EducationPage";
 import { ExperiencePage } from "../features/profile/ExperiencePage";
@@ -29,6 +31,7 @@ const PAGES: Record<RouteId, () => ReactNode> = {
   "profil/a-completer": () => <MissingInfoPage />,
   objectifs: () => <TargetsPage />,
   importer: () => <ImportPage />,
+  cv: () => <CvListPage />,
   apercu: () => <PreviewPage />,
   parametres: () => <SettingsPage />,
 };
@@ -61,9 +64,9 @@ export function App() {
   const current: RouteId | null = route.kind === "page" ? route.id : route.kind === "default" ? DEFAULT_ROUTE : null;
 
   return (
-    <AppShell current={current}>
+    <AppShell current={route.kind === "cv" ? "cv/edition" : current}>
       {/* `key` : chaque page repart d'un état neuf. */}
-      {current ? <PageView key={current} id={current} /> : <NotFound />}
+      {route.kind === "cv" ? <CvEditorPage key={route.id} id={route.id} /> : current ? <PageView key={current} id={current} /> : <NotFound />}
       <LeaveDialog />
     </AppShell>
   );
