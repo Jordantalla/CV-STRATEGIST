@@ -268,6 +268,8 @@ export class MockBackend {
       return null;
     });
     // CV (L6) : mêmes règles principales que src-tauri/src/db/cv.rs.
+    const TEMPLATES = ["ats_minimal", "modern", "junior"];
+    const JUNIOR_ORDER = ["summary", "education", "projects", "experience", "skills", "certifications", "languages"];
     const SECTIONS: Array<[string, string]> = [
       ["summary", "Profil"],
       ["experience", "Expérience professionnelle"],
@@ -304,11 +306,14 @@ export class MockBackend {
     };
     const targetTitle = (id: unknown) => (this.jobTargets.find((t) => t.id === id)?.title as string | undefined) ?? null;
     this.on("cv_list", () =>
-      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), createdAt: now, updatedAt: c.updatedAt })),
+      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), template: c.template, createdAt: now, updatedAt: c.updatedAt })),
     );
     this.on("cv_get", (args) => findCv(args.id));
     this.on("cv_create", (args) => {
-      const input = args.input as { title: string; targetId: string | null; start: string };
+      const input = args.input as { title: string; targetId: string | null; template?: string; start: string };
+      const template = input.template ?? "ats_minimal";
+      if (!TEMPLATES.includes(template)) throw new IpcError({ kind: "validation", field: "input", code: "invalid" });
+      const order = template === "junior" ? JUNIOR_ORDER : SECTIONS.map(([k]) => k);
       const title = input.title.trim();
       if (!title) throw new IpcError({ kind: "validation", field: "title", code: "required" });
       let n = 0;
@@ -316,8 +321,9 @@ export class MockBackend {
         id: `0193f000-0000-7000-a000-${String(this.cvs.length + 1).padStart(12, "0")}`,
         title,
         targetId: input.targetId,
+        template,
         contacts: ["email", "phone", "city", "linkedin"],
-        sections: SECTIONS.map(([kind, sectionTitle]) => ({
+        sections: [...SECTIONS].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)).map(([kind, sectionTitle]) => ({
           kind,
           title: sectionTitle,
           included: true,
@@ -337,10 +343,12 @@ export class MockBackend {
       const input = args.input as Record<string, unknown> & { title: string; sections: Array<Record<string, unknown> & { title: string; entries: Array<Record<string, unknown>> }> };
       if (!input.title.trim()) throw new IpcError({ kind: "validation", field: "title", code: "required" });
       if (input.sections.some((s) => !s.title.trim())) throw new IpcError({ kind: "validation", field: "sectionTitle", code: "required" });
+      if (!TEMPLATES.includes(input.template as string)) throw new IpcError({ kind: "validation", field: "input", code: "invalid" });
       let n = 0;
       Object.assign(cv, {
         title: input.title.trim(),
         targetId: input.targetId,
+        template: input.template,
         contacts: input.contacts,
         sections: input.sections.map((s) => ({ ...s, title: s.title.trim(), entries: s.entries.map((e) => ({ id: `entree-${++n}`, ...e })) })),
         updatedAt: "2026-12-18T09:30:00.000Z",

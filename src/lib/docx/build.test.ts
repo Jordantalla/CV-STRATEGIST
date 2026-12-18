@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { unzipSync, strFromU8 } from "fflate";
 import { describe, expect, it } from "vitest";
 import { checkExtraction, expectedLinkTarget } from "../../core/ats/extraction";
-import type { CvRenderData } from "../ipc";
+import { CV_TEMPLATES, type CvRenderData, type CvTemplate } from "../ipc";
 import { cvDocxBytes } from "./build";
 
 const cv = JSON.parse(
@@ -94,6 +94,42 @@ describe("export DOCX", () => {
     expect(paragraphsText(document)).toContain(`A & B <script> "C" 'D'`);
     expect(document).not.toContain("<script>");
   });
+});
+
+describe.each(CV_TEMPLATES)("export DOCX avec le modèle %s", (template) => {
+  const data: CvRenderData = { ...cv, template };
+
+  it("reste lisible par un ATS : une colonne, tout le texte dans l'ordre, liens intacts", async () => {
+    const { document, rels } = await unpack(data);
+    for (const tag of ["<w:tbl>", "<w:txbxContent", "<w:drawing", "<w:pict", "<w:object"]) {
+      expect(document.includes(tag), tag).toBe(false);
+    }
+    const links = [...rels.matchAll(/Target="([^"]+)" TargetMode="External"/g)].map((m) => decode(m[1] ?? ""));
+    const report = checkExtraction(data, [{ text: paragraphsText(document), links }]);
+    expect({
+      missing: report.missing,
+      outOfOrder: report.outOfOrder,
+      accents: report.accentsAltered,
+      spacing: report.spacingAltered,
+      links: report.linksMissing,
+    }).toEqual({ missing: [], outOfOrder: [], accents: [], spacing: [], links: [] });
+    expect(count(document, '<w:pStyle w:val="Heading2"/>')).toBe(cv.sections.length);
+  });
+
+  it("applique les polices Office du modèle", async () => {
+    const { styles } = await unpack(data);
+    expect(styles).toContain('w:ascii="Calibri"');
+    expect(styles.includes('w:ascii="Cambria"')).toBe(template === "modern");
+  });
+});
+
+it("les modèles compacts mettent les compétences et langues sur une ligne", async () => {
+  const lists = cv.sections.filter((s) => s.kind === "list");
+  const items = lists.reduce((n, s) => n + s.items.length, 0);
+  const bullets = async (template: CvTemplate) => count((await unpack({ ...cv, template })).document, "<w:numPr>");
+  expect(items).toBeGreaterThan(lists.length); // la fixture a plusieurs éléments par liste
+  expect((await bullets("ats_minimal")) - (await bullets("junior"))).toBe(items);
+  expect(await bullets("modern")).toBe(await bullets("junior"));
 });
 
 // Écrit le .docx de la fixture pour une vérification manuelle dans Word :

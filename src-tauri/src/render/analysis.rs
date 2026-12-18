@@ -32,6 +32,10 @@ pub enum Issue {
 struct TextBox {
     left: f64,
     right: f64,
+    /// Ligne de base : Typst pose la dernière ligne d'une page sur la marge
+    /// basse (`bottom-edge: "baseline"`), les jambages descendants y entrent
+    /// normalement. Le débordement bas se mesure donc sur la ligne de base.
+    baseline: f64,
     bottom: f64,
     size: f64,
     text: String,
@@ -53,6 +57,7 @@ fn collect(frame: &Frame, offset: Point, out: &mut Vec<TextBox>) {
                 out.push(TextBox {
                     left: at.x.to_pt(),
                     right: (at.x + text.width()).to_pt(),
+                    baseline,
                     // Approximation usuelle de la descendante : 0,2 em sous la ligne de base.
                     bottom: baseline + 0.2 * size,
                     size,
@@ -92,7 +97,7 @@ pub fn analyze(doc: &PagedDocument, layout: &Layout) -> Vec<Issue> {
         if let Some(b) = boxes.iter().find(|b| {
             b.left < margin - TOLERANCE_PT
                 || b.right > width - margin + TOLERANCE_PT
-                || b.bottom > height - margin + TOLERANCE_PT
+                || b.baseline > height - margin + TOLERANCE_PT
         }) {
             issues.push(Issue::OutsideMargins {
                 page: index + 1,

@@ -66,7 +66,7 @@ Une seule famille : **Lucide** (ISC), 16 px, trait de 2 px, toujours accompagné
 - **Tailles vérifiées** : 1024×640 (minimum de la fenêtre), 1366×768 (à 100 % et 125 %), 1920×1080 : aucun débordement horizontal, menu entièrement visible.
 
 - **Écran d'un CV** (`features/cv/CvEditorPage.tsx`) : deux colonnes dès que la zone de contenu atteint 56 rem (requête de conteneur), une seule en dessous.
-  - **Gauche, la structure** : informations générales, coordonnées affichées (cases à cocher, valeur du profil en aide), puis les rubriques dans l'ordre du CV (titre de niveau 3, Monter / Descendre, case « Afficher… », titre sur le CV, entrées « Sur ce CV » ordonnées et « À ajouter depuis le profil »). Les éléments détaillés d'une expérience se déplient (`<details>`).
+  - **Gauche, la structure** : informations générales, mise en page (choix du modèle, avertissement pour « Professionnel moderne », ordre conseillé du modèle Junior proposé par un bouton), coordonnées affichées (cases à cocher, valeur du profil en aide), puis les rubriques dans l'ordre du CV (titre de niveau 3, Monter / Descendre, case « Afficher… », titre sur le CV, entrées « Sur ce CV » ordonnées et « À ajouter depuis le profil »). Les éléments détaillés d'une expérience se déplient (`<details>`).
   - Une barre d'enregistrement reste collée en bas : « Enregistrer le CV », « Annuler les modifications » et l'état (« Modifications non enregistrées. » / « Tout est enregistré. »).
   - **Droite, l'aperçu** (collé en haut en deux colonnes) : problèmes de mise en page, export PDF et Word, pages. Ses briques (`features/preview/CvPreview.tsx`) sont partagées avec la page de démonstration.
   - Monter / Descendre restent focalisables en bout de liste (`aria-disabled`) : le focus n'est jamais perdu. Après un ajout ou un retrait, le focus va au titre « Sur ce CV (n) » et l'action est annoncée (région `status`).
@@ -84,7 +84,7 @@ Une seule famille : **Lucide** (ISC), 16 px, trait de 2 px, toujours accompagné
 | `DesktopOnly` | `ui/DesktopOnly.tsx` | | Affiché quand l'interface tourne dans un navigateur, sans le processus natif. |
 | `Spinner` | `ui/Spinner.tsx` | | Décoratif : l'état est toujours aussi écrit. |
 | `MonthYearField` | `ui/Field.tsx` | mois facultatif + année ; désactivé | Groupe (`fieldset`/`legend`) ; l'année s'écrit avec 4 chiffres. Pour les dates de CV, où le jour est rarement utile. |
-| `RadioGroup` | `ui/Field.tsx` | erreur, aide | Pour 2 à 5 options exclusives, toutes visibles (préférable à une liste déroulante). |
+| `RadioGroup` | `ui/Field.tsx` | erreur, aide ; disposition `inline` (défaut) ou `stack` (une option par ligne, description dessous, ligne choisie teintée) | Pour 2 à 5 options exclusives, toutes visibles (préférable à une liste déroulante). En `stack`, le nom accessible est le libellé seul et la description est reliée par `aria-describedby` ; le choix se lit au bouton radio, pas seulement à la teinte. Le sélecteur de modèle (`features/cv/TemplatePicker.tsx`) l'utilise. |
 | `CheckboxField` | `ui/Field.tsx` | aide | Libellé à droite de la case ; cible d'au moins 32 px de haut. |
 | `Dialog` | `ui/Dialog.tsx` | titre, texte, actions | Élément natif `<dialog>` modal : focus piégé et rendu par le navigateur, Échap et clic hors de la boîte = action la plus sûre, qui reçoit le focus (`autoFocus`). Réservé aux confirmations de perte de données. |
 

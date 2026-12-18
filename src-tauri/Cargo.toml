@@ -27,7 +27,6 @@ tauri-plugin-log = "2.10.2"
 typst = "0.15"
 typst-pdf = "0.15"
 typst-svg = "0.15"
-typst-assets = { version = "0.15", features = ["fonts"] }
 typst-as-lib = { version = "0.18", default-features = false }
 typst-layout = "0.15"
 tauri-plugin-dialog = "2"

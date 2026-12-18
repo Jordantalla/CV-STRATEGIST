@@ -770,7 +770,6 @@ dependencies = [
  "thiserror 2.0.21",
  "typst",
  "typst-as-lib",
- "typst-assets",
  "typst-layout",
  "typst-pdf",
  "typst-svg",

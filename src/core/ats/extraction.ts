@@ -32,6 +32,12 @@ export type FragmentKind = "name" | "headline" | "contact" | "section_title" | "
 export interface Fragment {
   kind: FragmentKind;
   text: string;
+  /**
+   * Détails de l'en-tête d'une entrée (organisme, période, lieu) : leur ordre
+   * entre eux dépend du modèle (période sur la ligne du titre ou non). Ils
+   * doivent suivre le titre de l'entrée et précéder ses puces, dans n'importe quel ordre.
+   */
+  group?: number;
 }
 
 export interface ExtractionReport {
@@ -74,10 +80,11 @@ export function expectedFragments(cv: CvTextSource): Fragment[] {
       if (s.text.trim()) out.push({ kind: "text", text: s.text });
     } else if (s.kind === "entries") {
       for (const e of s.entries) {
+        const group = out.length;
         out.push({ kind: "entry", text: e.title });
-        if (e.org) out.push({ kind: "entry", text: e.org });
-        if (e.period) out.push({ kind: "entry", text: e.period });
-        if (e.place) out.push({ kind: "entry", text: e.place });
+        if (e.org) out.push({ kind: "entry", text: e.org, group });
+        if (e.period) out.push({ kind: "entry", text: e.period, group });
+        if (e.place) out.push({ kind: "entry", text: e.place, group });
         for (const b of e.bullets) out.push({ kind: "item", text: b });
       }
     } else {
@@ -157,12 +164,20 @@ export function checkExtraction(cv: CvTextSource, pages: ExtractedPage[]): Extra
   const spacingAltered: Fragment[] = [];
 
   let cursor = 0;
+  // Détails d'en-tête en cours : cherchés à partir du titre de l'entrée.
+  let group: { id: number; start: number; end: number } | null = null;
   for (const f of fragments) {
+    if (group && f.group !== group.id) {
+      cursor = group.end;
+      group = null;
+    }
+    if (f.group !== undefined && !group) group = { id: f.group, start: cursor, end: cursor };
     const needle = normalize(f.text);
-    const found = locate(text, needle, cursor);
+    const found = locate(text, needle, group ? group.start : cursor);
     if (found) {
-      if (found.inOrder) cursor = found.end;
-      else outOfOrder.push(f);
+      if (!found.inOrder) outOfOrder.push(f);
+      else if (group) group.end = Math.max(group.end, found.end);
+      else cursor = found.end;
       if (!found.isolated) spacingAltered.push(f);
     } else if (textNoSpace.includes(stripSpaces(needle))) {
       spacingAltered.push(f);

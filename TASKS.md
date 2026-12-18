@@ -165,7 +165,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Quitter la page avec des modifications non enregistrées demande confirmation (menu et bouton Précédent) ; Échap = rester ; Ctrl+S enregistre
 - [x] Tests : Rust 56 réussis (dont 11 pour le profil : transaction annulée sur panne, réouverture du fichier, contraintes en base) · Vitest 125 réussis (1 ignoré) · e2e simulés 53/53 (dont 12 pour le profil) · e2e application réelle 7/7 (persistance SQLite, normalisation native, confirmation de sortie) · Clippy, lint et types OK
 - [x] axe-core : 0 violation sur la page Profil ; aucun débordement à 1024×640, 1366×768, 1920×1080 ; captures revues (dont la vraie fenêtre WebView2)
-- [ ] Photo facultative : non incluse (désactivée par défaut, A14) ; toujours absente après L6, à reprendre avec les modèles
+- [ ] Photo facultative : non incluse (désactivée par défaut, A14) ; toujours absente après L7 (aucun des trois modèles ne la prévoit)
 - [x] Choix, CV par CV, des coordonnées affichées : fait en L6
 - [ ] Export et suppression des données du profil (§13) : lot L13
 - [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés
@@ -223,3 +223,19 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Test instable : « langue … niveaux CECRL … doublon refusé » (sections.spec) a échoué une fois sous charge dans la suite complète, réussi seul ; à surveiller
 - [ ] Enregistrement automatique : prévu en L8 (enregistrement explicite pour l'instant)
 - [ ] Lecteur d'écran réel : non testé
+
+### L7 — Trois modèles de CV
+- [x] Migration `0007_cv_template.sql` : modèle choisi pour chaque CV (« ATS minimaliste » par défaut, CV existants compris) ; validé côté Rust, valeur inconnue refusée
+- [x] Modèles Typst **ATS minimaliste** (une colonne, recommandé), **Professionnel moderne** (titres en marge, nom en Libertinus Serif) et **Étudiant / Junior** (compact, en-tête centré, compétences et langues en ligne) ; éléments communs dans `common.typ` ; aucune chaîne du CV évaluée (test d'injection par modèle)
+- [x] Choix du modèle à la création et dans la rubrique « Mise en page » du CV, aperçu Typst mis à jour aussitôt ; avertissement de compatibilité pour le modèle moderne (§6) ; modèle affiché dans la liste des CV
+- [x] Ordre conseillé du modèle Junior : appliqué à la création, proposé ensuite par « Ranger les rubriques dans cet ordre » (jamais imposé)
+- [x] Export Word décliné par modèle (polices Office, en-tête, listes courtes), toujours en une colonne, sans tableau ni zone de texte
+- [x] Polices réduites à Source Sans 3 et Libertinus Serif (8 fichiers OFL, licences dans `src-tauri/fonts/`) ; exécutable de débogage 73,2 → 64,8 Mo ; couverture des caractères usuels testée
+- [x] Relecture ATS par modèle avec pdf.js (texte, ordre, accents, espaces, liens, coordonnées) sur un PDF de référence par modèle ; contrôle d'ordre ajusté aux détails d'en-tête d'une entrée (D-022)
+- [x] Analyse de mise en page : débordement bas mesuré sur la ligne de base (faux signalement corrigé)
+- [x] Tests : Rust 103 réussis · Vitest 183 réussis (1 ignoré) · e2e simulés CV, accessibilité, rendu et import 42/42 (nouveau scénario « modèles ») · e2e application réelle 11/11 (changement de modèle enregistré dans SQLite, rendu Typst réel) · Clippy, lint et types OK ; axe 0 violation sur l'écran d'un CV
+- [x] Vérifié dans l'application réelle, instance isolée et profil fictif : création avec le modèle Junior (ordre conseillé, une page), passage au modèle moderne (avertissement, aperçu), relecture visuelle des trois modèles ; 1366 et 1024 px
+- [ ] Rendu du .docx dans Word : non vérifié visuellement (structure et texte vérifiés par les tests)
+- [ ] Suite e2e simulée complète : non relancée en entier (suites touchées seulement)
+- [ ] Couleur, polices et marges réglables : lot L8 ; modèles 4 à 7 de la spécification : hors MVP
+

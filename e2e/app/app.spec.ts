@@ -216,12 +216,17 @@ test("CV : créé depuis le profil, sélection persistée dans SQLite, aperçu T
   await rubric("Langues").getByRole("button", { name: "Retirer Langue fictive du CV" }).click();
   await section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" }).check();
   await page.getByRole("button", { name: "Monter la rubrique Certifications" }).click();
+  // Modèle « Professionnel moderne » : rendu Typst réel du modèle, sans défaut de mise en page.
+  await page.getByRole("radio", { name: "Professionnel moderne" }).check();
+  await expect(page.getByText(/certains plus anciens peuvent mélanger l'ordre du texte/)).toBeVisible();
+  await expect(page.getByText("Aucun problème de mise en page détecté.")).toBeVisible();
   await page.getByRole("button", { name: "Enregistrer le CV" }).click();
   await expect(page.getByText("Tout est enregistré.")).toBeVisible();
 
   await page.reload();
   await expect(rubric("Langues").getByRole("heading", { level: 4, name: "Sur ce CV (0)" })).toBeVisible();
   await expect(section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Professionnel moderne" })).toBeChecked();
   const order = await page.getByRole("list", { name: "Rubriques du CV" }).getByRole("heading", { level: 3 }).allTextContents();
   expect(order.indexOf("Certifications")).toBeLessThan(order.indexOf("Projets"));
 

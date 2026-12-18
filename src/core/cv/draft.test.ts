@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { CvDocument } from "../../lib/ipc";
-import { addEntry, moveEntry, moveSection, removeEntry, sameDraft, toDraft, toggleContact, toggleItem, updateSection, usedSources } from "./draft";
+import { CV_SECTION_KINDS, CV_TEMPLATES, type CvDocument } from "../../lib/ipc";
+import { DEFAULT_TEMPLATE, JUNIOR_ORDER, TEMPLATES } from "./templates";
+import { addEntry, applySectionOrder, moveEntry, moveSection, removeEntry, sameDraft, toDraft, toggleContact, toggleItem, updateSection, usedSources } from "./draft";
 
 const cv: CvDocument = {
   id: "cv1",
   title: "CV",
   targetId: null,
+  template: "ats_minimal",
   contacts: ["email", "phone"],
   sections: [
     { kind: "summary", title: "Profil", included: true, entries: [] },
@@ -67,3 +69,27 @@ describe("brouillon d'un CV", () => {
     expect(toggleContact(toggleContact(d, "linkedin"), "email").contacts).toEqual(["phone", "linkedin"]);
   });
 });
+
+describe("modèle du CV", () => {
+  it("est repris du CV enregistré et compte comme une modification", () => {
+    const d = toDraft(cv);
+    expect(d.template).toBe("ats_minimal");
+    expect(sameDraft(d, { ...d, template: "modern" })).toBe(false);
+  });
+
+  it("range les rubriques dans l'ordre conseillé sans toucher à leur contenu", () => {
+    const d = toDraft(cv);
+    const ordered = applySectionOrder(d, JUNIOR_ORDER);
+    expect(ordered.sections.map((s) => s.kind)).toEqual(JUNIOR_ORDER.filter((k) => d.sections.some((s) => s.kind === k)));
+    for (const s of ordered.sections) expect(s).toEqual(d.sections.find((x) => x.kind === s.kind));
+    expect(d.sections.map((s) => s.kind)).toEqual(cv.sections.map((s) => s.kind)); // brouillon d'origine intact
+  });
+
+  it("chaque modèle est décrit et l'ordre Junior couvre les sept rubriques", () => {
+    expect(TEMPLATES.map((t) => t.id)).toEqual([...CV_TEMPLATES]);
+    expect(TEMPLATES[0]?.id).toBe(DEFAULT_TEMPLATE);
+    expect([...JUNIOR_ORDER].sort()).toEqual([...CV_SECTION_KINDS].sort());
+    expect(TEMPLATES.filter((t) => t.atsLevel === "caution").map((t) => t.id)).toEqual(["modern"]);
+  });
+});
+

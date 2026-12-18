@@ -224,7 +224,11 @@ export function MonthYearField({
   );
 }
 
-/** Choix exclusif parmi quelques options, toutes visibles (préférable à une liste pour 2 à 5 options). */
+/**
+ * Choix exclusif parmi quelques options, toutes visibles (préférable à une liste pour 2 à 5 options).
+ * `layout="stack"` : une option par ligne, avec une description sous le libellé
+ * (nom accessible = libellé ; description reliée par aria-describedby).
+ */
 export function RadioGroup<T extends string>({
   legend,
   hint,
@@ -235,32 +239,61 @@ export function RadioGroup<T extends string>({
   options,
   value,
   onChange,
+  layout = "inline",
 }: Omit<FieldProps, "label"> & {
   legend: string;
   name: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; description?: ReactNode }[];
   value: T | "";
   onChange: (value: T) => void;
+  layout?: "inline" | "stack";
 }) {
   const ids = useFieldIds(hint, error);
+  const radio = (o: (typeof options)[number], extra: Record<string, string | undefined> = {}) => (
+    <input
+      type="radio"
+      name={name}
+      value={o.value}
+      checked={value === o.value}
+      aria-invalid={ids.invalid || undefined}
+      onChange={() => onChange(o.value)}
+      className={`size-4 shrink-0 accent-accent ${layout === "stack" ? "mt-1" : ""}`}
+      {...extra}
+    />
+  );
   return (
     <Group {...{ legend, hint, error, optional, className, ids }}>
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
-        {options.map((o) => (
-          <label key={o.value} className="flex min-h-8 items-center gap-2 text-ink">
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              checked={value === o.value}
-              aria-invalid={ids.invalid || undefined}
-              onChange={() => onChange(o.value)}
-              className="size-4 accent-accent"
-            />
-            {o.label}
-          </label>
-        ))}
-      </div>
+      {layout === "stack" ? (
+        <div className="flex flex-col divide-y divide-rule border-y border-rule">
+          {options.map((o) => {
+            const labelId = `${ids.id}-${o.value}`;
+            return (
+              <label key={o.value} className="flex cursor-pointer gap-3 px-2 py-2.5 has-checked:bg-accent-subtle">
+                {radio(o, { "aria-labelledby": labelId, "aria-describedby": o.description ? `${labelId}-desc` : undefined })}
+                <span className="flex flex-col gap-0.5">
+                  <span id={labelId} className="font-semibold text-ink">
+                    {o.label}
+                  </span>
+                  {o.description && (
+                    <span id={`${labelId}-desc`} className="text-sm text-ink-muted">
+                      {o.description}
+                    </span>
+                  )}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
+          {options.map((o) => (
+            <label key={o.value} className="flex min-h-8 items-center gap-2 text-ink">
+              {radio(o)}
+              {o.label}
+            </label>
+          ))}
+        </div>
+      )}
     </Group>
   );
 }

@@ -10,11 +10,18 @@ import { extractPdfText, joinItems, pdfErrorCode, type PdfJsLike } from "./extra
 
 const fixture = (name: string) => new URL(`../../../tests/fixtures/${name}`, import.meta.url);
 const cv = JSON.parse(readFileSync(fixture("cv-sample.json"), "utf8")) as CvTextSource;
-const pdfBytes = () => new Uint8Array(readFileSync(fixture("cv-sample.pdf")));
+const pdfBytes = (name = "cv-sample.pdf") => new Uint8Array(readFileSync(fixture(name)));
 
-describe("PDF produit par Typst (fixture de 2 pages)", () => {
+/** Un PDF par modèle, produit par Typst (`regenere_fixture_pdf`) : §6 et §17.2 de la spécification. */
+const PDF_BY_TEMPLATE = [
+  ["ATS minimaliste", "cv-sample.pdf"],
+  ["Professionnel moderne (titres en marge)", "cv-sample-modern.pdf"],
+  ["Étudiant / Junior", "cv-sample-junior.pdf"],
+] as const;
+
+describe.each(PDF_BY_TEMPLATE)("PDF produit par Typst, modèle %s (fixture de 2 pages)", (_label, file) => {
   it("restitue tout le texte, dans l'ordre, avec accents, espaces et liens", async () => {
-    const pages = await extractPdfText(pdfjs as unknown as PdfJsLike, pdfBytes());
+    const pages = await extractPdfText(pdfjs as unknown as PdfJsLike, pdfBytes(file));
     const report = checkExtraction(cv, pages);
     expect(report.pageCount).toBe(2);
     expect({
@@ -28,7 +35,9 @@ describe("PDF produit par Typst (fixture de 2 pages)", () => {
     expect(report.checked).toBeGreaterThan(60);
     expect(report.extractedText).toContain("Œnologie");
   });
+});
 
+describe("PDF produit par Typst", () => {
   it("refuse un fichier qui n'est pas un PDF", async () => {
     const notPdf = new TextEncoder().encode("ceci n'est pas un PDF");
     await expect(extractPdfText(pdfjs as unknown as PdfJsLike, notPdf)).rejects.toThrow();

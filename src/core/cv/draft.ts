@@ -11,6 +11,7 @@ export function toDraft(cv: CvDocument): CvDraft {
   return {
     title: cv.title,
     targetId: cv.targetId,
+    template: cv.template,
     contacts: [...cv.contacts],
     sections: cv.sections.map((s) => ({
       kind: s.kind,
@@ -74,6 +75,12 @@ export function toggleContact(d: CvDraft, kind: ContactKind): CvDraft {
 /** Sources déjà présentes sur le CV, toutes rubriques confondues. */
 export function usedSources(d: CvDraft): Set<string> {
   return new Set(d.sections.flatMap((s) => s.entries.map((e) => sourceKey(e.sourceType, e.sourceId))));
+}
+
+/** Range les rubriques dans l'ordre donné (ordre conseillé par un modèle). */
+export function applySectionOrder(d: CvDraft, order: readonly CvSectionKind[]): CvDraft {
+  const rank = (k: CvSectionKind) => order.indexOf(k);
+  return { ...d, sections: [...d.sections].sort((a, b) => rank(a.kind) - rank(b.kind)) };
 }
 
 /** Comparaison de deux brouillons (pour savoir s'il reste des modifications à enregistrer). */

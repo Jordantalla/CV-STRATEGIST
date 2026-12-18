@@ -15,6 +15,7 @@ use super::job_target::parse_id;
 use super::text::{delete_row, optional_text, required_text};
 use super::{certification, education, language, project, skill};
 use crate::error::AppError;
+use crate::render::model::Template;
 
 pub const TITLE_MAX: usize = 120;
 pub const SECTION_TITLE_MAX: usize = 80;
@@ -62,6 +63,28 @@ pub enum Start {
     Full,
     Empty,
 }
+
+/// Rubriques d'un nouveau CV, dans l'ordre conseillé par le modèle : le
+/// modèle « Étudiant / Junior » met la formation et les projets en avant.
+fn initial_sections(template: Template) -> [(SectionKind, &'static str); 7] {
+    let mut sections = DEFAULT_SECTIONS;
+    if template == Template::Junior {
+        let rank = |k: SectionKind| JUNIOR_ORDER.iter().position(|j| *j == k).unwrap_or(usize::MAX);
+        sections.sort_by_key(|(k, _)| rank(*k));
+    }
+    sections
+}
+
+/// Ordre conseillé pour le modèle « Étudiant / Junior » (repris côté interface).
+pub const JUNIOR_ORDER: [SectionKind; 7] = [
+    SectionKind::Summary,
+    SectionKind::Education,
+    SectionKind::Projects,
+    SectionKind::Experience,
+    SectionKind::Skills,
+    SectionKind::Certifications,
+    SectionKind::Languages,
+];
 
 /// Ordre canonique des coordonnées (celui de la page Identité).
 const CONTACT_ORDER: [ContactKind; 8] = [
@@ -151,6 +174,7 @@ pub struct CvSummary {
     pub title: String,
     pub target_id: Option<String>,
     pub target_title: Option<String>,
+    pub template: Template,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -161,6 +185,7 @@ pub struct Cv {
     pub id: String,
     pub title: String,
     pub target_id: Option<String>,
+    pub template: Template,
     pub contacts: Vec<ContactKind>,
     pub sections: Vec<CvSection>,
     pub created_at: String,
@@ -193,6 +218,9 @@ pub struct CvCreateInput {
     pub title: String,
     #[serde(default)]
     pub target_id: Option<String>,
+    /// Absent : modèle par défaut. Il fixe aussi l'ordre initial des rubriques.
+    #[serde(default)]
+    pub template: Template,
     pub start: Start,
 }
 
@@ -203,6 +231,7 @@ pub struct CvInput {
     pub title: String,
     #[serde(default)]
     pub target_id: Option<String>,
+    pub template: Template,
     pub contacts: Vec<ContactKind>,
     pub sections: Vec<SectionInput>,
 }
@@ -230,6 +259,7 @@ pub struct EntryInput {
 pub struct ValidCvCreate {
     title: String,
     target_id: Option<Uuid>,
+    template: Template,
     start: Start,
 }
 
@@ -237,6 +267,7 @@ pub struct ValidCvCreate {
 pub struct ValidCv {
     title: String,
     target_id: Option<Uuid>,
+    template: Template,
     contacts: Vec<ContactKind>,
     sections: Vec<ValidSection>,
 }
@@ -272,6 +303,7 @@ impl CvCreateInput {
         Ok(ValidCvCreate {
             title: required_text(self.title, "title", TITLE_MAX)?,
             target_id: target(self.target_id)?,
+            template: self.template,
             start: self.start,
         })
     }
@@ -328,7 +360,7 @@ impl CvInput {
             sections.push(ValidSection { kind: s.kind, title, included: s.included, entries });
         }
 
-        Ok(ValidCv { title, target_id, contacts: self.contacts, sections })
+        Ok(ValidCv { title, target_id, template: self.template, contacts: self.contacts, sections })
     }
 }
 
@@ -345,21 +377,19 @@ fn check_target(conn: &Connection, target_id: Option<&Uuid>) -> Result<(), AppEr
 
 pub fn list(conn: &Connection) -> Result<Vec<CvSummary>, AppError> {
     let mut stmt = conn.prepare(
-        "SELECT c.id, c.title, c.target_id, t.title, c.created_at, c.updated_at
+        "SELECT c.id, c.title, c.target_id, t.title, c.template, c.created_at, c.updated_at
            FROM cv_document c LEFT JOIN job_target t ON t.id = c.target_id
           ORDER BY c.updated_at DESC, c.id DESC",
     )?;
     let rows = stmt.query_map([], |r| {
-        Ok(CvSummary {
-            id: r.get(0)?,
-            title: r.get(1)?,
-            target_id: r.get(2)?,
-            target_title: r.get(3)?,
-            created_at: r.get(4)?,
-            updated_at: r.get(5)?,
-        })
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, String>(4)?, r.get(5)?, r.get(6)?))
     })?;
-    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    rows.map(|row| {
+        let (id, title, target_id, target_title, template, created_at, updated_at) = row?;
+        let template = stored(Template::parse(&template))?;
+        Ok(CvSummary { id, title, target_id, target_title, template, created_at, updated_at })
+    })
+    .collect()
 }
 
 /// Lit une énumération stockée ; une valeur inconnue signale une base altérée.
@@ -401,11 +431,11 @@ fn section_entries(conn: &Connection, section_id: &str) -> Result<Vec<(String, S
 
 pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
     let id = id.to_string();
-    let (title, target_id, created_at, updated_at) = conn
+    let (title, target_id, template, created_at, updated_at): (String, Option<String>, String, String, String) = conn
         .query_row(
-            "SELECT title, target_id, created_at, updated_at FROM cv_document WHERE id = ?1",
+            "SELECT title, target_id, template, created_at, updated_at FROM cv_document WHERE id = ?1",
             [&id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .optional()?
         .ok_or(AppError::NotFound)?;
@@ -434,7 +464,8 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         sections.push(CvSection { kind: stored(SectionKind::parse(&kind))?, title, included, entries });
     }
 
-    Ok(Cv { id, title, target_id, contacts, sections, created_at, updated_at })
+    let template = stored(Template::parse(&template))?;
+    Ok(Cv { id, title, target_id, template, contacts, sections, created_at, updated_at })
 }
 
 fn insert_entry(tx: &Connection, section_id: &str, source_type: SourceType, source_id: &str, order: usize) -> Result<String, AppError> {
@@ -489,11 +520,11 @@ pub fn create(conn: &mut Connection, input: ValidCvCreate) -> Result<Cv, AppErro
     let id = Uuid::now_v7();
     let cv_id = id.to_string();
     tx.execute(
-        "INSERT INTO cv_document (id, title, target_id) VALUES (?1, ?2, ?3)",
-        params![cv_id, input.title, input.target_id.map(|t| t.to_string())],
+        "INSERT INTO cv_document (id, title, target_id, template) VALUES (?1, ?2, ?3, ?4)",
+        params![cv_id, input.title, input.target_id.map(|t| t.to_string()), input.template.as_str()],
     )?;
     set_contacts(&tx, &cv_id, &DEFAULT_CONTACTS)?;
-    for (order, (kind, title)) in DEFAULT_SECTIONS.into_iter().enumerate() {
+    for (order, (kind, title)) in initial_sections(input.template).into_iter().enumerate() {
         let section_id = Uuid::now_v7().to_string();
         tx.execute(
             "INSERT INTO cv_section (id, cv_id, kind, title, included, sort_order) VALUES (?1, ?2, ?3, ?4, 1, ?5)",
@@ -517,8 +548,8 @@ pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppE
     let cv_id = id.to_string();
     check_target(&tx, input.target_id.as_ref())?;
     let changed = tx.execute(
-        "UPDATE cv_document SET title = ?2, target_id = ?3, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1",
-        params![cv_id, input.title, input.target_id.map(|t| t.to_string())],
+        "UPDATE cv_document SET title = ?2, target_id = ?3, template = ?4, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1",
+        params![cv_id, input.title, input.target_id.map(|t| t.to_string()), input.template.as_str()],
     )?;
     if changed == 0 {
         return Err(AppError::NotFound);
@@ -662,6 +693,7 @@ mod tests {
         json!({
             "title": cv.title,
             "targetId": cv.target_id,
+            "template": cv.template,
             "contacts": cv.contacts,
             "sections": cv.sections.iter().map(|s| json!({
                 "kind": s.kind, "title": s.title, "included": s.included,
@@ -704,6 +736,45 @@ mod tests {
         assert_eq!(sources(&cv, SectionKind::Languages), vec![p.language]);
         assert!(section(&cv, SectionKind::Summary).entries.is_empty());
         assert_eq!(list(&conn).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn le_modele_est_choisi_a_la_creation_et_modifiable() {
+        let mut conn = open_in_memory();
+        let p = profile(&mut conn);
+        let ats = create_cv(&mut conn, "full");
+        assert_eq!(ats.template, Template::AtsMinimal, "modèle par défaut");
+
+        // « Étudiant / Junior » : formation et projets d'abord, contenu identique.
+        let junior = create(
+            &mut conn,
+            input::<CvCreateInput>(json!({ "title": "CV junior", "template": "junior", "start": "full" })).validate().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(junior.template, Template::Junior);
+        assert_eq!(junior.sections.iter().map(|s| s.kind).collect::<Vec<_>>(), JUNIOR_ORDER.to_vec());
+        assert_eq!(sources(&junior, SectionKind::Experience), vec![p.job.id.clone()]);
+
+        // Changer de modèle ne touche ni l'ordre ni le contenu.
+        let mut value = as_input(&ats);
+        value["template"] = json!("modern");
+        let saved = save_json(&mut conn, &ats, value).unwrap();
+        assert_eq!(saved.template, Template::Modern);
+        assert_eq!(saved.sections, ats.sections);
+        let listed = list(&conn).unwrap();
+        assert!(listed.iter().any(|c| c.id == ats.id && c.template == Template::Modern));
+
+        // Valeur inconnue ou absente : refusée, rien n'est écrit.
+        for template in [json!("fancy"), serde_json::Value::Null] {
+            let mut value = as_input(&ats);
+            value["template"] = template;
+            assert!(serde_json::from_value::<CvInput>(value).is_err());
+        }
+        let mut value = as_input(&ats);
+        value.as_object_mut().unwrap().remove("template");
+        assert!(serde_json::from_value::<CvInput>(value).is_err(), "le modèle est exigé à l'enregistrement");
+        assert!(serde_json::from_value::<CvCreateInput>(json!({ "title": "A", "template": "fancy", "start": "full" })).is_err());
+        assert_eq!(get(&conn, &parse_id(&ats.id).unwrap()).unwrap().template, Template::Modern);
     }
 
     #[test]

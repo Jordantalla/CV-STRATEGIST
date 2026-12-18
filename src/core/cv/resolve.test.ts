@@ -122,6 +122,7 @@ const data: ProfileData = {
 const draft = (sections: Partial<Record<CvDraft["sections"][number]["kind"], { included?: boolean; title?: string; entries?: CvDraft["sections"][number]["entries"] }>>): CvDraft => ({
   title: "CV",
   targetId: null,
+  template: "ats_minimal",
   contacts: ["email", "city", "country", "linkedin"],
   sections: (["summary", "experience", "education", "projects", "certifications", "skills", "languages"] as const).map((kind) => ({
     kind,
@@ -235,5 +236,13 @@ describe("rendu du CV", () => {
   it("un titre de rubrique vide reprend le nom de la rubrique", () => {
     const r = resolveCv(draft({ skills: { title: "  ", entries: [e("skill", "s1")] } }), data);
     expect(r.sections.at(-1)?.title).toBe("Compétences");
+  });
+
+  it("transmet le modèle choisi au rendu, sans changer le contenu", () => {
+    const d = draft({ skills: { entries: [e("skill", "s1")] } });
+    const ats = resolveCv(d, data);
+    const modern = resolveCv({ ...d, template: "modern" }, data);
+    expect([ats.template, modern.template]).toEqual(["ats_minimal", "modern"]);
+    expect(modern.sections).toEqual(ats.sections);
   });
 });

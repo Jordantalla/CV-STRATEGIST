@@ -304,6 +304,7 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
   return {
     lang: "fr",
     person: { name: fullName(d.profile), headline: d.profile.headline, contacts: contactLines(draft.contacts, d.profile.contacts) },
+    template: draft.template,
     layout: DEFAULT_LAYOUT,
     sections,
   };

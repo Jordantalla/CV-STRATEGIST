@@ -2,13 +2,15 @@ import { Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { cvHref, hrefOf } from "../../app/routing";
 import { userMessage } from "../../lib/errors";
-import { cvs, jobTargets, NativeUnavailableError, type CvListItem, type JobTarget } from "../../lib/ipc";
+import { cvs, jobTargets, NativeUnavailableError, type CvListItem, type CvTemplate, type JobTarget } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { RadioGroup, SelectField, TextField } from "../../ui/Field";
 import { EmptyState, PageBody, PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { DeleteDialog } from "../profile/entries";
+import { DEFAULT_TEMPLATE, templateInfo } from "../../core/cv/templates";
+import { TemplatePicker } from "./TemplatePicker";
 
 export const CV_TITLE_MAX = 120;
 
@@ -41,6 +43,7 @@ export function CvListPage() {
   const [title, setTitle] = useState("");
   const [targetId, setTargetId] = useState("");
   const [start, setStart] = useState<"full" | "empty">("full");
+  const [template, setTemplate] = useState<CvTemplate>(DEFAULT_TEMPLATE);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -78,7 +81,7 @@ export function CvListPage() {
     setTitleError(null);
     setCreating(true);
     try {
-      const cv = await cvs.create({ title, targetId: targetId || null, start });
+      const cv = await cvs.create({ title, targetId: targetId || null, template, start });
       window.location.hash = cvHref(cv.id);
     } catch (error) {
       setFormError(userMessage(error)); // la saisie est conservée
@@ -137,7 +140,8 @@ export function CvListPage() {
                           {item.title}
                         </a>
                         <p className="text-sm text-ink-muted">
-                          {item.targetTitle ? `Objectif : ${item.targetTitle} · ` : ""}modifié le {dateFr(item.updatedAt)}
+                          {item.targetTitle ? `Objectif : ${item.targetTitle} · ` : ""}
+                          {templateInfo(item.template).name} · modifié le {dateFr(item.updatedAt)}
                         </p>
                       </div>
                       <Button
@@ -198,6 +202,12 @@ export function CvListPage() {
                     ))}
                 </SelectField>
               </div>
+              <TemplatePicker
+                name="modele-nouveau"
+                value={template}
+                onChange={setTemplate}
+                hint={"Il ne change que la présentation\u00a0: vous pourrez en changer à tout moment, sans rien perdre."}
+              />
               <RadioGroup legend="Point de départ" name="depart" options={START_OPTIONS} value={start} onChange={setStart} />
               {formError && (
                 <Notice tone="danger" role="alert">

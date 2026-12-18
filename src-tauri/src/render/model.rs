@@ -15,9 +15,37 @@ const BULLETS_MAX: usize = 30;
 const ITEMS_MAX: usize = 80;
 const CONTACTS_MAX: usize = 10;
 
+/// Modèle de mise en page (D-022). Chaque valeur correspond à un fichier
+/// `templates/<valeur>.typ` ; le même contenu se rend avec n'importe lequel.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Template {
+    #[default]
+    AtsMinimal,
+    Modern,
+    Junior,
+}
+
+impl Template {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::AtsMinimal => "ats_minimal",
+            Self::Modern => "modern",
+            Self::Junior => "junior",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        [Self::AtsMinimal, Self::Modern, Self::Junior].into_iter().find(|t| t.as_str() == value)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CvRenderData {
+    /// Absent : modèle par défaut (« ATS minimaliste »).
+    #[serde(default)]
+    pub template: Template,
     pub lang: String,
     pub person: Person,
     pub layout: Layout,

@@ -372,12 +372,16 @@ export const CV_SECTION_KINDS = ["summary", "experience", "education", "projects
 export type CvSectionKind = (typeof CV_SECTION_KINDS)[number];
 export const CV_SOURCE_TYPES = ["experience", "education", "project", "certification", "skill", "language"] as const;
 export type CvSourceType = (typeof CV_SOURCE_TYPES)[number];
+/** Modèles de mise en page (D-022) ; l'ATS minimaliste est le modèle par défaut. */
+export const CV_TEMPLATES = ["ats_minimal", "modern", "junior"] as const;
+export type CvTemplate = (typeof CV_TEMPLATES)[number];
 
 const cvListItemSchema = z.object({
   id: z.string(),
   title: z.string(),
   targetId: z.string().nullable(),
   targetTitle: z.string().nullable(),
+  template: z.enum(CV_TEMPLATES),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -387,6 +391,7 @@ const cvDocumentSchema = z.object({
   id: z.string(),
   title: z.string(),
   targetId: z.string().nullable(),
+  template: z.enum(CV_TEMPLATES),
   contacts: z.array(z.enum(CONTACT_KINDS)),
   sections: z.array(
     z.object({
@@ -407,6 +412,7 @@ export type CvDocument = z.infer<typeof cvDocumentSchema>;
 export interface CvSaveInput {
   title: string;
   targetId: string | null;
+  template: CvTemplate;
   contacts: ContactKind[];
   sections: {
     kind: CvSectionKind;
@@ -419,7 +425,7 @@ export interface CvSaveInput {
 export const cvs = {
   list: () => call("cv_list", z.array(cvListItemSchema)),
   get: (id: string) => call("cv_get", cvDocumentSchema, { id }),
-  create: (input: { title: string; targetId: string | null; start: "full" | "empty" }) =>
+  create: (input: { title: string; targetId: string | null; template: CvTemplate; start: "full" | "empty" }) =>
     call("cv_create", cvDocumentSchema, { input }),
   save: (id: string, input: CvSaveInput) => call("cv_save", cvDocumentSchema, { id, input }),
   remove: (id: string) => call("cv_delete", z.null(), { id }),
@@ -441,6 +447,8 @@ export type CvSection =
   | { kind: "list"; title: string; items: string[] };
 
 export interface CvRenderData {
+  /** Absent : modèle par défaut (ATS minimaliste). */
+  template?: CvTemplate;
   lang: "fr" | "en";
   person: { name: string; headline: string | null; contacts: string[] };
   layout: { fontSize: number; marginMm: number; accent: string; maxPages: number };

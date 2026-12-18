@@ -66,7 +66,7 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 
 ## D-009 — Polices provisoires du rendu (16/12/2026)
 
-**Statut :** provisoire (P0.3), à revoir au lot L7 (modèles).
+**Statut :** remplacée par D-022 (L7).
 
 **Décision :** la preuve technique utilise les polices fournies par `typst-assets` (Libertinus Serif notamment, licence OFL), embarquées dans l'exécutable.
 
@@ -231,4 +231,20 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Enregistrement explicite** (« Enregistrer le CV »), en une transaction validée côté natif ; quitter avec des modifications demande confirmation. La sauvegarde automatique viendra avec l'éditeur (L8).
 - **Aperçu** : le modèle ATS existant, avec une mise en page par défaut (2 pages visées) jusqu'aux réglages de l'éditeur (L8). La limite d'éléments par entrée du rendu passe de 20 à 30, celle du profil.
 - La page de démonstration « Aperçu et export » (CV fictif) est conservée pour l'instant ; elle sera retirée ou fondue dans l'éditeur en L8.
+
+## D-022 — Trois modèles de CV, polices embarquées réduites, relecture ATS par modèle (19/12/2026)
+
+**Statut :** validée (L7). Remplace D-009 ; précise D-011 pour le document Word.
+
+**Décision :**
+- **Trois modèles** (§6 de la spécification), choisis CV par CV (`cv_document.template`, migration 0007, « ATS minimaliste » par défaut pour les CV existants). Le même contenu se rend avec n'importe lequel ; changer de modèle ne touche ni le contenu ni l'ordre des rubriques.
+  - **ATS minimaliste** (par défaut, recommandé) : une colonne, titres classiques avec filet, aucun élément graphique porteur d'information.
+  - **Professionnel moderne** : nom et titres de rubrique en Libertinus Serif, titres dans une marge à gauche, couleur réservée au titre visé et aux titres de rubrique. Classé « moins sûr pour certains ATS anciens » : un **avertissement** s'affiche quand il est choisi (§6).
+  - **Étudiant / Junior** : une colonne compacte, en-tête centré, compétences et langues en ligne. Il **conseille** un ordre (présentation, formation, projets, expériences, compétences, certifications, langues) : appliqué à la création d'un CV avec ce modèle, proposé ensuite par un bouton « Ranger les rubriques dans cet ordre », jamais imposé.
+- **Fichiers** : `templates/main.typ` choisit le modèle ; `common.typ` partage les coordonnées (liens `mailto:`/`https://` seulement), l'en-tête d'entrée et l'entrée complète. Tous sont compilés dans l'exécutable : aucun modèle n'est lu sur le disque, aucune chaîne du CV n'est évaluée comme du Typst (test d'injection sur chaque modèle).
+- **Polices** : seules 8 polices sont embarquées, toutes OFL, avec leur licence dans `src-tauri/fonts/` : **Source Sans 3** (Adobe, 4 graisses, téléchargée depuis le dépôt officiel avec l'accord de l'utilisateur) pour le texte, et **Libertinus Serif** (4 graisses, reprise de `typst-assets`) pour les titres du modèle moderne. La fonction `fonts` de `typst-assets` n'est plus activée : l'exécutable de débogage passe de 73,2 à 64,8 Mo. Un test vérifie que les deux familles couvrent les caractères usuels (accents européens, guillemets, symboles, grec, cyrillique), puisqu'il n'y a plus de police de secours. Liberation Sans, livrée avec pdf.js, a été écartée : sa licence (GPL v2 avec exception) n'est pas dans la liste admise (D-007).
+- **Word (D-011)** : une seule colonne pour tous les modèles (modifiable, lisible par les ATS). Le modèle y change les polices d'Office (Calibri pour le texte, Cambria pour les titres du modèle moderne), l'alignement de l'en-tête, la couleur du titre visé et les listes courtes (sur une ligne pour Moderne et Junior).
+- **Relecture ATS par modèle** (§6 et §17.2) : un PDF de référence par modèle (`tests/fixtures/cv-sample*.pdf`) est relu avec pdf.js à chaque test : texte complet, ordre de lecture, accents, espaces, liens, coordonnées en première page. Le contrôle d'ordre accepte désormais les détails d'en-tête d'une entrée (organisme, période, lieu) dans n'importe quel ordre, entre le titre de l'entrée et ses puces : leur place sur la ligne dépend du modèle. Le reste de l'ordre reste strict (une colonne lue avant l'autre est toujours signalée).
+- **Analyse de mise en page** : le débordement en bas de page se mesure sur la ligne de base. Typst pose la dernière ligne sur la marge et les jambages descendants y entrent normalement ; l'ancienne mesure signalait à tort une puce en bas de page avec Source Sans 3.
+- Les couleurs, polices et marges réglables par l'utilisateur viendront avec l'éditeur (L8) ; les modèles 4 à 7 de la spécification sont hors MVP (le modèle International dépend de A5).
 

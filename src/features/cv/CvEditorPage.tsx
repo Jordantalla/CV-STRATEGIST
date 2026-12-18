@@ -4,6 +4,7 @@ import { hrefOf } from "../../app/routing";
 import { useLeaveGuard } from "../../app/useRoute";
 import {
   addEntry,
+  applySectionOrder,
   moveEntry,
   moveSection,
   removeEntry,
@@ -28,6 +29,7 @@ import {
   type Source,
 } from "../../core/cv/resolve";
 import type { ProfileData } from "../../core/profile/gaps";
+import { CAUTION_NOTICE, templateInfo } from "../../core/cv/templates";
 import { userMessage } from "../../lib/errors";
 import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type JobTarget } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
@@ -38,6 +40,7 @@ import { Notice } from "../../ui/Notice";
 import { ExportButtons, PreviewPages, PreviewStatus, useCvPreview } from "../preview/CvPreview";
 import { loadProfileData } from "../profile/profileData";
 import { CV_TITLE_MAX } from "./CvListPage";
+import { TemplatePicker } from "./TemplatePicker";
 
 const SECTION_TITLE_MAX = 80;
 
@@ -194,6 +197,9 @@ function Editor({
   }
 
   const target = targets.find((t) => t.id === draft.targetId);
+  const model = templateInfo(draft.template);
+  const order = model.recommendedOrder;
+  const orderDiffers = order !== null && draft.sections.some((s, i) => s.kind !== order[i]);
 
   return (
     <>
@@ -248,6 +254,45 @@ function Editor({
                   ))}
                   {draft.targetId && !target && <option value={draft.targetId}>Objectif supprimé</option>}
                 </SelectField>
+              </div>
+            </Section>
+
+            <Section
+              id="cv-modele"
+              title="Mise en page"
+              description={"Le modèle ne change que la présentation\u00a0: le contenu et l'ordre des rubriques restent les vôtres."}
+            >
+              <div className="flex flex-col gap-3">
+                <TemplatePicker
+                  name="modele"
+                  value={draft.template}
+                  onChange={(template) => {
+                    setDraft((d) => ({ ...d, template }));
+                    setAnnounce(`Modèle « ${templateInfo(template).name} » choisi ; l'aperçu est mis à jour.`);
+                  }}
+                />
+                {model.atsLevel === "caution" && (
+                  <Notice tone="warning" variant="block">
+                    {CAUTION_NOTICE}
+                  </Notice>
+                )}
+                {order && orderDiffers && (
+                  <div className="flex flex-col items-start gap-2 border-l-2 border-accent pl-3">
+                    <p className="text-sm text-ink">
+                      Ordre conseillé pour ce modèle : {order.map((k) => SECTION_LABEL[k]).join(", ")}.
+                    </p>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setDraft((d) => applySectionOrder(d, order));
+                        setAnnounce("Rubriques rangées dans l'ordre conseillé.");
+                      }}
+                    >
+                      Ranger les rubriques dans cet ordre
+                    </Button>
+                  </div>
+                )}
               </div>
             </Section>
 

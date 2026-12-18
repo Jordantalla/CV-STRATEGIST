@@ -61,6 +61,31 @@ describe("checkExtraction", () => {
     expect(r.outOfOrder.length + r.missing.length).toBeGreaterThan(0);
   });
 
+  it("accepte les détails d'en-tête d'une entrée dans un autre ordre (période sur la ligne du titre)", () => {
+    const twoJobs: CvTextSource = {
+      ...cv,
+      sections: [
+        {
+          kind: "entries",
+          title: "Expérience",
+          entries: [
+            { title: "Stagiaire", org: "Société A", place: "Lyon", period: "2019 – 2020", bullets: ["Mission un."] },
+            { title: "Technicien", org: "Société A", place: "Lyon", period: "2019 – 2020", bullets: ["Mission deux."] },
+          ],
+        },
+      ],
+    };
+    const text = ["Zoé Martin", "Analyste sécurité", "zoe@example.org · Nantes", "Expérience",
+      "Stagiaire 2019 – 2020", "Société A · Lyon", "– Mission un.",
+      "Technicien 2019 – 2020", "Société A · Lyon", "– Mission deux."].join("\n");
+    const r = checkExtraction(twoJobs, page(text));
+    expect({ outOfOrder: r.outOfOrder, missing: r.missing }).toEqual({ outOfOrder: [], missing: [] });
+
+    // Le titre reste le repère : des puces lues avant le titre de leur entrée restent signalées.
+    const wrong = text.replace("Technicien 2019 – 2020\nSociété A · Lyon\n– Mission deux.", "– Mission deux.\nTechnicien 2019 – 2020\nSociété A · Lyon");
+    expect(checkExtraction(twoJobs, page(wrong)).ok).toBe(false);
+  });
+
   it("détecte un fragment absent (par exemple un texte rendu en image)", () => {
     const r = checkExtraction(cv, page(goodText.replace("• Python", "")));
     expect(r.missing.map((f) => f.text)).toEqual(["Python"]);

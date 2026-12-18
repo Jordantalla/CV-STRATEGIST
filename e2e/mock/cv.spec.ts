@@ -188,3 +188,42 @@ test("sans nom dans le profil, l'aperçu explique quoi faire ; un CV inexistant 
   await page.goto("/#/cv/0193f000-0000-7000-a000-999999999999");
   await expect(page.getByRole("heading", { level: 1, name: "CV introuvable" })).toBeVisible();
 });
+
+test("modèles : Junior à la création range formation et projets d'abord ; Moderne avertit ; le choix est enregistré", async ({ page, backend }) => {
+  fillProfile(backend);
+  await page.goto("/#/cv");
+  await expect(page.getByRole("radio", { name: "ATS minimaliste (recommandé)" })).toBeChecked();
+  await page.getByLabel("Titre du CV").fill("CV Junior");
+  await page.getByRole("radio", { name: "Étudiant / Junior" }).check();
+  await page.getByRole("button", { name: "Créer le CV" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "CV Junior" })).toBeVisible();
+
+  const rubrics = page.getByRole("list", { name: "Rubriques du CV" }).getByRole("heading", { level: 3 });
+  await expect(rubrics).toHaveText(["Présentation", "Formations", "Projets", "Expériences", "Compétences", "Certifications", "Langues"]);
+  await expect(page.getByRole("radio", { name: "Étudiant / Junior" })).toBeChecked();
+  const lastPreview = () => (backend.callsOf("cv_preview").at(-1) as { data: { template: string } }).data.template;
+  await expect.poll(lastPreview).toBe("junior");
+
+  // Ordre conseillé : proposé seulement quand l'ordre s'en écarte.
+  const arrange = page.getByRole("button", { name: "Ranger les rubriques dans cet ordre" });
+  await expect(arrange).toHaveCount(0);
+  await page.getByRole("list", { name: "Rubriques du CV" }).getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name: "Formations" }) }).first().getByRole("button", { name: "Descendre" }).first().click();
+  await expect(arrange).toBeVisible();
+  await arrange.click();
+  await expect(rubrics.nth(1)).toHaveText("Formations");
+  await expect(page.getByRole("status").filter({ hasText: "ordre conseillé" })).toHaveCount(1);
+
+  // Moderne : avertissement de compatibilité, aperçu mis à jour, puis enregistrement.
+  const warning = page.getByText(/certains plus anciens peuvent mélanger l'ordre du texte/);
+  await expect(warning).toHaveCount(0);
+  await page.getByRole("radio", { name: "Professionnel moderne" }).check();
+  await expect(warning).toBeVisible();
+  await expect.poll(lastPreview).toBe("modern");
+  await expect(arrange).toHaveCount(0); // Moderne ne conseille aucun ordre
+  await page.getByRole("button", { name: "Enregistrer le CV" }).click();
+  await expect(page.getByText("Tout est enregistré.")).toBeVisible();
+  expect((backend.callsOf("cv_save").at(-1) as { input: { template: string } }).input.template).toBe("modern");
+
+  await page.getByRole("link", { name: "Tous mes CV" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "CV Junior" })).toContainText("Professionnel moderne");
+});

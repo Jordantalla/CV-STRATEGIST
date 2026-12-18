@@ -8,6 +8,12 @@
  * - aucun tableau, aucune zone de texte, aucune image : la période est alignée
  *   à droite par une tabulation ;
  * - langue du document déclarée (fr-FR / en-GB) pour la correction orthographique.
+ *
+ * Modèles (D-022) : le document Word garde toujours une seule colonne, même
+ * pour « Professionnel moderne » ; chaque modèle y change les polices, les
+ * couleurs, l'alignement de l'en-tête et la présentation des listes courtes.
+ * Les polices sont celles d'Office (Calibri, Cambria), installées partout où
+ * Word l'est : Source Sans 3 et Libertinus, embarquées dans le PDF, ne le sont pas.
  */
 import {
   BorderStyle,
@@ -16,18 +22,36 @@ import {
   HeadingLevel,
   Packer,
   Paragraph,
+  AlignmentType,
   TabStopType,
   TextRun,
   type ParagraphChild,
 } from "docx";
 import { expectedLinkTarget } from "../../core/ats/extraction";
-import type { CvEntry, CvRenderData } from "../ipc";
+import type { CvEntry, CvRenderData, CvTemplate } from "../ipc";
 
 const TWIPS_PER_MM = 1440 / 25.4;
 const A4 = { width: 11906, height: 16838 }; // en twips
-/** Police répandue (installée avec Office) : le DOCX reste fidèle sur un autre poste. */
-const FONT = "Cambria";
 const MUTED = "57606A";
+
+interface WordStyle {
+  body: string;
+  heading: string;
+  /** Nom, titre et coordonnées centrés. */
+  centered: boolean;
+  /** Titre visé en couleur d'accent. */
+  accentHeadline: boolean;
+  /** Filet sous les titres de rubrique : couleur d'accent si absent. */
+  rule?: string;
+  /** Compétences et langues sur une ligne, séparées par « · », plutôt qu'en puces. */
+  inlineLists: boolean;
+}
+
+const WORD_STYLE: Record<CvTemplate, WordStyle> = {
+  ats_minimal: { body: "Calibri", heading: "Calibri", centered: false, accentHeadline: false, inlineLists: false },
+  modern: { body: "Calibri", heading: "Cambria", centered: false, accentHeadline: true, rule: "C9CFD5", inlineLists: true },
+  junior: { body: "Calibri", heading: "Calibri", centered: true, accentHeadline: true, rule: "D5DAE0", inlineLists: true },
+};
 
 const twips = (mm: number) => Math.round(mm * TWIPS_PER_MM);
 const halfPoints = (pt: number) => Math.round(pt * 2);
@@ -71,15 +95,29 @@ export function buildCvDocx(cv: CvRenderData): Document {
   const rightTab = A4.width - 2 * margin;
   const accent = cv.layout.accent.replace("#", "").toUpperCase();
   const lang = cv.lang === "fr" ? "fr-FR" : "en-GB";
+  const style = WORD_STYLE[cv.template ?? "ats_minimal"];
+  const align = style.centered ? { alignment: AlignmentType.CENTER } : {};
 
   const body: Paragraph[] = [
-    new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(cv.person.name)] }),
+    new Paragraph({ heading: HeadingLevel.HEADING_1, ...align, children: [new TextRun(cv.person.name)] }),
   ];
   if (cv.person.headline) {
-    body.push(new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: cv.person.headline, size: halfPoints(cv.layout.fontSize * 1.15) })] }));
+    body.push(
+      new Paragraph({
+        spacing: { after: 60 },
+        ...align,
+        children: [
+          new TextRun({
+            text: cv.person.headline,
+            size: halfPoints(cv.layout.fontSize * 1.15),
+            ...(style.accentHeadline ? { color: accent } : {}),
+          }),
+        ],
+      }),
+    );
   }
   if (cv.person.contacts.length > 0) {
-    body.push(new Paragraph({ spacing: { after: 120 }, children: contactRuns(cv.person.contacts) }));
+    body.push(new Paragraph({ spacing: { after: 120 }, ...align, children: contactRuns(cv.person.contacts) }));
   }
 
   for (const s of cv.sections) {
@@ -88,6 +126,8 @@ export function buildCvDocx(cv: CvRenderData): Document {
       if (s.text.trim()) body.push(new Paragraph({ text: s.text }));
     } else if (s.kind === "entries") {
       for (const e of s.entries) body.push(...entryParagraphs(e, rightTab));
+    } else if (style.inlineLists) {
+      if (s.items.length > 0) body.push(new Paragraph({ text: s.items.join("\u00a0· ") }));
     } else {
       for (const item of s.items) body.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 0 }, text: item }));
     }
@@ -99,19 +139,19 @@ export function buildCvDocx(cv: CvRenderData): Document {
     styles: {
       default: {
         document: {
-          run: { font: FONT, size: halfPoints(cv.layout.fontSize), language: { value: lang } },
+          run: { font: style.body, size: halfPoints(cv.layout.fontSize), language: { value: lang } },
           paragraph: { spacing: { after: 80, line: 264 } },
         },
         heading1: {
-          run: { font: FONT, size: halfPoints(cv.layout.fontSize * 2), bold: true, color: "1F2328" },
+          run: { font: style.heading, size: halfPoints(cv.layout.fontSize * 2), bold: true, color: "1F2328" },
           paragraph: { spacing: { after: 40 } },
         },
         heading2: {
-          run: { font: FONT, size: halfPoints(cv.layout.fontSize * 1.15), bold: true, color: accent },
+          run: { font: style.heading, size: halfPoints(cv.layout.fontSize * 1.15), bold: true, color: accent },
           paragraph: {
             keepNext: true,
             spacing: { before: 240, after: 80 },
-            border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: accent, space: 2 } },
+            border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: style.rule ?? accent, space: 2 } },
           },
         },
       },

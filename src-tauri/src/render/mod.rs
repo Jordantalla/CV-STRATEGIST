@@ -16,7 +16,26 @@ use crate::error::AppError;
 use analysis::Issue;
 use model::CvRenderData;
 
-const ATS_MINIMAL: &str = include_str!("../../templates/ats-minimal.typ");
+const MAIN: &str = include_str!("../../templates/main.typ");
+/// Modèles livrés avec l'application (D-022) : aucun fichier n'est lu sur le disque.
+const TEMPLATES: [(&str, &str); 4] = [
+    ("common.typ", include_str!("../../templates/common.typ")),
+    ("ats_minimal.typ", include_str!("../../templates/ats_minimal.typ")),
+    ("modern.typ", include_str!("../../templates/modern.typ")),
+    ("junior.typ", include_str!("../../templates/junior.typ")),
+];
+/// Seules polices embarquées (D-022), toutes sous licence OFL (`fonts/*/LICENSE.md`) :
+/// Source Sans 3 pour le texte, Libertinus Serif pour les titres du modèle moderne.
+const FONTS: [&[u8]; 8] = [
+    include_bytes!("../../fonts/source-sans-3/SourceSans3-Regular.otf"),
+    include_bytes!("../../fonts/source-sans-3/SourceSans3-It.otf"),
+    include_bytes!("../../fonts/source-sans-3/SourceSans3-Semibold.otf"),
+    include_bytes!("../../fonts/source-sans-3/SourceSans3-Bold.otf"),
+    include_bytes!("../../fonts/libertinus-serif/LibertinusSerif-Regular.otf"),
+    include_bytes!("../../fonts/libertinus-serif/LibertinusSerif-Italic.otf"),
+    include_bytes!("../../fonts/libertinus-serif/LibertinusSerif-Semibold.otf"),
+    include_bytes!("../../fonts/libertinus-serif/LibertinusSerif-Bold.otf"),
+];
 
 /// Moteur construit une seule fois : l'analyse des polices est coûteuse et le
 /// cache incrémental de Typst rend les recompilations suivantes rapides.
@@ -24,8 +43,9 @@ fn engine() -> &'static TypstEngine<typst_as_lib::TypstTemplateMainFile> {
     static ENGINE: OnceLock<TypstEngine<typst_as_lib::TypstTemplateMainFile>> = OnceLock::new();
     ENGINE.get_or_init(|| {
         TypstEngine::builder()
-            .main_file(ATS_MINIMAL)
-            .fonts(typst_assets::fonts())
+            .main_file(MAIN)
+            .with_static_source_file_resolver(TEMPLATES)
+            .fonts(FONTS)
             .build()
     })
 }
@@ -99,6 +119,7 @@ pub(crate) mod tests {
 
     pub fn sample(bullets_per_entry: usize, entries: usize) -> CvRenderData {
         CvRenderData {
+            template: Template::AtsMinimal,
             lang: "fr".into(),
             person: Person {
                 name: "Camille Exemple".into(),
@@ -140,12 +161,55 @@ pub(crate) mod tests {
         assert!(pdf.starts_with(b"%PDF-"));
     }
 
+    const ALL: [Template; 3] = [Template::AtsMinimal, Template::Modern, Template::Junior];
+
+    #[test]
+    fn chaque_modele_produit_un_apercu_et_un_pdf() {
+        for template in ALL {
+            let data = CvRenderData { template, ..sample(2, 2) };
+            let preview = preview(&data).unwrap();
+            assert_eq!(preview.stats.page_count, 1, "{template:?}");
+            assert_eq!(preview.issues, vec![], "{template:?}");
+            assert!(pdf(&data).unwrap().starts_with(b"%PDF-"));
+        }
+    }
+
+    /// Caractères courants dans un CV (français, langues européennes, typographie) :
+    /// les polices embarquées doivent tous les contenir, sinon un carré vide
+    /// s'afficherait à leur place (aucune police de secours n'est embarquée).
+    #[test]
+    fn les_polices_embarquees_couvrent_les_caracteres_usuels() {
+        const USUELS: &str = "àâäéèêëîïôöùûüÿçœæÀÂÉÈÊÎÔÙÛÇŒÆ«»‹›“”‘’„…–—·•°€£$%&@#№×−→ñáíóúãõßøåčćšžłńśźżőűğışăîșțαβγΩΣДЖЯжя";
+        let fonts: Vec<_> = FONTS.iter().flat_map(|bytes| typst::text::Font::iter(typst::foundations::Bytes::new(*bytes))).collect();
+        assert_eq!(fonts.len(), 8);
+        for family in ["Source Sans 3", "Libertinus Serif"] {
+            let regular = fonts.iter().find(|f| f.info().family == family && f.info().variant.weight.to_number() == 400 && f.info().variant.style == typst::text::FontStyle::Normal).expect(family);
+            let missing: String = USUELS.chars().filter(|c| !regular.info().coverage.contains(*c as u32)).collect();
+            assert_eq!(missing, "", "{family} : caractères absents");
+        }
+    }
+
+    #[test]
+    fn le_modele_absent_est_le_modele_ats() {
+        let json = serde_json::to_value(sample(1, 1)).unwrap();
+        let mut without = json.clone();
+        without.as_object_mut().unwrap().remove("template");
+        let data: CvRenderData = serde_json::from_value(without).unwrap();
+        assert_eq!(data.template, Template::AtsMinimal);
+        let mut unknown = json;
+        unknown["template"] = "fancy".into();
+        assert!(serde_json::from_value::<CvRenderData>(unknown).is_err());
+    }
+
     #[test]
     fn le_balisage_typst_dans_les_donnees_n_est_pas_execute() {
-        let mut data = sample(1, 1);
-        data.person.name = "#panic(\"injection\") *gras* = Titre".into();
-        // Si la chaîne était évaluée, la compilation échouerait (panic).
-        assert!(preview(&data).is_ok());
+        for template in ALL {
+            let mut data = CvRenderData { template, ..sample(1, 1) };
+            data.person.name = "#panic(\"injection\") *gras* = Titre".into();
+            data.sections.push(Section::List { title: "#panic()".into(), items: vec!["$x$ #eval(\"1\")".into()] });
+            // Si une chaîne était évaluée, la compilation échouerait (panic).
+            assert!(preview(&data).is_ok(), "{template:?}");
+        }
     }
 
     #[test]
@@ -159,31 +223,50 @@ pub(crate) mod tests {
     }
 
     const FIXTURE_JSON: &str = include_str!("../../../tests/fixtures/cv-sample.json");
-    const FIXTURE_PDF: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/fixtures/cv-sample.pdf");
 
-    fn fixture() -> CvRenderData {
-        serde_json::from_str(FIXTURE_JSON).expect("fixture valide")
+    /// PDF de la fixture pour un modèle : `cv-sample.pdf` (ATS minimaliste,
+    /// aussi utilisé par l'import) et `cv-sample-<modèle>.pdf` pour les autres.
+    fn fixture_pdf(template: Template) -> std::path::PathBuf {
+        let name = match template {
+            Template::AtsMinimal => "cv-sample.pdf".to_string(),
+            t => format!("cv-sample-{}.pdf", t.as_str()),
+        };
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures").join(name)
+    }
+
+    fn fixture(template: Template) -> CvRenderData {
+        let data: CvRenderData = serde_json::from_str(FIXTURE_JSON).expect("fixture valide");
+        CvRenderData { template, ..data }
     }
 
     #[test]
-    fn la_fixture_fait_deux_pages_sans_probleme() {
-        let p = preview(&fixture()).unwrap();
-        assert_eq!(p.stats.page_count, 2);
-        assert_eq!(p.issues, vec![]);
+    fn la_fixture_tient_en_deux_pages_sans_defaut_avec_chaque_modele() {
+        for template in ALL {
+            let p = preview(&fixture(template)).unwrap();
+            assert_eq!(p.stats.page_count, 2, "{template:?}");
+            // Une dernière page peu remplie dépend de la longueur du contenu
+            // (le modèle compact libère de la place) : seul ce constat est admis.
+            let defects: Vec<_> = p.issues.iter().filter(|i| !matches!(i, Issue::NearlyEmptyLastPage { .. })).collect();
+            assert!(defects.is_empty(), "{template:?} : {defects:?}");
+        }
     }
 
-    /// Le PDF commité doit correspondre au modèle actuel : sinon les tests
-    /// d'extraction côté interface vérifieraient un PDF périmé.
+    /// Les PDF commités doivent correspondre aux modèles actuels : sinon les
+    /// tests d'extraction côté interface vérifieraient des PDF périmés.
     #[test]
     fn fixture_reste_coherente() {
-        let committed = std::fs::read(FIXTURE_PDF).expect("cv-sample.pdf absent : lancer regenere_fixture_pdf");
-        assert!(committed == pdf(&fixture()).unwrap(), "cv-sample.pdf est périmé : lancer regenere_fixture_pdf");
+        for template in ALL {
+            let committed = std::fs::read(fixture_pdf(template)).expect("PDF de fixture absent : lancer regenere_fixture_pdf");
+            assert!(committed == pdf(&fixture(template)).unwrap(), "{template:?} : PDF périmé, lancer regenere_fixture_pdf");
+        }
     }
 
     #[test]
     #[ignore]
     fn regenere_fixture_pdf() {
-        std::fs::write(FIXTURE_PDF, pdf(&fixture()).unwrap()).unwrap();
+        for template in ALL {
+            std::fs::write(fixture_pdf(template), pdf(&fixture(template)).unwrap()).unwrap();
+        }
     }
 
     /// Écrit l'aperçu SVG et le PDF du même CV dans `CV_POC_OUT`, pour une
@@ -200,6 +283,19 @@ pub(crate) mod tests {
         }
         std::fs::write(dir.join("export.pdf"), pdf(&data).unwrap()).unwrap();
         println!("{} page(s), problèmes : {:?}", p.stats.page_count, p.issues);
+    }
+
+    /// Écrit l'aperçu SVG de la fixture avec chaque modèle dans `CV_POC_OUT`,
+    /// pour la relecture visuelle des modèles.
+    #[test]
+    #[ignore]
+    fn ecrit_les_modeles_pour_relecture() {
+        let dir = std::path::PathBuf::from(std::env::var("CV_POC_OUT").expect("CV_POC_OUT"));
+        for template in ALL {
+            for (i, svg) in preview(&fixture(template)).unwrap().pages.iter().enumerate() {
+                std::fs::write(dir.join(format!("{}-{}.svg", template.as_str(), i + 1)), svg).unwrap();
+            }
+        }
     }
 
     /// Mesure de latence (critère 3 de la preuve technique : < 300 ms pour
