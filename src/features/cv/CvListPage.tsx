@@ -1,6 +1,6 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { cvHref, hrefOf } from "../../app/routing";
+import { cvHref, goTo, hrefOf } from "../../app/routing";
 import { userMessage } from "../../lib/errors";
 import { cvs, jobTargets, NativeUnavailableError, type CvListItem, type CvTemplate, type JobTarget } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
@@ -49,6 +49,7 @@ export function CvListPage() {
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState<CvListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [duplicating, setDuplicating] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => setState(await load()), []);
@@ -82,10 +83,24 @@ export function CvListPage() {
     setCreating(true);
     try {
       const cv = await cvs.create({ title, targetId: targetId || null, template, start });
-      window.location.hash = cvHref(cv.id);
+      goTo(cvHref(cv.id));
     } catch (error) {
       setFormError(userMessage(error)); // la saisie est conservée
       setCreating(false);
+    }
+  }
+
+  /** Duplique puis ouvre la copie : une copie indépendante se retouche aussitôt. */
+  async function onDuplicate(item: CvListItem) {
+    if (duplicating) return;
+    setDuplicating(item.id);
+    setListError(null);
+    try {
+      const copy = await cvs.duplicate(item.id);
+      goTo(cvHref(copy.id));
+    } catch (error) {
+      setListError(userMessage(error));
+      setDuplicating(null);
     }
   }
 
@@ -144,6 +159,19 @@ export function CvListPage() {
                           {templateInfo(item.template).name} · modifié le {dateFr(item.updatedAt)}
                         </p>
                       </div>
+                      <div className="flex shrink-0 gap-1">
+                      <Button
+                        variant="tertiary"
+                        size="sm"
+                        onClick={() => void onDuplicate(item)}
+                        loading={duplicating === item.id}
+                        loadingLabel="Duplication…"
+                        disabled={duplicating !== null && duplicating !== item.id}
+                        aria-label={`Dupliquer le CV ${item.title}`}
+                        icon={<Copy aria-hidden="true" className="size-4" />}
+                      >
+                        Dupliquer
+                      </Button>
                       <Button
                         variant="danger-tertiary"
                         size="sm"
@@ -153,6 +181,7 @@ export function CvListPage() {
                       >
                         Supprimer
                       </Button>
+                      </div>
                     </li>
                   ))}
                 </ul>

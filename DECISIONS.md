@@ -261,3 +261,17 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Annuler / rétablir** : historique **pur** dans `core/cv/history.ts` (100 étapes) plutôt que Zustand, prévu par la proposition mais inutile ici : un seul écran, un seul état. Les frappes d'un même champ à moins d'une seconde d'intervalle forment une étape. Ctrl+Z / Ctrl+Y remplacent l'annulation native des champs dans l'éditeur (celle-ci ne connaît pas les cases, l'ordre ni la mise en page). L'historique vit le temps de l'écran ; les versions enregistrées viendront en L9.
 - **Glisser-déposer** en HTML natif (aucune dépendance), par une poignée réservée à la souris ; les boutons Monter / Descendre restent l'accès clavier et lecteur d'écran (WCAG 2.5.7). Le **dépôt de fichiers de Tauri est désactivé** (`dragDropEnabled: false`) : sous Windows il capte les événements de glissement et bloque le glisser-déposer HTML. L'application ne reçoit aucun fichier par glisser-déposer (l'import passe par la boîte de dialogue).
 - **Page « Aperçu et export » retirée** : l'aperçu, les exports et la relecture ATS sont dans l'écran du CV ; le CV d'exemple codé en dur (`sampleCv.ts`) disparaît avec elle.
+
+## D-024 — Duplication indépendante, versions figées et immuables (19/12/2026)
+
+**Statut :** validée (L9). Applique A2 et le modèle `cv_version` de la proposition (§6.3).
+
+**Décision :**
+- **Dupliquer** crée un nouveau CV indépendant : même sélection, même ordre, même mise en page, nouvelles entrées. Modifier l'un ne touche jamais l'autre (§5.3). La copie reste une sélection du profil (D-021) : elle suit le profil comme l'original. Les versions ne sont pas copiées, elles documentent l'histoire de l'original.
+- **Une version est un instantané figé** (table `cv_version`, migration 0009) qui contient deux choses :
+  - l'**état enregistrable** du CV (forme de `cv_save`), lu **dans la base** par Rust au moment de l'enregistrement. L'interface ne le fournit pas, ce qui évite de figer un état différent de celui enregistré. L'enregistrement d'une version n'est donc proposé que lorsque tout est enregistré.
+  - le **contenu résolu** prêt à rendre (`CvRenderData`). Il est fourni par l'interface (la résolution du profil vit dans `core/cv/resolve.ts`), validé par Rust contre le modèle de rendu et ses limites, puis gardé **à l'identique** : le JSON reçu est stocké tel quel, car le modèle Rust se sérialise en snake_case pour Typst.
+- **Immuable** : aucune commande ne modifie une version, et un déclencheur SQLite refuse tout `UPDATE` (défense en profondeur). Une version peut être supprimée (après confirmation) et disparaît avec son CV (`ON DELETE CASCADE`). Il y a au plus 100 versions par CV, et le nom et les tailles sont bornés (base et Rust).
+- **Afficher une version** remplace l'aperçu du CV en cours par le contenu figé. Les exports PDF et Word et la relecture ATS portent alors sur la version : c'est le document envoyé à une candidature.
+- **Restaurer une version** reprend la sélection, l'ordre et la mise en page dans le CV. C'est une modification comme une autre : enregistrée automatiquement et annulable par Ctrl+Z, donc sans boîte de confirmation. Le texte est celui du profil actuel (A2 : le profil reste la source). Les éléments supprimés du profil depuis (entrée, élément détaillé, objectif) ne peuvent plus figurer sur le CV : ils sont retirés et signalés, au lieu de faire échouer l'enregistrement.
+- La **comparaison entre versions** est en phase 2 (§16) ; les candidatures (phase 3) se rattacheront à une version (`application.cv_version_id`).

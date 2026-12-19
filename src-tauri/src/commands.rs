@@ -15,6 +15,7 @@ use crate::db::education::{self, Education, EducationInput};
 use crate::db::experience::{self, Experience, ExperienceInput};
 use crate::db::certification::{self, Certification, CertificationInput};
 use crate::db::demo::{self, DemoStatus, MissingNote};
+use crate::db::cv_version::{self, CvVersion, CvVersionInput, CvVersionSummary};
 use crate::db::cv::{self, Cv, CvCreateInput, CvInput, CvSummary};
 use crate::db::language::{self, Language, LanguageInput};
 use crate::db::project::{self, Project, ProjectInput};
@@ -334,6 +335,38 @@ pub fn cv_save(db: State<'_, Db>, id: String, input: CvInput) -> Result<Cv, AppE
 #[tauri::command]
 pub fn cv_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     db.with(|conn| cv::delete(conn, &id))
+}
+
+// --- Duplication et versions (L9) ------------------------------------------------
+
+#[tauri::command]
+pub fn cv_duplicate(db: State<'_, Db>, id: String) -> Result<Cv, AppError> {
+    let id = job_target::parse_id(&id)?;
+    db.with(|conn| cv::duplicate(conn, &id))
+}
+
+#[tauri::command]
+pub fn cv_version_list(db: State<'_, Db>, cv_id: String) -> Result<Vec<CvVersionSummary>, AppError> {
+    let cv_id = job_target::parse_id(&cv_id)?;
+    db.with(|conn| cv_version::list(conn, &cv_id))
+}
+
+#[tauri::command]
+pub fn cv_version_create(db: State<'_, Db>, cv_id: String, input: CvVersionInput) -> Result<CvVersionSummary, AppError> {
+    let cv_id = job_target::parse_id(&cv_id)?;
+    let valid = input.validate()?;
+    db.with(|conn| cv_version::create(conn, &cv_id, valid))
+}
+
+#[tauri::command]
+pub fn cv_version_get(db: State<'_, Db>, id: String) -> Result<CvVersion, AppError> {
+    let id = job_target::parse_id(&id)?;
+    db.with(|conn| cv_version::get(conn, &id))
+}
+
+#[tauri::command]
+pub fn cv_version_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| cv_version::delete(conn, &id))
 }
 
 /// Compile le CV et renvoie l'aperçu SVG, les problèmes détectés et les mesures.

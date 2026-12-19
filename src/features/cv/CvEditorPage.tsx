@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Check, GripVertical, Plus, Redo2, Undo2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, GripVertical, Plus, Redo2, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { hrefOf } from "../../app/routing";
+import { cvHref, goTo, hrefOf } from "../../app/routing";
 import { useLeaveGuard } from "../../app/useRoute";
 import {
   addEntry,
@@ -33,8 +33,9 @@ import {
 import type { ProfileData } from "../../core/profile/gaps";
 import { canRedo, canUndo, createHistory, record, redo, undo } from "../../core/cv/history";
 import { CAUTION_NOTICE, templateInfo } from "../../core/cv/templates";
+import { restoreVersion, suggestedLabel, versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
-import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type JobTarget } from "../../lib/ipc";
+import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type CvVersion, type JobTarget } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { CheckboxField, SelectField, TextField } from "../../ui/Field";
@@ -44,6 +45,7 @@ import { AtsReadback } from "../preview/AtsReadback";
 import { ExportButtons, PreviewPages, PreviewStatus, useCvPreview } from "../preview/CvPreview";
 import { loadProfileData } from "../profile/profileData";
 import { CV_TITLE_MAX } from "./CvListPage";
+import { CvVersions } from "./CvVersions";
 import { LayoutSettings } from "./LayoutSettings";
 import { TemplatePicker } from "./TemplatePicker";
 import { useCvAutosave, type SaveStatus } from "./useCvAutosave";
@@ -188,7 +190,13 @@ function Editor({
   const used = usedSources(draft);
   const name = fullName(data.profile);
   const render = useMemo(() => resolveCv(draft, data), [draft, data]);
-  const preview = useCvPreview(name ? render : null);
+  // Une version affichée remplace l'aperçu du CV en cours : contenu figé, rendu tel quel.
+  const [viewing, setViewing] = useState<CvVersion | null>(null);
+  const shown = viewing ? viewing.render : name ? render : null;
+  const preview = useCvPreview(shown);
+  const [restored, setRestored] = useState<{ message: string; draft: CvDraft } | null>(null);
+  const [duplicating, setDuplicating] = useState(false);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
   const sections = useDragReorder("rubriques", (from, to) => {
     update((d) => moveSectionTo(d, from, to));
     setAnnounce(`Rubrique « ${SECTION_LABEL[draft.sections[from]?.kind ?? "summary"]} » déplacée en position ${to + 1}.`);
@@ -236,6 +244,32 @@ function Editor({
     focusHeading(`${kind}:sur-le-cv`);
   }
 
+  function onRestore(version: CvVersion) {
+    const r = restoreVersion(version.state, index, new Set(targets.map((t) => t.id)));
+    update(() => r.draft);
+    setViewing(null);
+    const lost = [
+      r.dropped > 0 ? `${r.dropped} élément${r.dropped > 1 ? "s" : ""} supprimé${r.dropped > 1 ? "s" : ""} du profil depuis n'${r.dropped > 1 ? "ont" : "a"} pas été repris` : "",
+      r.targetDropped ? "l'objectif visé n'existe plus" : "",
+    ].filter(Boolean);
+    const message = `Version « ${version.label} » restaurée : sélection, ordre et mise en page. Le texte est celui du profil actuel.${lost.length ? ` Attention : ${lost.join(" ; ")}.` : ""} Annuler (Ctrl+Z) revient à l'état précédent.`;
+    setRestored({ message, draft: r.draft });
+    setAnnounce(message);
+  }
+
+  async function onDuplicate() {
+    if (duplicating) return;
+    setDuplicating(true);
+    setDuplicateError(null);
+    try {
+      const copy = await cvs.duplicate(id);
+      goTo(cvHref(copy.id));
+    } catch (error) {
+      setDuplicateError(userMessage(error));
+      setDuplicating(false);
+    }
+  }
+
   const target = targets.find((t) => t.id === draft.targetId);
   const model = templateInfo(draft.template);
   const order = model.recommendedOrder;
@@ -255,8 +289,29 @@ function Editor({
             , ce CV suivra. Chaque modification est enregistrée automatiquement.
           </>
         }
-        actions={back}
+        actions={
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Copy aria-hidden="true" className="size-4" />}
+              loading={duplicating}
+              loadingLabel="Duplication…"
+              disabled={autosave.status.kind !== "saved"}
+              title={autosave.status.kind !== "saved" ? "Disponible dès que les modifications sont enregistrées" : undefined}
+              onClick={() => void onDuplicate()}
+            >
+              Dupliquer ce CV
+            </Button>
+            {back}
+          </div>
+        }
       />
+      {duplicateError && (
+        <Notice tone="danger" role="alert" className="mt-3">
+          {duplicateError}
+        </Notice>
+      )}
       <p role="status" className="sr-only">
         {announce}
       </p>
@@ -290,6 +345,11 @@ function Editor({
                 </Button>
               </div>
               <SaveIndicator status={autosave.status} onRetry={autosave.retry} />
+              {restored && restored.draft === draft && (
+                <Notice tone="info" className="basis-full">
+                  {restored.message}
+                </Notice>
+              )}
             </div>
 
             <Section id="cv-infos" title="Informations générales">
@@ -325,6 +385,20 @@ function Editor({
                 </SelectField>
               </div>
             </Section>
+
+            <CvVersions
+              cvId={id}
+              render={name ? render : null}
+              saved={autosave.status.kind === "saved"}
+              suggestion={suggestedLabel(target?.title)}
+              viewingId={viewing?.id ?? null}
+              onView={(v) => {
+                setViewing(v);
+                setAnnounce(v ? `Aperçu de la version « ${v.label} ».` : "Aperçu du CV en cours.");
+              }}
+              onRestore={onRestore}
+              announce={setAnnounce}
+            />
 
             <Section
               id="cv-modele"
@@ -430,11 +504,24 @@ function Editor({
               <h2 id="cv-apercu-titre" className="font-serif text-xl font-semibold text-ink">
                 Aperçu
               </h2>
-              {name ? (
+              {shown ? (
                 <>
+                  {viewing && (
+                    <Notice tone="info" variant="block">
+                      <span className="flex flex-col items-start gap-2">
+                        <span>
+                          Version « {viewing.label} » du {versionDate(viewing.createdAt)} : contenu figé, tel qu'il a été enregistré. Les exports et la
+                          relecture portent sur cette version.
+                        </span>
+                        <Button size="sm" variant="secondary" onClick={() => setViewing(null)}>
+                          Revenir au CV en cours
+                        </Button>
+                      </span>
+                    </Notice>
+                  )}
                   {preview.kind === "unavailable" ? <DesktopOnly /> : <PreviewStatus state={preview} />}
-                  <ExportButtons data={render} ready={preview.kind === "ready"} />
-                  <AtsReadback data={render} />
+                  <ExportButtons key={viewing?.id ?? "cv"} data={shown} ready={preview.kind === "ready"} />
+                  <AtsReadback key={`ats-${viewing?.id ?? "cv"}`} data={shown} />
                   <PreviewPages state={preview} />
                 </>
               ) : (

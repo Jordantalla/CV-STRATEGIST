@@ -265,3 +265,100 @@ test("modèles : Junior à la création range formation et projets d'abord ; Mod
   await page.getByRole("link", { name: "Tous mes CV" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "CV Junior" })).toContainText("Professionnel moderne");
 });
+
+test("dupliquer : depuis la liste et depuis l'écran du CV, une copie indépendante s'ouvre", async ({ page, backend }) => {
+  fillProfile(backend);
+  await createCv(page);
+  await section(page, "Mise en page").getByRole("radio", { name: "Aéré" }).check();
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+
+  await page.getByRole("button", { name: "Dupliquer ce CV" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Copie de CV Analyste GRC — Stage" })).toBeVisible();
+  await expect(section(page, "Mise en page").getByRole("radio", { name: "Aéré" })).toBeChecked();
+  // La copie se modifie sans toucher l'original.
+  await page.getByLabel("Titre du CV").fill("CV Analyste GRC — CDI junior");
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "CV Analyste GRC — CDI junior" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Tous mes CV" }).click();
+  const list = page.getByRole("list", { name: "CV enregistrés" });
+  await expect(list.getByRole("link")).toHaveText(["CV Analyste GRC — CDI junior", "CV Analyste GRC — Stage"]);
+  await list.getByRole("button", { name: "Dupliquer le CV CV Analyste GRC — Stage" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Copie de CV Analyste GRC — Stage" })).toBeVisible();
+  expect(backend.callsOf("cv_duplicate")).toHaveLength(2);
+});
+
+test("versions : enregistrer, afficher figée (exports sur la version), restaurer puis annuler, supprimer", async ({ page, backend }) => {
+  fillProfile(backend);
+  await createCv(page);
+  const versions = section(page, "Versions enregistrées");
+  await expect(versions.getByText("Aucune version enregistrée pour ce CV.")).toBeVisible();
+
+  // Nom obligatoire.
+  await versions.getByLabel("Nom de la version").fill("");
+  await versions.getByRole("button", { name: "Enregistrer une version" }).click();
+  await expect(versions.getByText("Nommez cette version")).toBeVisible();
+  expect(backend.callsOf("cv_version_create")).toHaveLength(0);
+
+  await versions.getByLabel("Nom de la version").fill("Envoyée à Société fictive");
+  await versions.getByRole("button", { name: "Enregistrer une version" }).click();
+  await expect(versions.getByRole("list", { name: "Versions de ce CV" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "Version « Envoyée à Société fictive » enregistrée." })).toBeAttached();
+  const sent = backend.callsOf("cv_version_create").at(-1) as { input: { render: { layout: { accent: string } } } };
+  expect(sent.input.render.layout.accent).toBe("#1f4e79");
+
+  // Le CV change ensuite : la version garde l'ancienne mise en page et l'ancien contenu.
+  await section(page, "Mise en page").locator("label", { hasText: "Bordeaux" }).click();
+  await rubric(page, "Projets").getByRole("checkbox", { name: "Afficher la rubrique Projets sur ce CV" }).uncheck();
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  // Pendant un enregistrement en attente, une version ne peut pas être prise.
+  await section(page, "Mise en page").getByRole("radio", { name: "Serré" }).check();
+  await expect(versions.getByRole("button", { name: "Enregistrer une version" })).toBeDisabled();
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+
+  type Sent = { data: { layout: { accent: string }; sections: Array<{ title: string }> } } | undefined;
+  const lastPreview = () => (backend.callsOf("cv_preview").at(-1) as Sent)?.data;
+  await versions.getByRole("button", { name: "Afficher la version Envoyée à Société fictive" }).click();
+  const preview = section(page, "Aperçu");
+  await expect(preview.getByText(/Version « Envoyée à Société fictive » du .* contenu figé/)).toBeVisible();
+  await expect.poll(() => lastPreview()?.layout.accent).toBe("#1f4e79");
+  expect(lastPreview()?.sections.map((s) => s.title)).toContain("Projets");
+  await preview.getByRole("button", { name: "Exporter en PDF" }).click();
+  expect((backend.callsOf("cv_export_pdf").at(-1) as { data: { layout: { accent: string } } }).data.layout.accent).toBe("#1f4e79");
+  await preview.getByRole("button", { name: "Revenir au CV en cours" }).click();
+  await expect.poll(() => lastPreview()?.layout.accent).toBe("#7a2335");
+
+  // Restaurer : sélection et mise en page reviennent ; Ctrl+Z annule la restauration.
+  await versions.getByRole("button", { name: "Restaurer la version Envoyée à Société fictive" }).click();
+  await expect(page.getByText(/Version « Envoyée à Société fictive » restaurée/).first()).toBeVisible();
+  await expect(section(page, "Mise en page").getByRole("radio", { name: "Bleu encre" })).toBeChecked();
+  await expect(rubric(page, "Projets").getByRole("checkbox", { name: "Afficher la rubrique Projets sur ce CV" })).toBeChecked();
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  expect((backend.callsOf("cv_save").at(-1) as { input: { layout: { accent: string } } }).input.layout.accent).toBe("#1f4e79");
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(section(page, "Mise en page").getByRole("radio", { name: "Bordeaux" })).toBeChecked();
+
+  // Supprimer : confirmation, puis la liste se vide.
+  await versions.getByRole("button", { name: "Supprimer la version Envoyée à Société fictive" }).click();
+  const dialog = page.getByRole("dialog", { name: "Supprimer cette version ?" });
+  await expect(dialog).toContainText("Le CV n'est pas modifié.");
+  await dialog.getByRole("button", { name: "Supprimer" }).click();
+  await expect(versions.getByText("Aucune version enregistrée pour ce CV.")).toBeVisible();
+});
+
+test("restaurer une version dont des éléments ont été supprimés du profil le signale", async ({ page, backend }) => {
+  fillProfile(backend);
+  await createCv(page);
+  const versions = section(page, "Versions enregistrées");
+  await versions.getByLabel("Nom de la version").fill("Avant ménage");
+  await versions.getByRole("button", { name: "Enregistrer une version" }).click();
+  await expect(versions.getByRole("listitem")).toHaveCount(1);
+  // La compétence disparaît du profil (côté base) ; on recharge l'écran.
+  backend.skills = [];
+  await page.reload();
+  await section(page, "Versions enregistrées").getByRole("button", { name: "Restaurer la version Avant ménage" }).click();
+  await expect(page.getByText(/1 élément supprimé du profil depuis n'a pas été repris/).first()).toBeVisible();
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  const saved = (backend.callsOf("cv_save").at(-1) as { input: { sections: Array<{ kind: string; entries: unknown[] }> } }).input;
+  expect(saved.sections.find((s) => s.kind === "skills")?.entries).toEqual([]);
+});

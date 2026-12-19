@@ -50,3 +50,8 @@ export function resolveHash(hash: string): Resolved {
   if (cv?.[1]) return { kind: "cv", id: cv[1] };
   return { kind: "not-found", path: path.slice(0, 80) };
 }
+
+/** Va à une adresse de l'application (passe par le garde de sortie, comme un lien). */
+export function goTo(href: string) {
+  window.location.hash = href;
+}

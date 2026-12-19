@@ -446,6 +446,8 @@ export const cvs = {
     call("cv_create", cvDocumentSchema, { input }),
   save: (id: string, input: CvSaveInput) => call("cv_save", cvDocumentSchema, { id, input }),
   remove: (id: string) => call("cv_delete", z.null(), { id }),
+  /** Copie indépendante (sélection, ordre, mise en page) ; les versions ne sont pas copiées. */
+  duplicate: (id: string) => call("cv_duplicate", cvDocumentSchema, { id }),
 };
 
 // --- Rendu des CV (P0.3) ------------------------------------------------------
@@ -460,18 +462,78 @@ export interface CvEntry {
 
 /** `breakBefore` : la rubrique commence sur une nouvelle page. */
 export type CvSection =
-  | { kind: "text"; title: string; text: string; breakBefore?: boolean }
-  | { kind: "entries"; title: string; entries: CvEntry[]; breakBefore?: boolean }
-  | { kind: "list"; title: string; items: string[]; breakBefore?: boolean };
+  | { kind: "text"; title: string; text: string; breakBefore?: boolean | undefined }
+  | { kind: "entries"; title: string; entries: CvEntry[]; breakBefore?: boolean | undefined }
+  | { kind: "list"; title: string; items: string[]; breakBefore?: boolean | undefined };
 
 export interface CvRenderData {
   /** Absent : modèle par défaut (ATS minimaliste). */
-  template?: CvTemplate;
+  template?: CvTemplate | undefined;
   lang: "fr" | "en";
   person: { name: string; headline: string | null; contacts: string[] };
-  layout: { fontSize: number; marginMm: number; accent: string; maxPages: number; bodyFont?: CvLayout["bodyFont"]; spacing?: CvLayout["spacing"] };
+  layout: { fontSize: number; marginMm: number; accent: string; maxPages: number; bodyFont?: CvLayout["bodyFont"] | undefined; spacing?: CvLayout["spacing"] | undefined };
   sections: CvSection[];
 }
+
+/** Contenu figé relu depuis une version : vérifié avant d'être affiché ou rendu. */
+const renderEntrySchema = z.object({ title: z.string(), org: z.string().nullable(), place: z.string().nullable(), period: z.string(), bullets: z.array(z.string()) });
+const renderDataSchema: z.ZodType<CvRenderData> = z.object({
+  template: z.enum(CV_TEMPLATES).optional(),
+  lang: z.enum(["fr", "en"]),
+  person: z.object({ name: z.string(), headline: z.string().nullable(), contacts: z.array(z.string()) }),
+  layout: z.object({
+    fontSize: z.number(),
+    marginMm: z.number(),
+    accent: z.string(),
+    maxPages: z.number(),
+    bodyFont: z.enum(BODY_FONTS).optional(),
+    spacing: z.enum(SPACINGS).optional(),
+  }),
+  sections: z.array(
+    z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("text"), title: z.string(), text: z.string(), breakBefore: z.boolean().optional() }),
+      z.object({ kind: z.literal("entries"), title: z.string(), entries: z.array(renderEntrySchema), breakBefore: z.boolean().optional() }),
+      z.object({ kind: z.literal("list"), title: z.string(), items: z.array(z.string()), breakBefore: z.boolean().optional() }),
+    ]),
+  ),
+});
+
+// --- Versions des CV (L9) -------------------------------------------------------
+
+export const VERSION_LABEL_MAX = 80;
+export const VERSIONS_MAX = 100;
+
+const versionSummarySchema = z.object({ id: z.string(), cvId: z.string(), label: z.string(), createdAt: z.string() });
+export type CvVersionSummary = z.infer<typeof versionSummarySchema>;
+
+const cvStateSchema: z.ZodType<CvSaveInput> = z.object({
+  title: z.string(),
+  targetId: z.string().nullable(),
+  template: z.enum(CV_TEMPLATES),
+  layout: cvLayoutSchema,
+  contacts: z.array(z.enum(CONTACT_KINDS)),
+  sections: z.array(
+    z.object({
+      kind: z.enum(CV_SECTION_KINDS),
+      title: z.string(),
+      included: z.boolean(),
+      pageBreakBefore: z.boolean(),
+      entries: z.array(z.object({ sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()) })),
+    }),
+  ),
+});
+
+const versionSchema = versionSummarySchema.extend({ state: cvStateSchema, render: renderDataSchema });
+export type CvVersion = z.infer<typeof versionSchema>;
+
+export const cvVersions = {
+  list: (cvId: string) => call("cv_version_list", z.array(versionSummarySchema), { cvId }),
+  /** Fige le CV tel qu'il est enregistré, avec son contenu résolu `render`. */
+  create: (cvId: string, label: string, render: CvRenderData) =>
+    call("cv_version_create", versionSummarySchema, { cvId, input: { label, render } }),
+  get: (id: string) => call("cv_version_get", versionSchema, { id }),
+  remove: (id: string) => call("cv_version_delete", z.null(), { id }),
+};
 
 const issueSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("overflow"), page_count: z.number(), max_pages: z.number() }),

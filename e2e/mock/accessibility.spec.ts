@@ -46,6 +46,14 @@ test("aucune violation WCAG A/AA détectée automatiquement : écran d'un CV", a
   await page.getByText("Éléments affichés : 1 sur 1").click();
   expect(await violations(page)).toEqual([]);
 
+  // Une version enregistrée, affichée dans l'aperçu.
+  const versions = section(page, "Versions enregistrées");
+  await versions.getByLabel("Nom de la version").fill("Version fictive");
+  await versions.getByRole("button", { name: "Enregistrer une version" }).click();
+  await versions.getByRole("button", { name: "Afficher la version Version fictive" }).click();
+  await expect(page.getByRole("button", { name: "Revenir au CV en cours" })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
   // État invalide : non enregistré, erreurs reliées aux champs.
   await page.getByLabel("Titre du CV").fill("");
   await expect(page.getByRole("alert").filter({ hasText: "Non enregistré" })).toBeVisible();

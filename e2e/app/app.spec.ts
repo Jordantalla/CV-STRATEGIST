@@ -287,6 +287,56 @@ test("rendu Typst réel dans l'éditeur : saut de page, débordement et page peu
   await expect(page.getByText("Aucun CV pour le moment.")).toBeVisible();
 });
 
+test("versions et duplication : instantané figé dans SQLite, rendu Typst de la version, restauration, copie indépendante", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Mes CV");
+  await page.getByLabel("Titre du CV").fill("CV fictif versionné");
+  await page.getByRole("button", { name: "Créer le CV" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "CV fictif versionné" })).toBeVisible();
+  const versions = section(page, "Versions enregistrées");
+  const layout = section(page, "Mise en page");
+  await expect(page.getByText("Tout est enregistré")).toBeVisible();
+  await versions.getByLabel("Nom de la version").fill("Envoyée à Société fictive");
+  await versions.getByRole("button", { name: "Enregistrer une version" }).click();
+  await expect(versions.getByRole("listitem")).toHaveCount(1);
+
+  // Le CV change : police serif et deux pages visées → une.
+  await layout.getByLabel("Police du texte").selectOption("serif");
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+
+  // Après rechargement (relu depuis SQLite), la version est là et se rend telle qu'enregistrée par Typst.
+  await page.reload();
+  await expect(layout.getByLabel("Police du texte")).toHaveValue("serif");
+  await versions.getByRole("button", { name: "Afficher la version Envoyée à Société fictive" }).click();
+  const render = section(page, "Aperçu");
+  await expect(render.getByText(/contenu figé/)).toBeVisible();
+  await expect(render.getByRole("img", { name: "Page 1 de l'aperçu du CV" })).toHaveAttribute("src", /^data:image\/svg\+xml/);
+  await render.getByRole("button", { name: "Relire le PDF comme un ATS" }).click();
+  await expect(render.getByText(/Texte lisible : \d+ éléments retrouvés dans l'ordre/)).toBeVisible();
+  await render.getByRole("button", { name: "Revenir au CV en cours" }).click();
+
+  // Restaurer : la police d'origine revient et s'enregistre dans SQLite.
+  await versions.getByRole("button", { name: "Restaurer la version Envoyée à Société fictive" }).click();
+  await expect(layout.getByLabel("Police du texte")).toHaveValue("sans");
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  await page.reload();
+  await expect(layout.getByLabel("Police du texte")).toHaveValue("sans");
+
+  // Dupliquer : la copie s'ouvre, sans les versions de l'original.
+  await page.getByRole("button", { name: "Dupliquer ce CV" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Copie de CV fictif versionné" })).toBeVisible();
+  await expect(versions.getByText("Aucune version enregistrée pour ce CV.")).toBeVisible();
+
+  // Nettoyage : supprimer les deux CV supprime aussi la version (cascade).
+  await page.getByRole("link", { name: "Tous mes CV" }).click();
+  for (const title of ["Copie de CV fictif versionné", "CV fictif versionné"]) {
+    await page.getByRole("button", { name: `Supprimer le CV ${title}`, exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+    await expect(page.getByRole("button", { name: `Supprimer le CV ${title}`, exact: true })).toHaveCount(0);
+  }
+  await expect(page.getByText("Aucun CV pour le moment.")).toBeVisible();
+});
+
 test("clé d'API : écrite dans le Gestionnaire d'identification, jamais réaffichée, puis supprimée", async ({ app }) => {
   await open(app.page, "Paramètres");
   const panel = section(app.page, /Clé d'API/);

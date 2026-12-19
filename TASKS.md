@@ -253,5 +253,16 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Glisser-déposer avec la vraie souris de Windows : non fait (seul le pipeline de glissement de WebView2 a été piloté)
 - [ ] Fermer la fenêtre dans les 0,8 s qui suivent une modification peut perdre cette dernière modification (le départ vers une autre page, lui, l'envoie)
 - [ ] Alerte « incohérence » de §5.2 (styles incohérents entre entrées) : non couverte, les modèles imposent un style unique
-- [ ] Duplication et historique des versions : lot L9
+- [x] Duplication et historique des versions : faits en L9
+
+### L9 — Duplication, versions, historique
+- [x] Duplication d'un CV (§5.1, §5.3) : copie indépendante (sélection, ordre, mise en page, coordonnées), titre « Copie de … », nouvelles entrées ; depuis la liste « Mes CV » et depuis l'écran du CV ; la copie s'ouvre aussitôt ; les versions de l'original ne sont pas copiées
+- [x] Migration `0009_cv_version.sql` : versions figées (état enregistrable + contenu résolu), **immuables** (déclencheur SQLite qui refuse toute modification), supprimées avec leur CV ; nom 1 à 80 caractères, 100 versions au plus par CV, tailles bornées
+- [x] L'état d'une version est lu **dans la base** (jamais fourni par l'interface) ; le contenu résolu est validé contre le modèle de rendu Rust puis gardé à l'identique
+- [x] Écran du CV, rubrique « Versions enregistrées » : nommer et enregistrer (seulement quand tout est enregistré), afficher une version figée dans l'aperçu (exports et relecture ATS portent sur elle), restaurer (sélection, ordre, mise en page ; annulable par Ctrl+Z), supprimer avec confirmation
+- [x] Restauration sûre : les éléments supprimés du profil depuis (entrées, éléments détaillés, objectif) sont retirés et signalés, au lieu de faire échouer l'enregistrement
+- [x] Tests : Rust 110 réussis (duplication indépendante, version figée et immuable, cascade, limites) · Vitest 195 réussis (1 ignoré) · e2e simulés **suite complète** 93/93 (duplication, versions, restauration avec éléments supprimés) · e2e application réelle 11/11 (version relue depuis SQLite, rendue par Typst et relue comme un ATS, restauration enregistrée, copie sans versions, cascade) · Clippy, lint et types OK ; axe 0 violation avec une version affichée
+- [x] Vérifié dans l'application réelle, instance isolée et profil fictif : version enregistrée puis affichée (aperçu figé dans l'ancienne couleur pendant que le CV a changé) ; 1366 px
+- [ ] Comparaison entre versions : phase 2 de la spécification
+- [ ] Une version garde le texte d'origine pour l'aperçu et l'export ; la **restaurer** reprend la sélection et la mise en page, avec le texte actuel du profil (les reformulations propres à un CV viendront plus tard)
 

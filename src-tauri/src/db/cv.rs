@@ -268,7 +268,7 @@ pub struct CvCreateInput {
 }
 
 /// État complet du CV, enregistré en une fois.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CvInput {
     pub title: String,
@@ -280,7 +280,7 @@ pub struct CvInput {
     pub sections: Vec<SectionInput>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SectionInput {
     pub kind: SectionKind,
@@ -291,7 +291,7 @@ pub struct SectionInput {
     pub entries: Vec<EntryInput>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EntryInput {
     pub source_type: SourceType,
@@ -623,12 +623,86 @@ pub fn create(conn: &mut Connection, input: ValidCvCreate) -> Result<Cv, AppErro
     Ok(cv)
 }
 
+impl From<&Cv> for CvInput {
+    /// État enregistrable d'un CV, tel qu'il est stocké (duplication, versions).
+    fn from(cv: &Cv) -> Self {
+        Self {
+            title: cv.title.clone(),
+            target_id: cv.target_id.clone(),
+            template: cv.template,
+            layout: cv.layout.clone(),
+            contacts: cv.contacts.clone(),
+            sections: cv
+                .sections
+                .iter()
+                .map(|s| SectionInput {
+                    kind: s.kind,
+                    title: s.title.clone(),
+                    included: s.included,
+                    page_break_before: s.page_break_before,
+                    entries: s
+                        .entries
+                        .iter()
+                        .map(|e| EntryInput {
+                            source_type: e.source_type,
+                            source_id: e.source_id.clone(),
+                            hidden_items: e.hidden_items.clone(),
+                        })
+                        .collect(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// Titre d'une copie : « Copie de … », dans la limite de longueur.
+fn copy_title(title: &str) -> String {
+    format!("Copie de {title}").chars().take(TITLE_MAX).collect::<String>().trim_end().to_string()
+}
+
+/// Duplique un CV (L9, §5.1 et §5.3) : nouveau document indépendant, même
+/// sélection, même ordre, même mise en page. Les versions ne sont pas copiées :
+/// elles appartiennent à l'original.
+pub fn duplicate(conn: &mut Connection, id: &Uuid) -> Result<Cv, AppError> {
+    let tx = conn.transaction()?;
+    let original = get(&tx, id)?;
+    let mut input = CvInput::from(&original);
+    input.title = copy_title(&original.title);
+    let valid = input.validate().map_err(|e| {
+        log::error!("CV enregistré invalide à la duplication : {e:?}");
+        AppError::Storage
+    })?;
+    let new_id = Uuid::now_v7();
+    let cv_id = new_id.to_string();
+    tx.execute(
+        "INSERT INTO cv_document (id, title, target_id, template) VALUES (?1, ?2, ?3, ?4)",
+        params![cv_id, valid.title, valid.target_id.map(|t| t.to_string()), valid.template.as_str()],
+    )?;
+    for (order, (kind, title)) in initial_sections(valid.template).into_iter().enumerate() {
+        tx.execute(
+            "INSERT INTO cv_section (id, cv_id, kind, title, included, sort_order) VALUES (?1, ?2, ?3, ?4, 1, ?5)",
+            params![Uuid::now_v7().to_string(), cv_id, kind.as_str(), title, order as i64],
+        )?;
+    }
+    write(&tx, &new_id, &valid)?;
+    let cv = get(&tx, &new_id)?;
+    tx.commit()?;
+    Ok(cv)
+}
+
 /// Enregistre l'état complet du CV en une transaction. Les entrées conservées
-/// gardent leur identifiant (les reformulations du lot L9 s'y rattacheront).
+/// gardent leur identifiant (les reformulations s'y rattacheront).
 pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppError> {
     let tx = conn.transaction()?;
+    write(&tx, id, &input)?;
+    let cv = get(&tx, id)?;
+    tx.commit()?;
+    Ok(cv)
+}
+
+fn write(tx: &Connection, id: &Uuid, input: &ValidCv) -> Result<(), AppError> {
     let cv_id = id.to_string();
-    check_target(&tx, input.target_id.as_ref())?;
+    check_target(tx, input.target_id.as_ref())?;
     let changed = tx.execute(
         "UPDATE cv_document SET title = ?2, target_id = ?3, template = ?4, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1",
         params![cv_id, input.title, input.target_id.map(|t| t.to_string()), input.template.as_str()],
@@ -636,13 +710,13 @@ pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppE
     if changed == 0 {
         return Err(AppError::NotFound);
     }
-    write_layout(&tx, &cv_id, &input.layout)?;
+    write_layout(tx, &cv_id, &input.layout)?;
 
     // Les sources et les éléments masqués doivent exister (et l'élément
     // appartenir à l'expérience) : sinon rien n'est enregistré.
     for s in &input.sections {
         for e in &s.entries {
-            if !exists(&tx, e.source_type.table(), &e.source_id)? {
+            if !exists(tx, e.source_type.table(), &e.source_id)? {
                 return Err(invalid("entries", "unknown_source"));
             }
             for item in &e.hidden_items {
@@ -658,7 +732,7 @@ pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppE
         }
     }
 
-    set_contacts(&tx, &cv_id, &input.contacts)?;
+    set_contacts(tx, &cv_id, &input.contacts)?;
 
     for (order, s) in input.sections.iter().enumerate() {
         let section_id: String = tx
@@ -676,7 +750,7 @@ pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppE
         let wanted: HashSet<(SourceType, String)> =
             s.entries.iter().map(|e| (e.source_type, e.source_id.to_string())).collect();
         let mut existing = HashMap::new();
-        for (entry_id, source_type, source_id) in section_entries(&tx, &section_id)? {
+        for (entry_id, source_type, source_id) in section_entries(tx, &section_id)? {
             if wanted.contains(&(source_type, source_id.clone())) {
                 existing.insert((source_type, source_id), entry_id);
             } else {
@@ -691,7 +765,7 @@ pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppE
                     tx.execute("UPDATE cv_entry SET sort_order = ?2 WHERE id = ?1", params![entry_id, i as i64])?;
                     entry_id.clone()
                 }
-                None => insert_entry(&tx, &section_id, e.source_type, &source_id, i)?,
+                None => insert_entry(tx, &section_id, e.source_type, &source_id, i)?,
             };
             tx.execute("DELETE FROM cv_hidden_item WHERE entry_id = ?1", [&entry_id])?;
             for item in &e.hidden_items {
@@ -699,10 +773,7 @@ pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppE
             }
         }
     }
-
-    let cv = get(&tx, id)?;
-    tx.commit()?;
-    Ok(cv)
+    Ok(())
 }
 
 pub fn delete(conn: &Connection, id: &str) -> Result<(), AppError> {
@@ -906,6 +977,51 @@ mod tests {
             assert!(serde_json::from_value::<CvInput>(value).is_err(), "{field}");
         }
         assert_eq!(get(&conn, &parse_id(&cv.id).unwrap()).unwrap().layout.font_size, 11.5);
+    }
+
+    #[test]
+    fn dupliquer_cree_une_copie_independante() {
+        let mut conn = open_in_memory();
+        let ids = profile(&mut conn);
+        let cv = create_cv(&mut conn, "full");
+        // L'état lu se convertit fidèlement en entrée d'enregistrement.
+        assert_eq!(serde_json::to_value(CvInput::from(&cv)).unwrap(), as_input(&cv));
+
+        let mut value = as_input(&cv);
+        value["layout"]["accent"] = json!("#1d5c45");
+        value["sections"][2]["pageBreakBefore"] = json!(true);
+        value["sections"][0]["included"] = json!(false);
+        value["contacts"] = json!(["email", "github"]);
+        let cv = save_json(&mut conn, &cv, value).unwrap();
+
+        let copy = duplicate(&mut conn, &parse_id(&cv.id).unwrap()).unwrap();
+        assert_ne!(copy.id, cv.id);
+        assert_eq!(copy.title, "Copie de CV Analyste GRC — Stage");
+        let mut same = as_input(&copy);
+        same["title"] = json!(cv.title);
+        assert_eq!(same, as_input(&cv), "même sélection, même ordre, même mise en page");
+        let entry_ids = |c: &Cv| c.sections.iter().flat_map(|s| s.entries.iter().map(|e| e.id.clone())).collect::<HashSet<_>>();
+        assert!(entry_ids(&copy).is_disjoint(&entry_ids(&cv)), "nouvelles entrées, pas de partage");
+
+        // Modifier la copie ne touche pas l'original, et inversement.
+        let mut value = as_input(&copy);
+        value["sections"][1]["entries"] = json!([]);
+        value["layout"]["fontSize"] = json!(9.5);
+        save_json(&mut conn, &copy, value).unwrap();
+        let original = get(&conn, &parse_id(&cv.id).unwrap()).unwrap();
+        assert_eq!(original, cv);
+        delete(&conn, &cv.id).unwrap();
+        let copy = get(&conn, &parse_id(&copy.id).unwrap()).unwrap();
+        assert_eq!(copy.layout.font_size, 9.5);
+        // La copie suit toujours le profil (sélection, pas copie du contenu).
+        assert!(sources(&copy, SectionKind::Skills).contains(&ids.skill));
+
+        // Titre long : « Copie de » reste dans la limite.
+        let long = create(&mut conn, input::<CvCreateInput>(json!({ "title": "x".repeat(TITLE_MAX), "start": "empty" })).validate().unwrap()).unwrap();
+        let long_copy = duplicate(&mut conn, &parse_id(&long.id).unwrap()).unwrap();
+        assert_eq!(long_copy.title.chars().count(), TITLE_MAX);
+        assert!(long_copy.title.starts_with("Copie de x"));
+        assert_eq!(duplicate(&mut conn, &Uuid::now_v7()), Err(AppError::NotFound));
     }
 
     #[test]

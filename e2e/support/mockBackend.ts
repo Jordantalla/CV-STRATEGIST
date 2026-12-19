@@ -77,6 +77,8 @@ export class MockBackend {
   demoItems = 0;
   /** CV (L6) : structure enregistrée, comme `cv_get` la renvoie. */
   cvs: Array<Record<string, unknown> & { id: string; sections: Array<Record<string, unknown>> }> = [];
+  /** Versions figées (L9) : jamais modifiées, supprimées avec leur CV. */
+  versions: Array<{ id: string; cvId: string; label: string; createdAt: string; state: Record<string, unknown>; render: unknown }> = [];
 
   static emptyProfile(): Record<string, unknown> {
     const contacts = Object.fromEntries(
@@ -376,6 +378,67 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
     this.on("cv_delete", (args) => {
       findCv(args.id);
       this.cvs = this.cvs.filter((c) => c.id !== args.id);
+      this.versions = this.versions.filter((v) => v.cvId !== args.id);
+      return null;
+    });
+    // État enregistrable d'un CV (forme de cv_save), comme `CvInput::from` côté Rust.
+    const stateOf = (cv: Record<string, unknown> & { sections: Array<Record<string, unknown>> }) => ({
+      title: cv.title,
+      targetId: cv.targetId,
+      template: cv.template,
+      layout: cv.layout,
+      contacts: cv.contacts,
+      sections: cv.sections.map((s) => ({
+        kind: s.kind,
+        title: s.title,
+        included: s.included,
+        pageBreakBefore: s.pageBreakBefore,
+        entries: (s.entries as Array<Record<string, unknown>>).map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: e.hiddenItems })),
+      })),
+    });
+    this.on("cv_duplicate", (args) => {
+      const original = findCv(args.id);
+      let n = 0;
+      const copy = {
+        ...structuredClone(stateOf(original)),
+        id: `0193f000-0000-7000-a000-${String(this.cvs.length + 101).padStart(12, "0")}`,
+        title: `Copie de ${String(original.title)}`.slice(0, 120),
+        createdAt: now,
+        updatedAt: now,
+      };
+      copy.sections = copy.sections.map((s) => ({ ...s, entries: s.entries.map((e) => ({ id: `copie-${++n}`, ...e })) }));
+      this.cvs.unshift(copy as unknown as (typeof this.cvs)[number]);
+      return copy;
+    });
+    const summary = ({ id, cvId, label, createdAt }: (typeof this.versions)[number]) => ({ id, cvId, label, createdAt });
+    this.on("cv_version_list", (args) => {
+      findCv(args.cvId);
+      return this.versions.filter((v) => v.cvId === args.cvId).reverse().map(summary);
+    });
+    this.on("cv_version_create", (args) => {
+      const cv = findCv(args.cvId);
+      const input = args.input as { label: string; render: unknown };
+      if (!input.label.trim()) throw new IpcError({ kind: "validation", field: "label", code: "required" });
+      if (input.label.trim().length > 80) throw new IpcError({ kind: "validation", field: "label", code: "too_long" });
+      const v = {
+        id: `0193f000-0000-7000-b000-${String(this.versions.length + 1).padStart(12, "0")}`,
+        cvId: cv.id,
+        label: input.label.trim(),
+        createdAt: `2026-12-19T0${Math.min(9, this.versions.length)}:30:00.000Z`,
+        state: structuredClone(stateOf(cv)),
+        render: structuredClone(input.render),
+      };
+      this.versions.push(v);
+      return summary(v);
+    });
+    this.on("cv_version_get", (args) => {
+      const v = this.versions.find((x) => x.id === args.id);
+      if (!v) throw new IpcError({ kind: "not_found" });
+      return structuredClone(v);
+    });
+    this.on("cv_version_delete", (args) => {
+      if (!this.versions.some((x) => x.id === args.id)) throw new IpcError({ kind: "not_found" });
+      this.versions = this.versions.filter((x) => x.id !== args.id);
       return null;
     });
     this.on("cv_preview", () => ({
