@@ -1,3 +1,4 @@
+import { defaultLayout } from "./layout";
 import { describe, expect, it } from "vitest";
 import type { Certification, Education, Experience, Language, Profile, Project, Skill } from "../../lib/ipc";
 import type { ProfileData } from "../profile/gaps";
@@ -123,11 +124,13 @@ const draft = (sections: Partial<Record<CvDraft["sections"][number]["kind"], { i
   title: "CV",
   targetId: null,
   template: "ats_minimal",
+  layout: defaultLayout("ats_minimal"),
   contacts: ["email", "city", "country", "linkedin"],
   sections: (["summary", "experience", "education", "projects", "certifications", "skills", "languages"] as const).map((kind) => ({
     kind,
     title: sections[kind]?.title ?? kind,
     included: sections[kind]?.included ?? true,
+    pageBreakBefore: false,
     entries: sections[kind]?.entries ?? [],
   })),
 });
@@ -244,5 +247,17 @@ describe("rendu du CV", () => {
     const modern = resolveCv({ ...d, template: "modern" }, data);
     expect([ats.template, modern.template]).toEqual(["ats_minimal", "modern"]);
     expect(modern.sections).toEqual(ats.sections);
+  });
+});
+
+describe("mise en page", () => {
+  it("transmet les réglages du CV et les sauts de page demandés", () => {
+    const d = draft({});
+    const layout = { ...d.layout, fontSize: 11, bodyFont: "serif" as const, spacing: "airy" as const };
+    const sections = d.sections.map((s) => (s.kind === "summary" ? { ...s, pageBreakBefore: true } : s));
+    const r = resolveCv({ ...d, layout, sections }, data);
+    expect(r.layout).toEqual(layout);
+    expect(r.sections.find((s) => s.title === "summary")?.breakBefore).toBe(true);
+    expect(r.sections.filter((s) => s.breakBefore)).toHaveLength(1);
   });
 });

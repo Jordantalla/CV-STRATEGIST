@@ -12,11 +12,13 @@ export function toDraft(cv: CvDocument): CvDraft {
     title: cv.title,
     targetId: cv.targetId,
     template: cv.template,
+    layout: { ...cv.layout },
     contacts: [...cv.contacts],
     sections: cv.sections.map((s) => ({
       kind: s.kind,
       title: s.title,
       included: s.included,
+      pageBreakBefore: s.pageBreakBefore,
       entries: s.entries.map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: [...e.hiddenItems] })),
     })),
   };
@@ -38,11 +40,25 @@ function withSection(d: CvDraft, kind: CvSectionKind, change: (s: DraftSection) 
 
 export const moveSection = (d: CvDraft, index: number, delta: number): CvDraft => ({ ...d, sections: move(d.sections, index, delta) });
 
-export const updateSection = (d: CvDraft, kind: CvSectionKind, patch: Partial<Pick<DraftSection, "title" | "included">>): CvDraft =>
+export const updateSection = (d: CvDraft, kind: CvSectionKind, patch: Partial<Pick<DraftSection, "title" | "included" | "pageBreakBefore">>): CvDraft =>
   withSection(d, kind, (s) => ({ ...s, ...patch }));
 
 export const moveEntry = (d: CvDraft, kind: CvSectionKind, index: number, delta: number): CvDraft =>
   withSection(d, kind, (s) => ({ ...s, entries: move(s.entries, index, delta) }));
+
+/** Déplace un élément à une position donnée (glisser-déposer). Indices hors bornes : liste inchangée. */
+export function moveTo<T>(list: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return [...list];
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item as T);
+  return next;
+}
+
+export const moveSectionTo = (d: CvDraft, from: number, to: number): CvDraft => ({ ...d, sections: moveTo(d.sections, from, to) });
+
+export const moveEntryTo = (d: CvDraft, kind: CvSectionKind, from: number, to: number): CvDraft =>
+  withSection(d, kind, (s) => ({ ...s, entries: moveTo(s.entries, from, to) }));
 
 export const removeEntry = (d: CvDraft, kind: CvSectionKind, index: number): CvDraft =>
   withSection(d, kind, (s) => ({ ...s, entries: s.entries.filter((_, i) => i !== index) }));

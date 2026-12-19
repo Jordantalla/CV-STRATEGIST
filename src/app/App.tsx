@@ -10,7 +10,6 @@ import { ProfilePage } from "../features/profile/ProfilePage";
 import { ProjectsPage } from "../features/profile/ProjectsPage";
 import { SkillsPage } from "../features/profile/SkillsPage";
 import { ImportPage } from "../features/import/ImportPage";
-import { PreviewPage } from "../features/preview/PreviewPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { TargetsPage } from "../features/targets/TargetsPage";
 import { Button } from "../ui/Button";
@@ -32,7 +31,6 @@ const PAGES: Record<RouteId, () => ReactNode> = {
   objectifs: () => <TargetsPage />,
   importer: () => <ImportPage />,
   cv: () => <CvListPage />,
-  apercu: () => <PreviewPage />,
   parametres: () => <SettingsPage />,
 };
 

@@ -59,7 +59,7 @@ export const CONTACT_LABEL: Record<ContactKind, string> = {
 };
 
 /** Mise en page par défaut, en attendant les réglages de l'éditeur (lot L8). */
-export const DEFAULT_LAYOUT: CvRenderData["layout"] = { fontSize: 10.5, marginMm: 18, accent: "#1f4e79", maxPages: 2 };
+
 
 const LINE_MAX = 300;
 
@@ -290,14 +290,15 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
   for (const s of draft.sections) {
     if (!s.included) continue;
     const title = s.title.trim() || SECTION_LABEL[s.kind];
+    const brk = s.pageBreakBefore ? { breakBefore: true } : {};
     if (s.kind === "summary") {
-      if (d.profile.careerSummary) sections.push({ kind: "text", title, text: d.profile.careerSummary });
+      if (d.profile.careerSummary) sections.push({ kind: "text", title, text: d.profile.careerSummary, ...brk });
     } else if (s.kind === "skills" || s.kind === "languages") {
       const items = s.entries.map(listItem).filter((x): x is string => x !== null);
-      if (items.length > 0) sections.push({ kind: "list", title, items });
+      if (items.length > 0) sections.push({ kind: "list", title, items, ...brk });
     } else {
       const entries = s.entries.map(entry).filter((x): x is RenderEntry => x !== null);
-      if (entries.length > 0) sections.push({ kind: "entries", title, entries });
+      if (entries.length > 0) sections.push({ kind: "entries", title, entries, ...brk });
     }
   }
 
@@ -305,7 +306,7 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
     lang: "fr",
     person: { name: fullName(d.profile), headline: d.profile.headline, contacts: contactLines(draft.contacts, d.profile.contacts) },
     template: draft.template,
-    layout: DEFAULT_LAYOUT,
+    layout: { ...draft.layout },
     sections,
   };
 }

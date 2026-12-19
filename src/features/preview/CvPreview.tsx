@@ -29,6 +29,8 @@ function issueText(issue: LayoutIssue): string {
       return `Police de ${issue.smallest_pt} pt : en dessous de 9 pt, la lecture devient difficile.`;
     case "outside_margins":
       return `Page ${issue.page} : un texte sort des marges (« ${issue.excerpt}… »).`;
+    case "sparse_page":
+      return `La page ${issue.page} n'est remplie qu'à ${Math.round(issue.fill_ratio * 100)} % avant la page suivante : vérifiez les sauts de page.`;
   }
 }
 

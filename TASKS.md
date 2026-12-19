@@ -237,5 +237,21 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Vérifié dans l'application réelle, instance isolée et profil fictif : création avec le modèle Junior (ordre conseillé, une page), passage au modèle moderne (avertissement, aperçu), relecture visuelle des trois modèles ; 1366 et 1024 px
 - [ ] Rendu du .docx dans Word : non vérifié visuellement (structure et texte vérifiés par les tests)
 - [ ] Suite e2e simulée complète : non relancée en entier (suites touchées seulement)
-- [ ] Couleur, polices et marges réglables : lot L8 ; modèles 4 à 7 de la spécification : hors MVP
+- [x] Couleur, polices et marges réglables : faits en L8 ; modèles 4 à 7 de la spécification : hors MVP
+
+### L8 — Éditeur : aperçu en direct, mise en page, annuler/rétablir, enregistrement automatique
+- [x] Migration `0008_cv_layout.sql` : taille du texte, marges, couleur d'accent, police, espacement, pages visées pour chaque CV ; saut de page avant une rubrique ; valeurs fermées vérifiées par SQLite (CHECK) et par Rust (valeur hors liste refusée, champ inconnu refusé)
+- [x] Réglages de mise en page dans l'écran du CV, aperçu Typst mis à jour aussitôt ; six couleurs d'accent toutes à un contraste ≥ 4,5:1 sur blanc (testé) ; Junior vise une page par défaut
+- [x] Modèles Typst : police du texte, facteur d'espacement et saut de page (`pagebreak(weak: true)`) ; PDF de référence inchangés avec les réglages par défaut
+- [x] Enregistrement automatique 0,8 s après la dernière modification, seulement si le CV est valide ; un envoi à la fois ; la réponse n'écrase pas une saisie faite pendant l'envoi ; échec affiché sans nouvelle tentative en boucle, « Réessayer » ; envoi de la dernière modification en quittant l'écran ; confirmation avant de quitter un CV invalide
+- [x] Annuler / Rétablir (boutons, Ctrl+Z, Ctrl+Y, Ctrl+Maj+Z) : historique pur de 100 étapes, frappes d'un même champ regroupées
+- [x] Glisser-déposer des rubriques et des entrées (poignée, repère de dépôt, annonce) ; Monter / Descendre conservés pour le clavier ; dépôt de fichiers de Tauri désactivé (`dragDropEnabled: false`), sans quoi WebView2 bloque le glisser-déposer HTML
+- [x] Alerte « page peu remplie avant la suivante » (saut de page mal placé, mauvaise répartition) en plus du débordement, de la dernière page presque vide, de la police trop petite et du texte hors marges
+- [x] Page de démonstration « Aperçu et export » retirée (D-021) : exports et relecture ATS dans l'écran du CV ; tests correspondants réécrits sur l'éditeur
+- [x] Tests : Rust 106 réussis · Vitest 192 réussis (1 ignoré) · e2e simulés **suite complète** 90/90 · e2e application réelle 10/10 (réglages relus depuis SQLite après rechargement, saut de page Typst réel → 2 pages, débordement et page peu remplie signalés, Ctrl+Z, relecture ATS) · Clippy, lint et types OK ; axe 0 violation sur l'écran d'un CV, état invalide compris
+- [x] Vérifié dans l'application réelle, instance isolée et profil fictif : réglages et aperçu, glisser-déposer natif de WebView2 (souris pilotée par le protocole de débogage, glissement natif intercepté), ordre et réglages relus depuis SQLite après rechargement ; 1366 et 1024 px
+- [ ] Glisser-déposer avec la vraie souris de Windows : non fait (seul le pipeline de glissement de WebView2 a été piloté)
+- [ ] Fermer la fenêtre dans les 0,8 s qui suivent une modification peut perdre cette dernière modification (le départ vers une autre page, lui, l'envoie)
+- [ ] Alerte « incohérence » de §5.2 (styles incohérents entre entrées) : non couverte, les modèles imposent un style unique
+- [ ] Duplication et historique des versions : lot L9
 

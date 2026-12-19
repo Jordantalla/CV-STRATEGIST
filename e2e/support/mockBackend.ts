@@ -268,7 +268,12 @@ export class MockBackend {
       return null;
     });
     // CV (L6) : mêmes règles principales que src-tauri/src/db/cv.rs.
-    const TEMPLATES = ["ats_minimal", "modern", "junior"];
+    const LAYOUT = {
+  fontSizes: [9, 9.5, 10, 10.5, 11, 11.5, 12],
+  margins: [12, 15, 18, 20, 25],
+  accents: ["#1f4e79", "#0e5a6b", "#1d5c45", "#7a2335", "#3b4652", "#1a1c1e"],
+};
+const TEMPLATES = ["ats_minimal", "modern", "junior"];
     const JUNIOR_ORDER = ["summary", "education", "projects", "experience", "skills", "certifications", "languages"];
     const SECTIONS: Array<[string, string]> = [
       ["summary", "Profil"],
@@ -322,11 +327,13 @@ export class MockBackend {
         title,
         targetId: input.targetId,
         template,
+        layout: { fontSize: 10.5, marginMm: 18, accent: "#1f4e79", bodyFont: "sans", spacing: "normal", maxPages: template === "junior" ? 1 : 2 },
         contacts: ["email", "phone", "city", "linkedin"],
         sections: [...SECTIONS].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)).map(([kind, sectionTitle]) => ({
           kind,
           title: sectionTitle,
           included: true,
+          pageBreakBefore: false,
           entries:
             input.start === "full"
               ? entriesOf(kind).map(([sourceType, sourceId]) => ({ id: `entree-${++n}`, sourceType, sourceId, hiddenItems: [] }))
@@ -344,11 +351,22 @@ export class MockBackend {
       if (!input.title.trim()) throw new IpcError({ kind: "validation", field: "title", code: "required" });
       if (input.sections.some((s) => !s.title.trim())) throw new IpcError({ kind: "validation", field: "sectionTitle", code: "required" });
       if (!TEMPLATES.includes(input.template as string)) throw new IpcError({ kind: "validation", field: "input", code: "invalid" });
+      // Mêmes listes fermées que Rust (db/cv.rs, migration 0008).
+      const layout = input.layout as { fontSize: number; marginMm: number; accent: string; bodyFont: string; spacing: string; maxPages: number };
+      const layoutOk =
+        LAYOUT.fontSizes.includes(layout.fontSize) &&
+        LAYOUT.margins.includes(layout.marginMm) &&
+        LAYOUT.accents.includes(layout.accent) &&
+        ["sans", "serif"].includes(layout.bodyFont) &&
+        ["compact", "normal", "airy"].includes(layout.spacing) &&
+        [1, 2].includes(layout.maxPages);
+      if (!layoutOk) throw new IpcError({ kind: "validation", field: "layout", code: "invalid" });
       let n = 0;
       Object.assign(cv, {
         title: input.title.trim(),
         targetId: input.targetId,
         template: input.template,
+        layout: { ...layout },
         contacts: input.contacts,
         sections: input.sections.map((s) => ({ ...s, title: s.title.trim(), entries: s.entries.map((e) => ({ id: `entree-${++n}`, ...e })) })),
         updatedAt: "2026-12-18T09:30:00.000Z",
@@ -386,6 +404,11 @@ export class MockBackend {
   }
 
   /** Définit (ou remplace) la réponse d'une commande. */
+  /** Gestionnaire actuel d'une commande (pour le rétablir après l'avoir remplacé). */
+  handlerOf(cmd: string): Handler | undefined {
+    return this.handlers.get(cmd);
+  }
+
   on(cmd: string, handler: Handler): this {
     this.handlers.set(cmd, handler);
     return this;

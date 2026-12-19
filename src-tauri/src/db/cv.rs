@@ -15,7 +15,7 @@ use super::job_target::parse_id;
 use super::text::{delete_row, optional_text, required_text};
 use super::{certification, education, language, project, skill};
 use crate::error::AppError;
-use crate::render::model::Template;
+use crate::render::model::{BodyFont, Spacing, Template};
 
 pub const TITLE_MAX: usize = 120;
 pub const SECTION_TITLE_MAX: usize = 80;
@@ -85,6 +85,47 @@ pub const JUNIOR_ORDER: [SectionKind; 7] = [
     SectionKind::Certifications,
     SectionKind::Languages,
 ];
+
+/// Réglages de mise en page proposés (D-023) : mêmes listes que la migration
+/// 0008 et que l'interface (`core/cv/layout.ts`).
+pub const FONT_SIZES: [f64; 7] = [9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0];
+pub const MARGINS_MM: [u8; 5] = [12, 15, 18, 20, 25];
+/// Couleurs d'accent : toutes lisibles sur fond blanc (contraste ≥ 4,5:1).
+pub const ACCENTS: [&str; 6] = ["#1f4e79", "#0e5a6b", "#1d5c45", "#7a2335", "#3b4652", "#1a1c1e"];
+
+/// Mise en page d'un CV, réglée par l'utilisateur.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CvLayout {
+    pub font_size: f64,
+    pub margin_mm: u8,
+    pub accent: String,
+    pub body_font: BodyFont,
+    pub spacing: Spacing,
+    pub max_pages: u8,
+}
+
+impl CvLayout {
+    /// Valeurs par défaut ; le modèle « Étudiant / Junior » vise une page.
+    pub fn default_for(template: Template) -> Self {
+        Self {
+            font_size: 10.5,
+            margin_mm: 18,
+            accent: ACCENTS[0].to_string(),
+            body_font: BodyFont::Sans,
+            spacing: Spacing::Normal,
+            max_pages: if template == Template::Junior { 1 } else { 2 },
+        }
+    }
+
+    fn validate(&self) -> Result<(), AppError> {
+        let ok = FONT_SIZES.contains(&self.font_size)
+            && MARGINS_MM.contains(&self.margin_mm)
+            && ACCENTS.contains(&self.accent.as_str())
+            && (1..=2).contains(&self.max_pages);
+        if ok { Ok(()) } else { Err(invalid("layout", "invalid")) }
+    }
+}
 
 /// Ordre canonique des coordonnées (celui de la page Identité).
 const CONTACT_ORDER: [ContactKind; 8] = [
@@ -179,13 +220,14 @@ pub struct CvSummary {
     pub updated_at: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Cv {
     pub id: String,
     pub title: String,
     pub target_id: Option<String>,
     pub template: Template,
+    pub layout: CvLayout,
     pub contacts: Vec<ContactKind>,
     pub sections: Vec<CvSection>,
     pub created_at: String,
@@ -198,6 +240,7 @@ pub struct CvSection {
     pub kind: SectionKind,
     pub title: String,
     pub included: bool,
+    pub page_break_before: bool,
     pub entries: Vec<CvEntry>,
 }
 
@@ -232,6 +275,7 @@ pub struct CvInput {
     #[serde(default)]
     pub target_id: Option<String>,
     pub template: Template,
+    pub layout: CvLayout,
     pub contacts: Vec<ContactKind>,
     pub sections: Vec<SectionInput>,
 }
@@ -242,6 +286,7 @@ pub struct SectionInput {
     pub kind: SectionKind,
     pub title: String,
     pub included: bool,
+    pub page_break_before: bool,
     #[serde(default)]
     pub entries: Vec<EntryInput>,
 }
@@ -263,11 +308,12 @@ pub struct ValidCvCreate {
     start: Start,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ValidCv {
     title: String,
     target_id: Option<Uuid>,
     template: Template,
+    layout: CvLayout,
     contacts: Vec<ContactKind>,
     sections: Vec<ValidSection>,
 }
@@ -277,6 +323,7 @@ struct ValidSection {
     kind: SectionKind,
     title: String,
     included: bool,
+    page_break_before: bool,
     entries: Vec<ValidEntry>,
 }
 
@@ -357,10 +404,11 @@ impl CvInput {
                 }
                 entries.push(ValidEntry { source_type: e.source_type, source_id, hidden_items: hidden });
             }
-            sections.push(ValidSection { kind: s.kind, title, included: s.included, entries });
+            sections.push(ValidSection { kind: s.kind, title, included: s.included, page_break_before: s.page_break_before, entries });
         }
 
-        Ok(ValidCv { title, target_id, template: self.template, contacts: self.contacts, sections })
+        self.layout.validate()?;
+        Ok(ValidCv { title, target_id, template: self.template, layout: self.layout, contacts: self.contacts, sections })
     }
 }
 
@@ -431,11 +479,22 @@ fn section_entries(conn: &Connection, section_id: &str) -> Result<Vec<(String, S
 
 pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
     let id = id.to_string();
-    let (title, target_id, template, created_at, updated_at): (String, Option<String>, String, String, String) = conn
+    let (title, target_id, template, created_at, updated_at, layout): (String, Option<String>, String, String, String, StoredLayout) = conn
         .query_row(
-            "SELECT title, target_id, template, created_at, updated_at FROM cv_document WHERE id = ?1",
+            "SELECT title, target_id, template, created_at, updated_at,
+                    font_size, margin_mm, accent, body_font, spacing, max_pages
+               FROM cv_document WHERE id = ?1",
             [&id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    (r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?),
+                ))
+            },
         )
         .optional()?
         .ok_or(AppError::NotFound)?;
@@ -447,13 +506,15 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         .collect::<Result<HashSet<_>, _>>()?;
     let contacts = CONTACT_ORDER.into_iter().filter(|k| shown.contains(k)).collect();
 
-    let mut stmt = conn.prepare("SELECT id, kind, title, included FROM cv_section WHERE cv_id = ?1 ORDER BY sort_order, kind")?;
+    let mut stmt = conn.prepare("SELECT id, kind, title, included, page_break_before FROM cv_section WHERE cv_id = ?1 ORDER BY sort_order, kind")?;
     let rows = stmt
-        .query_map([&id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, bool>(3)?)))?
+        .query_map([&id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, bool>(3)?, r.get::<_, bool>(4)?))
+        })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let mut hidden_stmt = conn.prepare("SELECT item_id FROM cv_hidden_item WHERE entry_id = ?1 ORDER BY item_id")?;
     let mut sections = Vec::with_capacity(rows.len());
-    for (section_id, kind, title, included) in rows {
+    for (section_id, kind, title, included, page_break_before) in rows {
         let mut entries = Vec::new();
         for (entry_id, source_type, source_id) in section_entries(conn, &section_id)? {
             let hidden_items = hidden_stmt
@@ -461,11 +522,31 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
                 .collect::<rusqlite::Result<Vec<String>>>()?;
             entries.push(CvEntry { id: entry_id, source_type, source_id, hidden_items });
         }
-        sections.push(CvSection { kind: stored(SectionKind::parse(&kind))?, title, included, entries });
+        sections.push(CvSection { kind: stored(SectionKind::parse(&kind))?, title, included, page_break_before, entries });
     }
 
     let template = stored(Template::parse(&template))?;
-    Ok(Cv { id, title, target_id, template, contacts, sections, created_at, updated_at })
+    let (font_size, margin_mm, accent, body_font, spacing, max_pages) = layout;
+    let layout = CvLayout {
+        font_size,
+        margin_mm,
+        accent,
+        body_font: stored(BodyFont::parse(&body_font))?,
+        spacing: stored(Spacing::parse(&spacing))?,
+        max_pages,
+    };
+    Ok(Cv { id, title, target_id, template, layout, contacts, sections, created_at, updated_at })
+}
+
+/// Réglages lus tels qu'enregistrés (taille, marge, couleur, police, espacement, pages).
+type StoredLayout = (f64, u8, String, String, String, u8);
+
+fn write_layout(tx: &Connection, cv_id: &str, l: &CvLayout) -> Result<(), AppError> {
+    tx.execute(
+        "UPDATE cv_document SET font_size = ?2, margin_mm = ?3, accent = ?4, body_font = ?5, spacing = ?6, max_pages = ?7 WHERE id = ?1",
+        params![cv_id, l.font_size, l.margin_mm, l.accent, l.body_font.as_str(), l.spacing.as_str(), l.max_pages],
+    )?;
+    Ok(())
 }
 
 fn insert_entry(tx: &Connection, section_id: &str, source_type: SourceType, source_id: &str, order: usize) -> Result<String, AppError> {
@@ -523,6 +604,7 @@ pub fn create(conn: &mut Connection, input: ValidCvCreate) -> Result<Cv, AppErro
         "INSERT INTO cv_document (id, title, target_id, template) VALUES (?1, ?2, ?3, ?4)",
         params![cv_id, input.title, input.target_id.map(|t| t.to_string()), input.template.as_str()],
     )?;
+    write_layout(&tx, &cv_id, &CvLayout::default_for(input.template))?;
     set_contacts(&tx, &cv_id, &DEFAULT_CONTACTS)?;
     for (order, (kind, title)) in initial_sections(input.template).into_iter().enumerate() {
         let section_id = Uuid::now_v7().to_string();
@@ -554,6 +636,7 @@ pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppE
     if changed == 0 {
         return Err(AppError::NotFound);
     }
+    write_layout(&tx, &cv_id, &input.layout)?;
 
     // Les sources et les éléments masqués doivent exister (et l'élément
     // appartenir à l'expérience) : sinon rien n'est enregistré.
@@ -586,8 +669,8 @@ pub fn save(conn: &mut Connection, id: &Uuid, input: ValidCv) -> Result<Cv, AppE
                 AppError::Storage
             })?;
         tx.execute(
-            "UPDATE cv_section SET title = ?2, included = ?3, sort_order = ?4 WHERE id = ?1",
-            params![section_id, s.title, s.included, order as i64],
+            "UPDATE cv_section SET title = ?2, included = ?3, sort_order = ?4, page_break_before = ?5 WHERE id = ?1",
+            params![section_id, s.title, s.included, order as i64, s.page_break_before],
         )?;
 
         let wanted: HashSet<(SourceType, String)> =
@@ -694,9 +777,10 @@ mod tests {
             "title": cv.title,
             "targetId": cv.target_id,
             "template": cv.template,
+            "layout": cv.layout,
             "contacts": cv.contacts,
             "sections": cv.sections.iter().map(|s| json!({
-                "kind": s.kind, "title": s.title, "included": s.included,
+                "kind": s.kind, "title": s.title, "included": s.included, "pageBreakBefore": s.page_break_before,
                 "entries": s.entries.iter().map(|e| json!({
                     "sourceType": e.source_type, "sourceId": e.source_id, "hiddenItems": e.hidden_items
                 })).collect::<Vec<_>>()
@@ -775,6 +859,53 @@ mod tests {
         assert!(serde_json::from_value::<CvInput>(value).is_err(), "le modèle est exigé à l'enregistrement");
         assert!(serde_json::from_value::<CvCreateInput>(json!({ "title": "A", "template": "fancy", "start": "full" })).is_err());
         assert_eq!(get(&conn, &parse_id(&ats.id).unwrap()).unwrap().template, Template::Modern);
+    }
+
+    #[test]
+    fn la_mise_en_page_et_les_sauts_de_page_sont_enregistres() {
+        let mut conn = open_in_memory();
+        profile(&mut conn);
+        let cv = create_cv(&mut conn, "full");
+        assert_eq!(cv.layout, CvLayout::default_for(Template::AtsMinimal));
+        assert_eq!(cv.layout.max_pages, 2);
+        assert!(cv.sections.iter().all(|s| !s.page_break_before));
+        let junior = create(
+            &mut conn,
+            input::<CvCreateInput>(json!({ "title": "Junior", "template": "junior", "start": "empty" })).validate().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(junior.layout.max_pages, 1, "le modèle Junior vise une page");
+
+        let mut value = as_input(&cv);
+        value["layout"] = json!({ "fontSize": 11.5, "marginMm": 15, "accent": "#7a2335", "bodyFont": "serif", "spacing": "compact", "maxPages": 1 });
+        value["sections"][3]["pageBreakBefore"] = json!(true);
+        let saved = save_json(&mut conn, &cv, value).unwrap();
+        assert_eq!(
+            saved.layout,
+            CvLayout { font_size: 11.5, margin_mm: 15, accent: "#7a2335".into(), body_font: BodyFont::Serif, spacing: Spacing::Compact, max_pages: 1 }
+        );
+        assert!(saved.sections[3].page_break_before);
+        assert_eq!(saved.sections.iter().filter(|s| s.page_break_before).count(), 1);
+
+        // Valeurs hors des listes proposées : refusées, rien n'est écrit.
+        for (field, bad) in [
+            ("fontSize", json!(10.25)),
+            ("fontSize", json!(20)),
+            ("marginMm", json!(5)),
+            ("accent", json!("#ff00ff")),
+            ("accent", json!("red; evil")),
+            ("maxPages", json!(3)),
+        ] {
+            let mut value = as_input(&saved);
+            value["layout"][field] = bad;
+            assert_eq!(save_json(&mut conn, &saved, value), Err(invalid("layout", "invalid")), "{field}");
+        }
+        for (field, bad) in [("bodyFont", json!("comic")), ("spacing", json!("huge")), ("lineHeight", json!(2))] {
+            let mut value = as_input(&saved);
+            value["layout"][field] = bad;
+            assert!(serde_json::from_value::<CvInput>(value).is_err(), "{field}");
+        }
+        assert_eq!(get(&conn, &parse_id(&cv.id).unwrap()).unwrap().layout.font_size, 11.5);
     }
 
     #[test]

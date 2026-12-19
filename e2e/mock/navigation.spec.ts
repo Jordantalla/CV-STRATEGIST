@@ -14,7 +14,7 @@ test("le menu mène à chaque page ; titre, page active et focus suivent", async
   await page.goto("/#/objectifs");
   const pages = [
     { link: "Importer un CV", h1: "Importer un CV", hash: "#/importer" },
-    { link: "Aperçu et export", h1: "Aperçu et export", hash: "#/apercu" },
+    { link: "Mes CV", h1: "Mes CV", hash: "#/cv" },
     { link: "Paramètres", h1: "Paramètres", hash: "#/parametres" },
     { link: "Profil", h1: "Profil", hash: "#/profil" },
     { link: "Objectifs", h1: "Objectifs", hash: "#/objectifs" },
@@ -42,9 +42,9 @@ test("Retour et Suivant du navigateur changent de page", async ({ page }) => {
 });
 
 test("une page est conservée au rechargement", async ({ page }) => {
-  await page.goto("/#/apercu");
+  await page.goto("/#/importer");
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Aperçu et export" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Importer un CV" })).toBeVisible();
 });
 
 test("adresse inconnue : page introuvable avec un lien de retour, aucune entrée active", async ({ page }) => {
@@ -70,7 +70,7 @@ for (const size of [
 ]) {
   test(`aucun débordement horizontal à ${size.width}×${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
-    for (const route of ["profil", "objectifs", "importer", "apercu", "parametres"]) {
+    for (const route of ["profil", "objectifs", "importer", "cv", "parametres"]) {
       await page.goto(`/#/${route}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

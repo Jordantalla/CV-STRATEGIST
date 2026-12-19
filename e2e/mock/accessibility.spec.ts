@@ -21,7 +21,6 @@ const PAGES = [
   { route: "profil/a-completer", ready: (p: Page) => p.getByRole("heading", { level: 2, name: /Identité/ }) },
   { route: "objectifs", ready: (p: Page) => p.getByText("Aucun objectif enregistré.") },
   { route: "importer", ready: (p: Page) => p.getByRole("button", { name: "Importer un CV…" }) },
-  { route: "apercu", ready: (p: Page) => section(p, /Rendu du CV/).getByRole("img", { name: /page 1/i }) },
   { route: "cv", ready: (p: Page) => p.getByText("Aucun CV pour le moment.") },
   { route: "parametres", ready: (p: Page) => p.getByText("Connecté") },
 ];
@@ -45,6 +44,11 @@ test("aucune violation WCAG A/AA détectée automatiquement : écran d'un CV", a
   await page.getByRole("button", { name: "Créer le CV" }).click();
   await expect(page.getByRole("img", { name: "Page 1 de l'aperçu du CV" })).toBeVisible();
   await page.getByText("Éléments affichés : 1 sur 1").click();
+  expect(await violations(page)).toEqual([]);
+
+  // État invalide : non enregistré, erreurs reliées aux champs.
+  await page.getByLabel("Titre du CV").fill("");
+  await expect(page.getByRole("alert").filter({ hasText: "Non enregistré" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
 
@@ -97,7 +101,7 @@ test("clavier : lien d'évitement, menu, puis contenu, avec un focus toujours vi
 
   const visited = await tabThrough(page);
   expect(visited[0]).toMatch(/^A Aller au contenu/);
-  expect(visited.slice(1, 7)).toEqual(["A Profil", "A Objectifs", "A Importer un CV", "A Mes CV", "A Aperçu et export", "A Paramètres"]);
+  expect(visited.slice(1, 6)).toEqual(["A Profil", "A Objectifs", "A Importer un CV", "A Mes CV", "A Paramètres"]);
   expect(visited).toContainEqual(expect.stringMatching(/Intitulé de l'objectif/));
   expect(visited.at(-1)).toMatch(/Ajouter/);
 });

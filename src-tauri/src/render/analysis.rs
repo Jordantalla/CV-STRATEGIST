@@ -12,6 +12,8 @@ use super::model::Layout;
 pub const MIN_FONT_PT: f64 = 9.0;
 /// Une dernière page remplie à moins de cette proportion est « presque vide ».
 pub const NEARLY_EMPTY_RATIO: f64 = 0.15;
+/// En dessous, une page suivie d'une autre est jugée mal remplie.
+pub const SPARSE_PAGE_RATIO: f64 = 0.6;
 /// Tolérance de dépassement des marges, pour absorber les arrondis.
 const TOLERANCE_PT: f64 = 1.0;
 
@@ -26,6 +28,9 @@ pub enum Issue {
     FontTooSmall { smallest_pt: f64 },
     /// Du texte sort des marges (par exemple une adresse web trop longue).
     OutsideMargins { page: usize, excerpt: String },
+    /// Une page qui n'est pas la dernière est peu remplie : saut de page
+    /// forcé trop tôt ou bloc trop grand renvoyé à la page suivante.
+    SparsePage { page: usize, fill_ratio: f64 },
 }
 
 /// Boîte englobante approximative d'un fragment de texte, en points.
@@ -106,13 +111,14 @@ pub fn analyze(doc: &PagedDocument, layout: &Layout) -> Vec<Issue> {
         }
 
         let is_last = index + 1 == pages.len();
-        if is_last && pages.len() > 1 {
-            let content_height = height - 2.0 * margin;
-            let lowest = boxes.iter().map(|b| b.bottom).fold(margin, f64::max);
-            let fill = ((lowest - margin) / content_height).clamp(0.0, 1.0);
-            if fill < NEARLY_EMPTY_RATIO {
-                issues.push(Issue::NearlyEmptyLastPage { fill_ratio: round2(fill) });
-            }
+        let content_height = height - 2.0 * margin;
+        let lowest = boxes.iter().map(|b| b.bottom).fold(margin, f64::max);
+        let fill = ((lowest - margin) / content_height).clamp(0.0, 1.0);
+        if is_last && pages.len() > 1 && fill < NEARLY_EMPTY_RATIO {
+            issues.push(Issue::NearlyEmptyLastPage { fill_ratio: round2(fill) });
+        }
+        if !is_last && fill < SPARSE_PAGE_RATIO {
+            issues.push(Issue::SparsePage { page: index + 1, fill_ratio: round2(fill) });
         }
     }
 

@@ -1,59 +1,5 @@
-import type { Page } from "@playwright/test";
-import type { MockBackend } from "../support/mockBackend";
-import { expect, fakeExperience, fakeProject, section, test } from "./setup";
-
-const STAMP = { createdAt: "2026-12-16T10:00:00Z", updatedAt: "2026-12-16T10:00:00Z" };
-const JOB = "0193f000-0000-7000-9000-0000000000e1";
-const LAB = "0193f000-0000-7000-9000-0000000000e2";
-const PROJECT = "0193f000-0000-7000-9000-0000000000p1";
-const SKILL = "0193f000-0000-7000-9000-0000000000s1";
-const ITEM_A = "0193f000-0000-7000-9000-0000000000i1";
-const ITEM_B = "0193f000-0000-7000-9000-0000000000i2";
-
-/** Profil fictif : une expérience, un projet saisi comme expérience, un projet, une compétence. */
-function fillProfile(backend: MockBackend) {
-  backend.profile = {
-    ...backend.profile,
-    firstName: "Camille",
-    lastName: "Exemple",
-    headline: "Analyste GRC junior",
-    careerSummary: "Présentation fictive.",
-    contacts: { ...(backend.profile.contacts as object), email: "camille@example.org", city: "Lyon", github: "https://github.com/exemple" },
-  };
-  backend.experiences.push(
-    fakeExperience({
-      id: JOB,
-      title: "Technicien support",
-      organization: "Société fictive",
-      items: [
-        { id: ITEM_A, kind: "mission", text: "Mission fictive A" },
-        { id: ITEM_B, kind: "result", text: "Résultat fictif B" },
-      ],
-    }),
-    fakeExperience({ id: LAB, kind: "personal_project", title: "Laboratoire fictif" }),
-  );
-  backend.projects.push(fakeProject({ id: PROJECT, name: "Outil fictif" }));
-  backend.skills.push({
-    id: SKILL,
-    name: "Analyse de risques",
-    category: "business",
-    declaredLevel: null,
-    masteryStatus: "theoretical",
-    usageContext: null,
-    evidence: [],
-    ...STAMP,
-  });
-}
-
-const rubric = (page: Page, name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name }) });
-
-async function createCv(page: Page, start: "Tout le profil" | "Un CV vide" = "Tout le profil") {
-  await page.goto("/#/cv");
-  await page.getByLabel("Titre du CV").fill("CV Analyste GRC — Stage");
-  await page.getByRole("radio", { name: new RegExp(start) }).check();
-  await page.getByRole("button", { name: "Créer le CV" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "CV Analyste GRC — Stage" })).toBeVisible();
-}
+import { createCv, fillProfile, ITEM_B, rubric } from "./cvHelpers";
+import { expect, IpcErrorFor, section, test } from "./setup";
 
 test("créer un CV à partir de tout le profil : chaque entrée est dans sa rubrique, l'aperçu s'affiche", async ({ page, backend }) => {
   fillProfile(backend);
@@ -75,7 +21,7 @@ test("créer un CV à partir de tout le profil : chaque entrée est dans sa rubr
   await expect(page.getByRole("link", { name: "CV Analyste GRC — Stage" })).toBeVisible();
 });
 
-test("choisir les rubriques, les entrées, les éléments et les coordonnées, puis enregistrer", async ({ page, backend }) => {
+test("choisir les rubriques, les entrées, les éléments et les coordonnées : enregistré automatiquement", async ({ page, backend }) => {
   fillProfile(backend);
   await createCv(page);
 
@@ -106,9 +52,7 @@ test("choisir les rubriques, les entrées, les éléments et les coordonnées, p
   await page.getByRole("button", { name: "Monter la rubrique Présentation" }).press("Enter");
   await expect(page.getByRole("button", { name: "Monter la rubrique Présentation" })).toHaveAttribute("aria-disabled", "true");
 
-  await expect(page.getByText("Modifications non enregistrées.")).toBeVisible();
-  await page.getByRole("button", { name: "Enregistrer le CV" }).click();
-  await expect(page.getByText("Tout est enregistré.")).toBeVisible();
+  await expect(page.getByText(/^Enregistré à \d\d:\d\d$/)).toBeVisible();
 
   const input = (backend.callsOf("cv_save").at(-1) as { input: { contacts: string[]; sections: Array<{ kind: string; title: string; included: boolean; entries: Array<{ hiddenItems: string[] }> }> } }).input;
   expect(input.contacts).toEqual(["email", "phone", "linkedin", "github"]);
@@ -125,19 +69,114 @@ test("choisir les rubriques, les entrées, les éléments et les coordonnées, p
   expect(data.sections.map((s) => s.title)).toContain("Savoir-faire");
 });
 
-test("quitter le CV avec des modifications non enregistrées demande confirmation ; « Annuler les modifications » revient à l'état enregistré", async ({ page, backend }) => {
+test("annuler / rétablir (boutons et Ctrl+Z / Ctrl+Y) ; une saisie s'annule d'un bloc ; quitter un CV invalide demande confirmation", async ({ page, backend }) => {
   fillProfile(backend);
   await createCv(page);
-  await section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" }).check();
+  const undo = page.getByRole("button", { name: "Annuler", exact: true });
+  const redo = page.getByRole("button", { name: "Rétablir" });
+  await expect(undo).toBeDisabled();
+  await expect(page.getByText("Tout est enregistré")).toBeVisible();
+
+  const github = section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" });
+  await github.check();
+  await undo.click();
+  await expect(github).not.toBeChecked();
+  await expect(page.getByRole("status").filter({ hasText: "Modification annulée." })).toBeAttached();
+  await redo.click();
+  await expect(github).toBeChecked();
+
+  // Une saisie continue forme une seule étape ; Ctrl+Z dans le champ l'annule entièrement.
+  const title = page.getByLabel("Titre du CV");
+  await title.fill("CV Analyste GRC — Stage A");
+  await title.pressSequentially("BC", { delay: 50 });
+  await expect(title).toHaveValue("CV Analyste GRC — Stage ABC");
+  await title.press("Control+z");
+  await expect(title).toHaveValue("CV Analyste GRC — Stage");
+  await title.press("Control+y");
+  await expect(title).toHaveValue("CV Analyste GRC — Stage ABC");
+
+  // Enregistré automatiquement, sans bouton ; la réponse n'écrase pas le brouillon.
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  const saved = (backend.callsOf("cv_save").at(-1) as { input: { title: string; contacts: string[] } }).input;
+  expect(saved.title).toBe("CV Analyste GRC — Stage ABC");
+  expect(saved.contacts).toContain("github");
+  await expect(page.getByRole("heading", { level: 1, name: "CV Analyste GRC — Stage ABC" })).toBeVisible();
+
+  // Un titre vide n'est pas enregistré : quitter demande confirmation.
+  await title.fill("");
+  await expect(page.getByRole("alert").filter({ hasText: "Non enregistré : corrigez les champs signalés." })).toBeVisible();
   await page.getByRole("link", { name: "Profil", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Quitter sans enregistrer ?" })).toBeVisible();
   await page.getByRole("button", { name: "Rester sur la page" }).click();
-
-  await page.getByRole("button", { name: "Annuler les modifications" }).click();
-  await expect(section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" })).not.toBeChecked();
-  await expect(page.getByText("Tout est enregistré.")).toBeVisible();
+  await undo.click();
+  await expect(title).toHaveValue("CV Analyste GRC — Stage ABC");
   await page.getByRole("link", { name: "Profil", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
+});
+
+test("un échec d'enregistrement est signalé, sans boucle ; « Réessayer » relance", async ({ page, backend }) => {
+  fillProfile(backend);
+  await createCv(page);
+  const ok = backend.handlerOf("cv_save");
+  backend.on("cv_save", IpcErrorFor({ kind: "storage" }));
+  await section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" }).check();
+  const alert = page.getByRole("alert").filter({ hasText: "Non enregistré" });
+  await expect(alert).toBeVisible();
+  const failures = backend.callsOf("cv_save").length;
+  await page.waitForTimeout(1500);
+  expect(backend.callsOf("cv_save")).toHaveLength(failures);
+  if (ok) backend.on("cv_save", ok);
+  await alert.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+});
+
+test("mise en page : réglages, saut de page et glisser-déposer suivent l'aperçu et sont enregistrés", async ({ page, backend }) => {
+  fillProfile(backend);
+  await createCv(page);
+  const layout = section(page, "Mise en page");
+  await layout.getByLabel("Taille du texte").selectOption({ label: "11,5 pt" });
+  await layout.getByLabel("Marges").selectOption({ label: "Réduites (15 mm)" });
+  await layout.getByLabel("Police du texte").selectOption("serif");
+  await layout.getByLabel("Nombre de pages visé").selectOption("1");
+  await layout.getByRole("radio", { name: "Aéré" }).check();
+  // Pastilles de couleur : on clique l'étiquette visible ; le bouton radio (nommé) suit.
+  await layout.locator("label", { hasText: "Bordeaux" }).click();
+  await expect(layout.getByRole("radio", { name: "Bordeaux" })).toBeChecked();
+  const expected = { fontSize: 11.5, marginMm: 15, accent: "#7a2335", bodyFont: "serif", spacing: "airy", maxPages: 1 };
+  type Sent = { data: { layout: unknown; sections: Array<{ title: string; breakBefore?: boolean }> } } | undefined;
+  const lastPreview = () => (backend.callsOf("cv_preview").at(-1) as Sent)?.data;
+  await expect.poll(() => lastPreview()?.layout).toEqual(expected);
+
+  await rubric(page, "Compétences").getByRole("checkbox", { name: "Commencer cette rubrique sur une nouvelle page" }).check();
+  await expect.poll(() => lastPreview()?.sections.find((s) => s.title === "Compétences")?.breakBefore).toBe(true);
+
+  // Glisser-déposer par la poignée : Langues avant Certifications. Les événements de glissement
+  // sont envoyés directement (la souris simulée ne déclenche pas le glissement natif si la page défile) ;
+  // le geste réel à la souris est vérifié dans l'application.
+  const transfer = await page.evaluateHandle(() => new DataTransfer());
+  await rubric(page, "Langues").locator("[draggable=true]").first().dispatchEvent("dragstart", { dataTransfer: transfer });
+  const certifications = rubric(page, "Certifications");
+  await certifications.dispatchEvent("dragover", { dataTransfer: transfer });
+  await expect(certifications).toHaveClass(/shadow-\[0_-3px/); // repère de dépôt au-dessus
+  await certifications.dispatchEvent("drop", { dataTransfer: transfer });
+  const rubrics = page.getByRole("list", { name: "Rubriques du CV" }).getByRole("heading", { level: 3 });
+  await expect(rubrics).toHaveText(["Présentation", "Expériences", "Formations", "Projets", "Langues", "Certifications", "Compétences"]);
+  await expect(page.getByRole("status").filter({ hasText: "Rubrique « Langues » déplacée en position 5." })).toBeAttached();
+
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  const input = (backend.callsOf("cv_save").at(-1) as { input: { layout: unknown; sections: Array<{ kind: string; pageBreakBefore: boolean }> } }).input;
+  expect(input.layout).toEqual(expected);
+  expect(input.sections.map((x) => x.kind).slice(4)).toEqual(["languages", "certifications", "skills"]);
+  expect(input.sections[6]).toMatchObject({ kind: "skills", pageBreakBefore: true });
+
+  // Une page peu remplie avant la suivante est signalée.
+  backend.on("cv_preview", () => ({
+    pages: ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>'],
+    issues: [{ code: "sparse_page", page: 1, fill_ratio: 0.32 }],
+    stats: { pageCount: 2, compileMs: 9, svgMs: 3 },
+  }));
+  await layout.getByRole("radio", { name: "Serré" }).check();
+  await expect(page.getByText("La page 1 n'est remplie qu'à 32 % avant la page suivante : vérifiez les sauts de page.")).toBeVisible();
 });
 
 test("titres obligatoires : CV et rubriques ; un CV vide propose d'ajouter depuis le profil", async ({ page, backend }) => {
@@ -154,9 +193,9 @@ test("titres obligatoires : CV et rubriques ; un CV vide propose d'ajouter depui
   await exp.getByRole("button", { name: "Ajouter Technicien support — Société fictive au CV" }).click();
 
   await exp.getByLabel("Titre sur le CV").fill("  ");
-  await page.getByRole("button", { name: "Enregistrer le CV" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "corrigez les champs signalés" })).toBeVisible();
   await expect(exp.getByText("Donnez un titre à cette rubrique.")).toBeVisible();
+  await page.waitForTimeout(1200);
   expect(backend.callsOf("cv_save")).toHaveLength(0);
 });
 
@@ -201,7 +240,7 @@ test("modèles : Junior à la création range formation et projets d'abord ; Mod
   const rubrics = page.getByRole("list", { name: "Rubriques du CV" }).getByRole("heading", { level: 3 });
   await expect(rubrics).toHaveText(["Présentation", "Formations", "Projets", "Expériences", "Compétences", "Certifications", "Langues"]);
   await expect(page.getByRole("radio", { name: "Étudiant / Junior" })).toBeChecked();
-  const lastPreview = () => (backend.callsOf("cv_preview").at(-1) as { data: { template: string } }).data.template;
+  const lastPreview = () => (backend.callsOf("cv_preview").at(-1) as { data: { template: string } } | undefined)?.data.template;
   await expect.poll(lastPreview).toBe("junior");
 
   // Ordre conseillé : proposé seulement quand l'ordre s'en écarte.
@@ -220,8 +259,7 @@ test("modèles : Junior à la création range formation et projets d'abord ; Mod
   await expect(warning).toBeVisible();
   await expect.poll(lastPreview).toBe("modern");
   await expect(arrange).toHaveCount(0); // Moderne ne conseille aucun ordre
-  await page.getByRole("button", { name: "Enregistrer le CV" }).click();
-  await expect(page.getByText("Tout est enregistré.")).toBeVisible();
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
   expect((backend.callsOf("cv_save").at(-1) as { input: { template: string } }).input.template).toBe("modern");
 
   await page.getByRole("link", { name: "Tous mes CV" }).click();

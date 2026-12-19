@@ -375,6 +375,19 @@ export type CvSourceType = (typeof CV_SOURCE_TYPES)[number];
 /** Modèles de mise en page (D-022) ; l'ATS minimaliste est le modèle par défaut. */
 export const CV_TEMPLATES = ["ats_minimal", "modern", "junior"] as const;
 export type CvTemplate = (typeof CV_TEMPLATES)[number];
+export const BODY_FONTS = ["sans", "serif"] as const;
+export const SPACINGS = ["compact", "normal", "airy"] as const;
+
+/** Réglages de mise en page d'un CV (D-023) : valeurs fermées, vérifiées par Rust. */
+const cvLayoutSchema = z.object({
+  fontSize: z.number(),
+  marginMm: z.number(),
+  accent: z.string(),
+  bodyFont: z.enum(BODY_FONTS),
+  spacing: z.enum(SPACINGS),
+  maxPages: z.number(),
+});
+export type CvLayout = z.infer<typeof cvLayoutSchema>;
 
 const cvListItemSchema = z.object({
   id: z.string(),
@@ -392,12 +405,14 @@ const cvDocumentSchema = z.object({
   title: z.string(),
   targetId: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
+  layout: cvLayoutSchema,
   contacts: z.array(z.enum(CONTACT_KINDS)),
   sections: z.array(
     z.object({
       kind: z.enum(CV_SECTION_KINDS),
       title: z.string(),
       included: z.boolean(),
+      pageBreakBefore: z.boolean(),
       entries: z.array(
         z.object({ id: z.string(), sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()) }),
       ),
@@ -413,11 +428,13 @@ export interface CvSaveInput {
   title: string;
   targetId: string | null;
   template: CvTemplate;
+  layout: CvLayout;
   contacts: ContactKind[];
   sections: {
     kind: CvSectionKind;
     title: string;
     included: boolean;
+    pageBreakBefore: boolean;
     entries: { sourceType: CvSourceType; sourceId: string; hiddenItems: string[] }[];
   }[];
 }
@@ -441,17 +458,18 @@ export interface CvEntry {
   bullets: string[];
 }
 
+/** `breakBefore` : la rubrique commence sur une nouvelle page. */
 export type CvSection =
-  | { kind: "text"; title: string; text: string }
-  | { kind: "entries"; title: string; entries: CvEntry[] }
-  | { kind: "list"; title: string; items: string[] };
+  | { kind: "text"; title: string; text: string; breakBefore?: boolean }
+  | { kind: "entries"; title: string; entries: CvEntry[]; breakBefore?: boolean }
+  | { kind: "list"; title: string; items: string[]; breakBefore?: boolean };
 
 export interface CvRenderData {
   /** Absent : modèle par défaut (ATS minimaliste). */
   template?: CvTemplate;
   lang: "fr" | "en";
   person: { name: string; headline: string | null; contacts: string[] };
-  layout: { fontSize: number; marginMm: number; accent: string; maxPages: number };
+  layout: { fontSize: number; marginMm: number; accent: string; maxPages: number; bodyFont?: CvLayout["bodyFont"]; spacing?: CvLayout["spacing"] };
   sections: CvSection[];
 }
 
@@ -460,6 +478,7 @@ const issueSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("nearly_empty_last_page"), fill_ratio: z.number() }),
   z.object({ code: z.literal("font_too_small"), smallest_pt: z.number() }),
   z.object({ code: z.literal("outside_margins"), page: z.number(), excerpt: z.string() }),
+  z.object({ code: z.literal("sparse_page"), page: z.number(), fill_ratio: z.number() }),
 ]);
 export type LayoutIssue = z.infer<typeof issueSchema>;
 

@@ -5,6 +5,10 @@
 #let sans = "Source Sans 3"
 #let serif = "Libertinus Serif"
 
+// Réglages de l'utilisateur (D-023) : police du texte et espacement vertical.
+#let body-font(L) = if L.body_font == "serif" { serif } else { sans }
+#let space-factor(L) = if L.spacing == "compact" { 0.8 } else if L.spacing == "airy" { 1.25 } else { 1.0 }
+
 // Coordonnée : les adresses e-mail et web deviennent des liens cliquables.
 // Seuls les schémas mailto: et https:// sont produits.
 #let contact(c) = {
@@ -38,9 +42,9 @@
 // Entrée complète : en-tête, ligne secondaire (organisme, lieu) facultative,
 // puis les puces. Un même écart vertical sépare chaque ligne de l'entrée ;
 // l'entrée reste sécable d'une page à l'autre.
-#let entry(head, sub, bullets, fill, gap: 0.45em, below: 0.9em) = block(below: below)[
-  #set block(spacing: gap)
-  #set par(spacing: gap)
+#let entry(head, sub, bullets, fill, gap: 0.45em, below: 0.9em, scale: 1.0) = block(below: below * scale)[
+  #set block(spacing: gap * scale)
+  #set par(spacing: gap * scale)
   #head
   #if sub != none { par(text(fill: fill, sub)) }
   #if bullets.len() > 0 { list(..bullets) }

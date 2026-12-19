@@ -72,14 +72,82 @@ pub struct Layout {
     /// Nombre de pages visé : au-delà, un débordement est signalé.
     #[serde(alias = "maxPages")]
     pub max_pages: usize,
+    /// Police du texte (D-023) ; absente : sans empattements.
+    #[serde(default, alias = "bodyFont")]
+    pub body_font: BodyFont,
+    /// Espacement vertical ; absent : normal.
+    #[serde(default)]
+    pub spacing: Spacing,
+}
+
+/// Police du texte : les deux familles embarquées (D-022).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BodyFont {
+    #[default]
+    Sans,
+    Serif,
+}
+
+impl BodyFont {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Sans => "sans",
+            Self::Serif => "serif",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        [Self::Sans, Self::Serif].into_iter().find(|v| v.as_str() == value)
+    }
+}
+
+impl Spacing {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Compact => "compact",
+            Self::Normal => "normal",
+            Self::Airy => "airy",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        [Self::Compact, Self::Normal, Self::Airy].into_iter().find(|v| v.as_str() == value)
+    }
+}
+
+/// Espacement vertical du CV : un facteur appliqué par le modèle.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Spacing {
+    Compact,
+    #[default]
+    Normal,
+    Airy,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Section {
-    Text { title: String, text: String },
-    Entries { title: String, entries: Vec<Entry> },
-    List { title: String, items: Vec<String> },
+    Text {
+        title: String,
+        text: String,
+        /// La rubrique commence sur une nouvelle page.
+        #[serde(default, alias = "breakBefore")]
+        break_before: bool,
+    },
+    Entries {
+        title: String,
+        entries: Vec<Entry>,
+        #[serde(default, alias = "breakBefore")]
+        break_before: bool,
+    },
+    List {
+        title: String,
+        items: Vec<String>,
+        #[serde(default, alias = "breakBefore")]
+        break_before: bool,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -134,11 +202,11 @@ impl CvRenderData {
         check(self.sections.len() <= SECTIONS_MAX, "sections", "too_many")?;
         for s in &self.sections {
             match s {
-                Section::Text { title, text: body } => {
+                Section::Text { title, text: body, .. } => {
                     text(title, "section.title", NAME_MAX, true)?;
                     text(body, "section.text", TEXT_MAX, false)?;
                 }
-                Section::Entries { title, entries } => {
+                Section::Entries { title, entries, .. } => {
                     text(title, "section.title", NAME_MAX, true)?;
                     check(entries.len() <= ENTRIES_MAX, "section.entries", "too_many")?;
                     for e in entries {
@@ -152,7 +220,7 @@ impl CvRenderData {
                         }
                     }
                 }
-                Section::List { title, items } => {
+                Section::List { title, items, .. } => {
                     text(title, "section.title", NAME_MAX, true)?;
                     check(items.len() <= ITEMS_MAX, "section.items", "too_many")?;
                     for i in items {

@@ -1,26 +1,29 @@
+import { defaultLayout } from "./layout";
 import { describe, expect, it } from "vitest";
 import { CV_SECTION_KINDS, CV_TEMPLATES, type CvDocument } from "../../lib/ipc";
 import { DEFAULT_TEMPLATE, JUNIOR_ORDER, TEMPLATES } from "./templates";
-import { addEntry, applySectionOrder, moveEntry, moveSection, removeEntry, sameDraft, toDraft, toggleContact, toggleItem, updateSection, usedSources } from "./draft";
+import { addEntry, applySectionOrder, moveEntry, moveEntryTo, moveSection, moveSectionTo, moveTo, removeEntry, sameDraft, toDraft, toggleContact, toggleItem, updateSection, usedSources } from "./draft";
 
 const cv: CvDocument = {
   id: "cv1",
   title: "CV",
   targetId: null,
   template: "ats_minimal",
+  layout: defaultLayout("ats_minimal"),
   contacts: ["email", "phone"],
   sections: [
-    { kind: "summary", title: "Profil", included: true, entries: [] },
+    { kind: "summary", title: "Profil", included: true, pageBreakBefore: false, entries: [] },
     {
       kind: "experience",
       title: "Expérience",
       included: true,
+      pageBreakBefore: false,
       entries: [
         { id: "a", sourceType: "experience", sourceId: "x1", hiddenItems: [] },
         { id: "b", sourceType: "experience", sourceId: "x2", hiddenItems: ["i9"] },
       ],
     },
-    { kind: "projects", title: "Projets", included: true, entries: [] },
+    { kind: "projects", title: "Projets", included: true, pageBreakBefore: false, entries: [] },
   ],
   createdAt: "x",
   updatedAt: "x",
@@ -93,3 +96,15 @@ describe("modèle du CV", () => {
   });
 });
 
+
+describe("glisser-déposer", () => {
+  it("déplace une rubrique ou une entrée à la position visée", () => {
+    expect(moveTo(["a", "b", "c", "d"], 0, 2)).toEqual(["b", "c", "a", "d"]);
+    expect(moveTo(["a", "b", "c", "d"], 3, 0)).toEqual(["d", "a", "b", "c"]);
+    expect(moveTo(["a", "b"], 0, 5)).toEqual(["a", "b"]);
+    expect(moveTo(["a", "b"], -1, 0)).toEqual(["a", "b"]);
+    const d = toDraft(cv);
+    expect(moveSectionTo(d, 2, 0).sections.map((s) => s.kind)).toEqual(["projects", "summary", "experience"]);
+    expect(moveEntryTo(d, "experience", 1, 0).sections[1]?.entries.map((e) => e.sourceId)).toEqual(["x2", "x1"]);
+  });
+});

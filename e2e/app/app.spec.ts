@@ -220,10 +220,20 @@ test("CV : créé depuis le profil, sélection persistée dans SQLite, aperçu T
   await page.getByRole("radio", { name: "Professionnel moderne" }).check();
   await expect(page.getByText(/certains plus anciens peuvent mélanger l'ordre du texte/)).toBeVisible();
   await expect(page.getByText("Aucun problème de mise en page détecté.")).toBeVisible();
-  await page.getByRole("button", { name: "Enregistrer le CV" }).click();
-  await expect(page.getByText("Tout est enregistré.")).toBeVisible();
+  // Réglages de mise en page (D-023), validés par Rust et enregistrés automatiquement.
+  const layout = section(page, "Mise en page");
+  await layout.getByLabel("Taille du texte").selectOption({ label: "11 pt" });
+  await layout.getByLabel("Police du texte").selectOption("serif");
+  await layout.getByRole("radio", { name: "Serré" }).check();
+  await layout.locator("label", { hasText: "Vert sapin" }).click();
+  await expect(page.getByText(/^Enregistré à \d\d:\d\d$/)).toBeVisible();
+  await expect(page.getByText("Aucun problème de mise en page détecté.")).toBeVisible();
 
   await page.reload();
+  await expect(layout.getByLabel("Taille du texte")).toHaveValue("11");
+  await expect(layout.getByLabel("Police du texte")).toHaveValue("serif");
+  await expect(layout.getByRole("radio", { name: "Serré" })).toBeChecked();
+  await expect(layout.getByRole("radio", { name: "Vert sapin" })).toBeChecked();
   await expect(rubric("Langues").getByRole("heading", { level: 4, name: "Sur ce CV (0)" })).toBeVisible();
   await expect(section(page, "Coordonnées affichées").getByRole("checkbox", { name: "GitHub" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Professionnel moderne" })).toBeChecked();
@@ -245,24 +255,36 @@ test("CV : créé depuis le profil, sélection persistée dans SQLite, aperçu T
   await expect(page.getByText("Aucun CV pour le moment.")).toBeVisible();
 });
 
-test("rendu Typst réel : aperçu SVG, puis débordement détecté", async ({ app }) => {
-  await open(app.page, "Aperçu et export");
-  const render = section(app.page, /Rendu du CV/);
-  const firstPage = render.getByRole("img", { name: "Page 1 de l'aperçu du CV" });
-  await expect(firstPage).toBeVisible();
-  await expect(firstPage).toHaveAttribute("src", /^data:image\/svg\+xml/);
+test("rendu Typst réel dans l'éditeur : saut de page, débordement et page peu remplie ; annuler ; relecture ATS du PDF", async ({ app }) => {
+  const { page } = app;
+  const rubric = (name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3, name }) });
+  await open(page, "Mes CV");
+  await page.getByLabel("Titre du CV").fill("CV fictif de rendu");
+  await page.getByRole("button", { name: "Créer le CV" }).click();
+  const render = section(page, "Aperçu");
+  await expect(render.getByRole("img", { name: "Page 1 de l'aperçu du CV" })).toHaveAttribute("src", /^data:image\/svg\+xml/);
   await expect(render.getByText("Aucun problème de mise en page détecté.")).toBeVisible();
 
-  await render.getByRole("slider").fill("14");
-  await expect(render.getByText(/Le CV fait \d+ pages pour 1/)).toBeVisible();
-  await render.getByRole("slider").fill("0");
-  await expect(render.getByText("Aucun problème de mise en page détecté.")).toBeVisible();
-});
+  // Une page visée, et Langues (rubrique non vide du profil fictif) forcées sur une nouvelle page : Typst produit deux pages.
+  await section(page, "Mise en page").getByLabel("Nombre de pages visé").selectOption("1");
+  await rubric("Langues").getByRole("checkbox", { name: "Commencer cette rubrique sur une nouvelle page" }).check();
+  await expect(render.getByText(/Le CV fait 2 pages pour 1/)).toBeVisible();
+  await expect(render.getByText(/La page 1 n'est remplie qu'à \d+ % avant la page suivante/)).toBeVisible();
+  await expect(render.getByRole("img", { name: "Page 2 de l'aperçu du CV" })).toBeVisible();
 
-test("relecture ATS du PDF réel : texte complet, ordonné, liens intacts", async ({ app }) => {
-  const render = section(app.page, /Rendu du CV/);
+  // Ctrl+Z retire le saut de page : retour à une page.
+  await page.keyboard.press("Control+z");
+  await expect(rubric("Langues").getByRole("checkbox", { name: "Commencer cette rubrique sur une nouvelle page" })).not.toBeChecked();
+  await expect(render.getByText("Aucun problème de mise en page détecté.")).toBeVisible();
+
   await render.getByRole("button", { name: "Relire le PDF comme un ATS" }).click();
   await expect(render.getByText(/Texte lisible : \d+ éléments retrouvés dans l'ordre, accents et liens intacts\./)).toBeVisible();
+
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  await page.getByRole("link", { name: "Tous mes CV" }).click();
+  await page.getByRole("button", { name: "Supprimer le CV CV fictif de rendu" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByText("Aucun CV pour le moment.")).toBeVisible();
 });
 
 test("clé d'API : écrite dans le Gestionnaire d'identification, jamais réaffichée, puis supprimée", async ({ app }) => {

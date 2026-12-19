@@ -126,11 +126,19 @@ pub(crate) mod tests {
                 headline: Some("Analyste cybersécurité junior".into()),
                 contacts: vec!["Lyon, France".into(), "camille@example.org".into()],
             },
-            layout: Layout { font_size: 10.5, margin_mm: 18.0, accent: "#1f4e79".into(), max_pages: 1 },
+            layout: Layout {
+                font_size: 10.5,
+                margin_mm: 18.0,
+                accent: "#1f4e79".into(),
+                max_pages: 1,
+                body_font: BodyFont::Sans,
+                spacing: Spacing::Normal,
+            },
             sections: vec![
                 Section::Text {
                     title: "Profil".into(),
                     text: "Diplômée en systèmes d'information, je recherche un stage en gestion des risques.".into(),
+                    break_before: false,
                 },
                 Section::Entries {
                     title: "Expérience professionnelle".into(),
@@ -145,8 +153,9 @@ pub(crate) mod tests {
                                 .collect(),
                         })
                         .collect(),
+                    break_before: false,
                 },
-                Section::List { title: "Compétences".into(), items: vec!["ISO 27005".into(), "Python".into()] },
+                Section::List { title: "Compétences".into(), items: vec!["ISO 27005".into(), "Python".into()], break_before: false },
             ],
         }
     }
@@ -189,6 +198,37 @@ pub(crate) mod tests {
         }
     }
 
+
+    #[test]
+    fn les_reglages_de_mise_en_page_changent_le_rendu_sans_defaut() {
+        for template in ALL {
+            let base = CvRenderData { template, ..sample(3, 4) };
+            let normal = preview(&base).unwrap();
+            for (font, spacing) in [(BodyFont::Serif, Spacing::Normal), (BodyFont::Sans, Spacing::Compact), (BodyFont::Sans, Spacing::Airy)] {
+                let mut data = base.clone();
+                data.layout.body_font = font;
+                data.layout.spacing = spacing;
+                let p = preview(&data).unwrap();
+                assert_ne!(p.pages, normal.pages, "{template:?} {font:?} {spacing:?} : rendu inchangé");
+                assert!(!p.issues.iter().any(|i| matches!(i, Issue::OutsideMargins { .. } | Issue::FontTooSmall { .. })), "{template:?} : {:?}", p.issues);
+            }
+        }
+    }
+
+    #[test]
+    fn un_saut_de_page_force_ouvre_une_page_et_signale_la_page_peu_remplie() {
+        for template in ALL {
+            let mut data = CvRenderData { template, ..sample(1, 1) };
+            data.layout.max_pages = 2;
+            if let Section::List { break_before, .. } = &mut data.sections[2] {
+                *break_before = true;
+            }
+            let p = preview(&data).unwrap();
+            assert_eq!(p.stats.page_count, 2, "{template:?}");
+            assert!(p.issues.iter().any(|i| matches!(i, Issue::SparsePage { page: 1, .. })), "{template:?} : {:?}", p.issues);
+        }
+    }
+
     #[test]
     fn le_modele_absent_est_le_modele_ats() {
         let json = serde_json::to_value(sample(1, 1)).unwrap();
@@ -206,7 +246,7 @@ pub(crate) mod tests {
         for template in ALL {
             let mut data = CvRenderData { template, ..sample(1, 1) };
             data.person.name = "#panic(\"injection\") *gras* = Titre".into();
-            data.sections.push(Section::List { title: "#panic()".into(), items: vec!["$x$ #eval(\"1\")".into()] });
+            data.sections.push(Section::List { title: "#panic()".into(), items: vec!["$x$ #eval(\"1\")".into()], break_before: false });
             // Si une chaîne était évaluée, la compilation échouerait (panic).
             assert!(preview(&data).is_ok(), "{template:?}");
         }

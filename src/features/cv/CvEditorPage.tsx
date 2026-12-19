@@ -1,12 +1,14 @@
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Check, GripVertical, Plus, Redo2, Undo2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { hrefOf } from "../../app/routing";
 import { useLeaveGuard } from "../../app/useRoute";
 import {
   addEntry,
   applySectionOrder,
   moveEntry,
+  moveEntryTo,
   moveSection,
+  moveSectionTo,
   removeEntry,
   sameDraft,
   toDraft,
@@ -29,6 +31,7 @@ import {
   type Source,
 } from "../../core/cv/resolve";
 import type { ProfileData } from "../../core/profile/gaps";
+import { canRedo, canUndo, createHistory, record, redo, undo } from "../../core/cv/history";
 import { CAUTION_NOTICE, templateInfo } from "../../core/cv/templates";
 import { userMessage } from "../../lib/errors";
 import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type JobTarget } from "../../lib/ipc";
@@ -37,10 +40,42 @@ import { DesktopOnly } from "../../ui/DesktopOnly";
 import { CheckboxField, SelectField, TextField } from "../../ui/Field";
 import { PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
+import { AtsReadback } from "../preview/AtsReadback";
 import { ExportButtons, PreviewPages, PreviewStatus, useCvPreview } from "../preview/CvPreview";
 import { loadProfileData } from "../profile/profileData";
 import { CV_TITLE_MAX } from "./CvListPage";
+import { LayoutSettings } from "./LayoutSettings";
 import { TemplatePicker } from "./TemplatePicker";
+import { useCvAutosave, type SaveStatus } from "./useCvAutosave";
+import { useDragReorder } from "./useDragReorder";
+
+/** Props du glisser-déposer pour un élément de liste (voir `useDragReorder`). */
+interface DragProps {
+  handle: { draggable: boolean; onDragStart: (e: DragEvent<HTMLElement>) => void; onDragEnd: () => void };
+  target: {
+    onDragOver: (e: DragEvent<HTMLElement>) => void;
+    onDragLeave: (e: DragEvent<HTMLElement>) => void;
+    onDrop: (e: DragEvent<HTMLElement>) => void;
+  };
+  indicator: "before" | "after" | null;
+  dragged: boolean;
+}
+
+/** Poignée de glissement : réservée à la souris, les boutons Monter / Descendre servent au clavier. */
+function DragHandle({ drag, label }: { drag: DragProps; label: string }) {
+  return (
+    <span
+      {...drag.handle}
+      aria-hidden="true"
+      title={`Glisser pour déplacer ${label}`}
+      className="flex cursor-grab items-center self-stretch rounded px-0.5 text-ink-muted hover:bg-sunken hover:text-ink active:cursor-grabbing"
+    >
+      <GripVertical className="pointer-events-none size-4" />
+    </span>
+  );
+}
+
+const DROP_MARK = { before: "shadow-[0_-3px_0_0_var(--color-accent)]", after: "shadow-[0_3px_0_0_var(--color-accent)]" } as const;
 
 const SECTION_TITLE_MAX = 80;
 
@@ -116,83 +151,88 @@ export function CvEditorPage({ id }: { id: string }) {
       );
     case "ready":
       return (
-        <Editor
-          id={id}
-          saved={state.saved}
-          data={state.data}
-          targets={state.targets}
-          back={back}
-          onSaved={(saved) => setState({ ...state, saved })}
-        />
+<Editor id={id} initial={state.saved} data={state.data} targets={state.targets} back={back} />
       );
   }
 }
 
 function Editor({
   id,
-  saved,
+  initial,
   data,
   targets,
   back,
-  onSaved,
 }: {
   id: string;
-  saved: CvDraft;
+  initial: CvDraft;
   data: ProfileData;
   targets: JobTarget[];
   back: ReactNode;
-  onSaved: (saved: CvDraft) => void;
 }) {
-  const [draft, setDraft] = useState<CvDraft>(saved);
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [history, setHistory] = useState(() => createHistory(initial));
+  const draft = history.present;
   const [announce, setAnnounce] = useState("");
-  const [submitted, setSubmitted] = useState(false);
   const headings = useRef(new Map<string, HTMLElement>());
 
-  const dirty = !sameDraft(draft, saved);
-  useLeaveGuard(dirty);
+  /** Toute modification passe par l'historique ; `key` regroupe les frappes d'un même champ. */
+  const update = (change: (d: CvDraft) => CvDraft, key?: string) => setHistory((h) => record(h, change(h.present), sameDraft, key));
+
+  const titleError = draft.title.trim() === "" ? "Donnez un titre à ce CV." : null;
+  const emptySectionTitle = draft.sections.some((s) => s.included && s.title.trim() === "");
+  const valid = titleError === null && !emptySectionTitle;
+
+  const autosave = useCvAutosave(id, initial, draft, valid);
+  useLeaveGuard(autosave.unsafe);
 
   const index = useMemo(() => sourceIndex(data), [data]);
   const used = usedSources(draft);
   const name = fullName(data.profile);
   const render = useMemo(() => resolveCv(draft, data), [draft, data]);
   const preview = useCvPreview(name ? render : null);
-
-  const titleError = submitted && draft.title.trim() === "" ? "Donnez un titre à ce CV." : null;
-  const emptySectionTitle = draft.sections.some((s) => s.included && s.title.trim() === "");
+  const sections = useDragReorder("rubriques", (from, to) => {
+    update((d) => moveSectionTo(d, from, to));
+    setAnnounce(`Rubrique « ${SECTION_LABEL[draft.sections[from]?.kind ?? "summary"]} » déplacée en position ${to + 1}.`);
+  });
 
   const focusHeading = (key: string) => window.setTimeout(() => headings.current.get(key)?.focus(), 0);
 
-  async function onSave(event?: FormEvent) {
-    event?.preventDefault();
-    if (saving) return;
-    setSubmitted(true);
-    setFailure(null);
-    if (draft.title.trim() === "" || emptySectionTitle) return;
-    setSaving(true);
-    try {
-      const next = toDraft(await cvs.save(id, draft));
-      setDraft(next);
-      onSaved(next);
-      setSubmitted(false);
-      setAnnounce("CV enregistré.");
-    } catch (error) {
-      setFailure(userMessage(error)); // le brouillon est conservé
-    } finally {
-      setSaving(false);
-    }
-  }
+  const doUndo = () => {
+    if (!canUndo(history)) return;
+    setHistory(undo);
+    setAnnounce("Modification annulée.");
+  };
+  const doRedo = () => {
+    if (!canRedo(history)) return;
+    setHistory(redo);
+    setAnnounce("Modification rétablie.");
+  };
+  const shortcuts = useRef({ doUndo, doRedo });
+  useEffect(() => {
+    shortcuts.current = { doUndo, doRedo };
+  });
+  useEffect(() => {
+    // Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z) : l'historique du CV remplace celui des champs, regroupé par saisie.
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector("[role=dialog], [role=alertdialog]")) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) shortcuts.current.doUndo();
+      else if (key === "y" || (key === "z" && e.shiftKey)) shortcuts.current.doRedo();
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   function add(kind: DraftSection["kind"], source: Source) {
-    setDraft((d) => addEntry(d, kind, source));
+    update((d) => addEntry(d, kind, source));
     setAnnounce(`« ${source.label} » ajouté au CV.`);
     focusHeading(`${kind}:sur-le-cv`);
   }
 
   function remove(kind: DraftSection["kind"], i: number, label: string) {
-    setDraft((d) => removeEntry(d, kind, i));
-    setAnnounce(`« ${label} » retiré du CV.`);
+    update((d) => removeEntry(d, kind, i));
+    setAnnounce(`« ${label} » retiré du CV. Ctrl+Z pour annuler.`);
     focusHeading(`${kind}:sur-le-cv`);
   }
 
@@ -204,14 +244,15 @@ function Editor({
   return (
     <>
       <PageHeader
-        title={saved.title}
+        title={autosave.saved.title}
         description={
           <>
-            Choisissez ce qui figure sur ce CV et dans quel ordre. Le contenu vient de votre profil&nbsp;: corrigez-le{" "}
+            Choisissez ce qui figure sur ce CV, dans quel ordre et avec quelle mise en page. Le contenu vient de votre profil&nbsp;:
+            corrigez-le{" "}
             <a href={hrefOf("profil")} className={LINK}>
               dans le profil
             </a>
-            , ce CV suivra.
+            , ce CV suivra. Chaque modification est enregistrée automatiquement.
           </>
         }
         actions={back}
@@ -222,7 +263,35 @@ function Editor({
 
       <div className="@container mt-6">
         <div className="grid gap-8 @4xl:grid-cols-[minmax(24rem,1fr)_minmax(20rem,1fr)]">
-          <form onSubmit={(e) => void onSave(e)} noValidate className="flex min-w-0 flex-col gap-8">
+          <div className="flex min-w-0 flex-col gap-8">
+            <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule bg-paper px-1 py-2">
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<Undo2 aria-hidden="true" className="size-4" />}
+                  aria-keyshortcuts="Control+Z"
+                  title="Annuler (Ctrl+Z)"
+                  disabled={!canUndo(history)}
+                  onClick={doUndo}
+                >
+                  Annuler
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<Redo2 aria-hidden="true" className="size-4" />}
+                  aria-keyshortcuts="Control+Y"
+                  title="Rétablir (Ctrl+Y)"
+                  disabled={!canRedo(history)}
+                  onClick={doRedo}
+                >
+                  Rétablir
+                </Button>
+              </div>
+              <SaveIndicator status={autosave.status} onRetry={autosave.retry} />
+            </div>
+
             <Section id="cv-infos" title="Informations générales">
               <div className="flex flex-col gap-4">
                 <TextField
@@ -231,7 +300,7 @@ function Editor({
                   value={draft.title}
                   onChange={(e) => {
                     const title = e.currentTarget.value;
-                    setDraft((d) => ({ ...d, title }));
+                    update((d) => ({ ...d, title }), "titre");
                   }}
                   maxLength={CV_TITLE_MAX}
                   required
@@ -243,7 +312,7 @@ function Editor({
                   value={draft.targetId ?? ""}
                   onChange={(e) => {
                     const targetId = e.currentTarget.value || null;
-                    setDraft((d) => ({ ...d, targetId }));
+                    update((d) => ({ ...d, targetId }));
                   }}
                 >
                   <option value="">Aucun</option>
@@ -260,39 +329,42 @@ function Editor({
             <Section
               id="cv-modele"
               title="Mise en page"
-              description={"Le modèle ne change que la présentation\u00a0: le contenu et l'ordre des rubriques restent les vôtres."}
+              description={"Le modèle et les réglages ne changent que la présentation\u00a0: le contenu et l'ordre des rubriques restent les vôtres."}
             >
-              <div className="flex flex-col gap-3">
-                <TemplatePicker
-                  name="modele"
-                  value={draft.template}
-                  onChange={(template) => {
-                    setDraft((d) => ({ ...d, template }));
-                    setAnnounce(`Modèle « ${templateInfo(template).name} » choisi ; l'aperçu est mis à jour.`);
-                  }}
-                />
-                {model.atsLevel === "caution" && (
-                  <Notice tone="warning" variant="block">
-                    {CAUTION_NOTICE}
-                  </Notice>
-                )}
-                {order && orderDiffers && (
-                  <div className="flex flex-col items-start gap-2 border-l-2 border-accent pl-3">
-                    <p className="text-sm text-ink">
-                      Ordre conseillé pour ce modèle : {order.map((k) => SECTION_LABEL[k]).join(", ")}.
-                    </p>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        setDraft((d) => applySectionOrder(d, order));
-                        setAnnounce("Rubriques rangées dans l'ordre conseillé.");
-                      }}
-                    >
-                      Ranger les rubriques dans cet ordre
-                    </Button>
-                  </div>
-                )}
+              <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-3">
+                  <TemplatePicker
+                    name="modele"
+                    value={draft.template}
+                    onChange={(template) => {
+                      update((d) => ({ ...d, template }));
+                      setAnnounce(`Modèle « ${templateInfo(template).name} » choisi ; l'aperçu est mis à jour.`);
+                    }}
+                  />
+                  {model.atsLevel === "caution" && (
+                    <Notice tone="warning" variant="block">
+                      {CAUTION_NOTICE}
+                    </Notice>
+                  )}
+                  {order && orderDiffers && (
+                    <div className="flex flex-col items-start gap-2 border-l-2 border-accent pl-3">
+                      <p className="text-sm text-ink">
+                        Ordre conseillé pour ce modèle : {order.map((k) => SECTION_LABEL[k]).join(", ")}.
+                      </p>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          update((d) => applySectionOrder(d, order));
+                          setAnnounce("Rubriques rangées dans l'ordre conseillé.");
+                        }}
+                      >
+                        Ranger les rubriques dans cet ordre
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <LayoutSettings layout={draft.layout} onChange={(patch) => update((d) => ({ ...d, layout: { ...d.layout, ...patch } }))} />
               </div>
             </Section>
 
@@ -310,7 +382,7 @@ function Editor({
                       label={CONTACT_LABEL[kind]}
                       hint={value ?? "Non renseigné dans votre profil"}
                       checked={draft.contacts.includes(kind)}
-                      onChange={() => setDraft((d) => toggleContact(d, kind))}
+                      onChange={() => update((d) => toggleContact(d, kind))}
                     />
                   );
                 })}
@@ -320,7 +392,7 @@ function Editor({
             <Section
               id="cv-rubriques"
               title="Rubriques"
-              description="Cochez les rubriques à afficher. Leur ordre ici est celui du CV."
+              description="Cochez les rubriques à afficher. Leur ordre ici est celui du CV : glissez-les par la poignée ou utilisez Monter et Descendre."
             >
               <ol aria-label="Rubriques du CV" className="flex flex-col">
                 {draft.sections.map((section, i) => (
@@ -332,56 +404,29 @@ function Editor({
                     data={data}
                     index={index}
                     used={used}
-                    submitted={submitted}
+                    drag={{ handle: sections.handle(i), target: sections.target(i), indicator: sections.indicator(i), dragged: sections.isDragged(i) }}
                     headingRef={(key, el) => {
                       if (el) headings.current.set(key, el);
                       else headings.current.delete(key);
                     }}
-                    onMove={(delta) => setDraft((d) => moveSection(d, i, delta))}
-                    onUpdate={(patch) => setDraft((d) => updateSection(d, section.kind, patch))}
-                    onMoveEntry={(entry, delta) => setDraft((d) => moveEntry(d, section.kind, entry, delta))}
+                    onMove={(delta) => update((d) => moveSection(d, i, delta))}
+                    onUpdate={(patch) => update((d) => updateSection(d, section.kind, patch), patch.title === undefined ? undefined : `rubrique:${section.kind}`)}
+                    onMoveEntry={(entry, delta) => update((d) => moveEntry(d, section.kind, entry, delta))}
+                    onMoveEntryTo={(from, to) => {
+                      update((d) => moveEntryTo(d, section.kind, from, to));
+                      setAnnounce(`Entrée déplacée en position ${to + 1}.`);
+                    }}
                     onRemoveEntry={(entry, label) => remove(section.kind, entry, label)}
-                    onToggleItem={(entry, item) => setDraft((d) => toggleItem(d, section.kind, entry, item))}
+                    onToggleItem={(entry, item) => update((d) => toggleItem(d, section.kind, entry, item))}
                     onAdd={(source) => add(section.kind, source)}
                   />
                 ))}
               </ol>
             </Section>
-
-            <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-2 border-t border-rule bg-paper px-1 py-3">
-              {submitted && (titleError || emptySectionTitle) && (
-                <Notice tone="danger" role="alert">
-                  Le CV n'a pas été enregistré : corrigez les champs signalés.
-                </Notice>
-              )}
-              {failure && (
-                <Notice tone="danger" role="alert">
-                  {failure}
-                </Notice>
-              )}
-              <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" variant="primary" loading={saving} loadingLabel="Enregistrement…" disabled={!dirty}>
-                  Enregistrer le CV
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={!dirty || saving}
-                  onClick={() => {
-                    setDraft(saved);
-                    setSubmitted(false);
-                    setFailure(null);
-                    setAnnounce("Modifications annulées.");
-                  }}
-                >
-                  Annuler les modifications
-                </Button>
-                <span className="text-sm text-ink-muted">{dirty ? "Modifications non enregistrées." : "Tout est enregistré."}</span>
-              </div>
-            </div>
-          </form>
+          </div>
 
           <section aria-labelledby="cv-apercu-titre" className="min-w-0">
-            <div className="flex flex-col gap-4 @4xl:sticky @4xl:top-0">
+            <div className="flex flex-col gap-4 @4xl:sticky @4xl:top-0 @4xl:max-h-dvh @4xl:overflow-y-auto @4xl:pb-4">
               <h2 id="cv-apercu-titre" className="font-serif text-xl font-semibold text-ink">
                 Aperçu
               </h2>
@@ -389,6 +434,7 @@ function Editor({
                 <>
                   {preview.kind === "unavailable" ? <DesktopOnly /> : <PreviewStatus state={preview} />}
                   <ExportButtons data={render} ready={preview.kind === "ready"} />
+                  <AtsReadback data={render} />
                   <PreviewPages state={preview} />
                 </>
               ) : (
@@ -406,6 +452,38 @@ function Editor({
       </div>
     </>
   );
+}
+
+const TIME = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** État de l'enregistrement automatique, toujours visible au-dessus du formulaire. */
+function SaveIndicator({ status, onRetry }: { status: SaveStatus; onRetry: () => void }) {
+  switch (status.kind) {
+    case "saved":
+      return (
+        <p className="flex items-center gap-1.5 text-sm text-ink-muted">
+          <Check aria-hidden="true" className="size-4 text-success" />
+          {status.at ? `Enregistré à ${TIME.format(status.at)}` : "Tout est enregistré"}
+        </p>
+      );
+    case "pending":
+      return <p className="text-sm text-ink-muted">Enregistrement…</p>;
+    case "invalid":
+      return (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          Non enregistré : corrigez les champs signalés.
+        </p>
+      );
+    case "error":
+      return (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-danger">
+          <span className="font-semibold">Non enregistré : {status.message}</span>
+          <Button size="sm" variant="secondary" onClick={onRetry}>
+            Réessayer
+          </Button>
+        </div>
+      );
+  }
 }
 
 /** Bouton de déplacement : reste focalisable en bout de liste (le focus n'est jamais perdu). */
@@ -435,11 +513,12 @@ function SectionEditor({
   data,
   index,
   used,
-  submitted,
+  drag,
   headingRef,
   onMove,
   onUpdate,
   onMoveEntry,
+  onMoveEntryTo,
   onRemoveEntry,
   onToggleItem,
   onAdd,
@@ -450,11 +529,12 @@ function SectionEditor({
   data: ProfileData;
   index: Map<string, Source>;
   used: Set<string>;
-  submitted: boolean;
+  drag: DragProps;
   headingRef: (key: string, el: HTMLElement | null) => void;
   onMove: (delta: number) => void;
-  onUpdate: (patch: Partial<Pick<DraftSection, "title" | "included">>) => void;
+  onUpdate: (patch: Partial<Pick<DraftSection, "title" | "included" | "pageBreakBefore">>) => void;
   onMoveEntry: (entry: number, delta: number) => void;
+  onMoveEntryTo: (from: number, to: number) => void;
   onRemoveEntry: (entry: number, label: string) => void;
   onToggleItem: (entry: number, item: string) => void;
   onAdd: (source: Source) => void;
@@ -464,14 +544,22 @@ function SectionEditor({
   const route = hrefOf(SECTION_ROUTE[section.kind]);
   const all = sourcesFor(section.kind, data);
   const available = all.filter((s) => !used.has(sourceKey(s.type, s.id)));
+  const entriesDrag = useDragReorder(`entrees:${section.kind}`, onMoveEntryTo);
 
   return (
-    <li aria-labelledby={headingId} className="flex flex-col gap-3 border-t border-rule py-4 first:border-t-0 first:pt-0">
+    <li
+      aria-labelledby={headingId}
+      {...drag.target}
+      className={`flex flex-col gap-3 border-t border-rule py-4 first:border-t-0 first:pt-0 ${drag.indicator ? DROP_MARK[drag.indicator] : ""} ${drag.dragged ? "opacity-50" : ""}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={headingId} className="text-lg font-semibold text-ink">
-          {label}
-          {!section.included && <span className="font-normal text-ink-muted"> (non affichée)</span>}
-        </h3>
+        <div className="flex items-center gap-1.5">
+          <DragHandle drag={drag} label={`la rubrique ${label}`} />
+          <h3 id={headingId} className="text-lg font-semibold text-ink">
+            {label}
+            {!section.included && <span className="font-normal text-ink-muted"> (non affichée)</span>}
+          </h3>
+        </div>
         <div className="flex gap-2">
           <MoveButton direction="up" label={`Monter la rubrique ${label}`} atEnd={position === 0} onClick={() => onMove(-1)} />
           <MoveButton direction="down" label={`Descendre la rubrique ${label}`} atEnd={position === count - 1} onClick={() => onMove(1)} />
@@ -492,7 +580,13 @@ function SectionEditor({
             onChange={(e) => onUpdate({ title: e.currentTarget.value })}
             maxLength={SECTION_TITLE_MAX}
             required
-            error={submitted && section.title.trim() === "" ? "Donnez un titre à cette rubrique." : null}
+            error={section.title.trim() === "" ? "Donnez un titre à cette rubrique." : null}
+          />
+          <CheckboxField
+            label="Commencer cette rubrique sur une nouvelle page"
+            hint={position === 0 ? "Sans effet sur la première rubrique." : "Utile pour éviter qu'une rubrique soit coupée entre deux pages."}
+            checked={section.pageBreakBefore}
+            onChange={(e) => onUpdate({ pageBreakBefore: e.currentTarget.checked })}
           />
 
           {section.kind === "summary" ? (
@@ -532,11 +626,24 @@ function SectionEditor({
                       const items = source?.items ?? [];
                       const shown = items.filter((it) => !entry.hiddenItems.includes(it.id)).length;
                       return (
-                        <li key={sourceKey(entry.sourceType, entry.sourceId)} className="flex flex-col gap-2 py-2">
+                        <li
+                          key={sourceKey(entry.sourceType, entry.sourceId)}
+                          {...entriesDrag.target(i)}
+                          className={`flex flex-col gap-2 py-2 ${(() => {
+                            const mark = entriesDrag.indicator(i);
+                            return mark ? DROP_MARK[mark] : "";
+                          })()} ${entriesDrag.isDragged(i) ? "opacity-50" : ""}`}
+                        >
                           <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="font-semibold text-ink">{name}</p>
-                              {source?.detail && <p className="text-sm text-ink-muted">{source.detail}</p>}
+                            <div className="flex min-w-0 gap-1.5">
+                              <DragHandle
+                                drag={{ handle: entriesDrag.handle(i), target: entriesDrag.target(i), indicator: null, dragged: false }}
+                                label={name}
+                              />
+                              <div className="min-w-0">
+                                <p className="font-semibold text-ink">{name}</p>
+                                {source?.detail && <p className="text-sm text-ink-muted">{source.detail}</p>}
+                              </div>
                             </div>
                             <div className="flex flex-wrap gap-1">
                               <MoveButton direction="up" label={`Monter ${name}`} atEnd={i === 0} onClick={() => onMoveEntry(i, -1)} />
