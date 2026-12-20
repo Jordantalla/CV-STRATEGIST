@@ -299,3 +299,17 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Compétences sans justificatif** à l'import : le lien vers une expérience ou un projet se fait ensuite dans le profil (le niveau « utilisée professionnellement » n'est qu'une proposition à confirmer).
 - **PDF en colonnes** : pour l'import seulement, une lecture tenant compte des colonnes (`layoutLines`) lit une colonne latérale puis la colonne principale ; elle n'est retenue que si une vraie gouttière existe (aucun fragment ne la traverse, assez de texte de chaque côté, lignes non alignées deux à deux). Sinon, l'ordre du flux, déjà vérifié pour la relecture ATS, est gardé. La relecture « comme un ATS » garde l'ordre du flux.
 - **Hors périmètre** : OCR des documents scannés (plus tard) ; aucune donnée du CV importé n'est journalisée.
+
+## D-027 — Contrôles ATS de base : règles explicites sur le CV final, score de structure seulement (20/12/2026)
+
+**Statut :** validée (L12). Complète §7.1 et §7.5 du cahier des charges.
+
+**Décision :**
+- **Le CV final, pas le profil** : les règles (`src/core/ats/structure.ts`, fonctions pures) portent sur le contenu résolu (`CvRenderData`, celui qui est rendu et exporté) et sur les rubriques cochées du CV. Une version figée est contrôlée telle quelle, sans lien de correction.
+- **Règles explicites, trois niveaux** : bloquant (25 points), avertissement (8), suggestion (2) ; score de structure = 100 − pénalités, jamais négatif. Chaque constat dit ce qui ne va pas et quoi faire. Le score est nommé « structure » ; il n'est présenté ni comme une probabilité d'embauche ni comme le score d'un logiciel réel. Mots-clés et rédaction sont affichés « non évalués » plutôt que d'inventer une note.
+- **Titres usuels** : le dictionnaire des titres de l'import (`headingOf`) sert de référence, avec la rubrique attendue pour chaque type ; un titre reconnu mais d'une autre rubrique (« Formations » pour les langues) est signalé.
+- **Dates** : relues sur la période affichée (`findDates`, même analyse que l'import), donc ce que l'ATS lit réellement.
+- **Texte extrait** : la relecture du PDF (L4, D-022) entre dans le diagnostic seulement si elle porte sur le contenu affiché (clé du contenu) ; après une modification, elle est caduque et l'écran invite à relire. Elle est partagée avec l'export : un export PDF la relance sur le fichier écrit.
+- **Pas d'enregistrement** du rapport pour l'instant (table `ats_report` différée) : le calcul est instantané et toujours à jour ; l'historique viendra avec les analyses d'offres.
+- **Mention obligatoire** (§7.5) toujours visible en tête du contrôle.
+

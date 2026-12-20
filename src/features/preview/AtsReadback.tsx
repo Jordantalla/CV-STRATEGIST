@@ -14,13 +14,17 @@ export type ReadbackSource = "preview" | "exported";
 type State =
   | { kind: "idle" }
   | { kind: "running"; source: ReadbackSource }
-  | { kind: "done"; source: ReadbackSource; report: ExtractionReport; ms: number }
+  /** `key` : contenu relu (pour savoir si le CV a changé depuis). */
+  | { kind: "done"; source: ReadbackSource; report: ExtractionReport; ms: number; key: string }
   | { kind: "error"; source: ReadbackSource; message: string };
 
 export interface Readback {
   state: State;
   run: (source: ReadbackSource) => Promise<void>;
 }
+
+/** Clé du contenu relu : une relecture ne vaut que pour ce contenu-là. */
+export const readbackKey = (data: CvRenderData) => JSON.stringify(data);
 
 /** Relecture comme un ATS du PDF de l'aperçu, ou du dernier fichier exporté (contrôle après export). */
 export function useAtsReadback(data: CvRenderData): Readback {
@@ -35,7 +39,7 @@ export function useAtsReadback(data: CvRenderData): Readback {
     try {
       const [bytes, pdfjs] = await Promise.all([source === "exported" ? cvRender.lastPdfBytes() : cvRender.pdfBytes(data), loadPdfJs()]);
       const pages = await extractPdfText(pdfjs, bytes);
-      setState({ kind: "done", source, report: checkExtraction(data, pages), ms: Math.round(performance.now() - started) });
+      setState({ kind: "done", source, report: checkExtraction(data, pages), ms: Math.round(performance.now() - started), key: readbackKey(data) });
     } catch (error) {
       console.error("Relecture du PDF échouée", error);
       const gone = source === "exported" && error instanceof CommandError && error.payload.kind === "not_found";

@@ -279,6 +279,11 @@ test("rendu Typst réel dans l'éditeur : saut de page, débordement et page peu
 
   await render.getByRole("button", { name: "Relire le PDF comme un ATS" }).click();
   await expect(render.getByText(/Texte lisible : \d+ éléments retrouvés dans l'ordre, accents et liens intacts\./)).toBeVisible();
+  // Contrôle ATS (L12) : la relecture du vrai PDF Typst complète le diagnostic, sans problème de texte.
+  const ats = page.getByRole("region", { name: "Contrôle ATS" });
+  await expect(ats.getByText(/\d+ \/ 100/)).toBeVisible();
+  await expect(ats.getByText(/mise en page, texte extrait/)).toBeVisible();
+  await expect(ats.getByText(/mal lus dans le PDF|lus dans le désordre|pas lisibles en première page/)).toHaveCount(0);
 
   await expect(page.getByText(/^Enregistré à /)).toBeVisible();
   await page.getByRole("link", { name: "Tous mes CV" }).click();

@@ -43,7 +43,7 @@ import { CheckboxField, SelectField, TextField } from "../../ui/Field";
 import { PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { PreviewPages, PreviewStatus, useCvPreview } from "../preview/CvPreview";
-import { ExportPanel } from "../preview/ExportPanel";
+import { CvExport } from "../preview/CvChecks";
 import { loadProfileData } from "../profile/profileData";
 import { CV_TITLE_MAX } from "./CvListPage";
 import { CvVersions } from "./CvVersions";
@@ -521,14 +521,18 @@ function Editor({
                     </Notice>
                   )}
                   {preview.kind === "unavailable" ? <DesktopOnly /> : <PreviewStatus state={preview} />}
-                  <ExportPanel
+                  <CvExport
                     key={viewing?.id ?? "cv"}
                     data={shown}
+                    draft={viewing ? viewing.state : draft}
                     ready={preview.kind === "ready"}
                     issues={preview.kind === "ready" ? preview.preview.issues : []}
+                    pageCount={preview.kind === "ready" ? preview.preview.stats.pageCount : null}
                     fileStem={exportStem(shown.person.name, viewing ? viewing.state.title : draft.title, viewing?.label)}
-                  />
-                  <PreviewPages state={preview} />
+                    editable={!viewing}
+                  >
+                    <PreviewPages state={preview} />
+                  </CvExport>
                 </>
               ) : (
                 <Notice tone="info" variant="block">

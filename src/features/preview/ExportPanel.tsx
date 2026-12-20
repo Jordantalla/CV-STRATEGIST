@@ -4,14 +4,15 @@ import { EXPORT_GONE, userMessage } from "../../lib/errors";
 import { CommandError, cvRender, type CvRenderData, type LayoutIssue } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
-import { AtsReadback, useAtsReadback } from "./AtsReadback";
+import type { Readback } from "./AtsReadback";
 
 type Format = "pdf" | "docx";
 type Message = { kind: "saved"; format: Format; fileName: string } | { kind: "cancelled" } | { kind: "error"; text: string };
 
 /**
  * Export PDF et Word, puis contrôle (L10, D-025) : le nom du fichier est
- * proposé, le PDF écrit est aussitôt relu sur le disque comme un ATS, et le
+ * proposé, le PDF écrit est aussitôt relu sur le disque comme un ATS (résultat
+ * dans le contrôle ATS, L12), et le
  * fichier peut être ouvert ou affiché dans son dossier.
  */
 export function ExportPanel({
@@ -19,6 +20,7 @@ export function ExportPanel({
   ready,
   issues,
   fileStem,
+  readback,
 }: {
   data: CvRenderData;
   /** L'aperçu est à jour : l'export correspond à ce qui est affiché. */
@@ -26,8 +28,9 @@ export function ExportPanel({
   /** Problèmes de mise en page signalés par l'aperçu. */
   issues: LayoutIssue[];
   fileStem: string;
+  /** Relecture comme un ATS (contrôle ATS) : relancée sur le fichier écrit après un export PDF. */
+  readback: Readback;
 }) {
-  const readback = useAtsReadback(data);
   const [message, setMessage] = useState<Message | null>(null);
   const [exporting, setExporting] = useState<Format | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -124,7 +127,6 @@ export function ExportPanel({
           </Notice>
         )}
       </div>
-      <AtsReadback readback={readback} />
     </>
   );
 }
