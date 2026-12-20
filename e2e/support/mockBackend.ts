@@ -54,6 +54,8 @@ type Handler = (args: Record<string, unknown>) => unknown;
 export interface RawBytes {
   __bytesLength: number;
   __head: number[];
+  /** En-têtes de la requête (nom de fichier proposé pour un .docx). */
+  __headers?: Record<string, string>;
 }
 
 const SVG_PAGE =
@@ -77,6 +79,8 @@ export class MockBackend {
   demoItems = 0;
   /** CV (L6) : structure enregistrée, comme `cv_get` la renvoie. */
   cvs: Array<Record<string, unknown> & { id: string; sections: Array<Record<string, unknown>> }> = [];
+  /** Format du dernier fichier exporté (L10). */
+  lastExport: "pdf" | "docx" | null = null;
   /** Versions figées (L9) : jamais modifiées, supprimées avec leur CV. */
   versions: Array<{ id: string; cvId: string; label: string; createdAt: string; state: Record<string, unknown>; render: unknown }> = [];
 
@@ -446,8 +450,31 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
       issues: [],
       stats: { pageCount: 1, compileMs: 5, svgMs: 2 },
     }));
-    this.on("cv_export_pdf", () => ({ saved: true, fileName: "CV.pdf" }));
-    this.on("cv_save_docx", () => ({ saved: true, fileName: "CV.docx" }));
+    // Export (L10) : la boîte de dialogue simulée accepte le nom proposé ;
+    // le dernier fichier « écrit » peut ensuite être relu, ouvert ou affiché.
+    this.on("cv_export_pdf", (args) => {
+      this.lastExport = "pdf";
+      return { saved: true, fileName: `${String(args.fileName ?? "CV")}.pdf` };
+    });
+    this.on("cv_save_docx", (args) => {
+      this.lastExport = "docx";
+      const name = (args as unknown as RawBytes).__headers?.["x-file-name"];
+      return { saved: true, fileName: `${name ? decodeURIComponent(name) : "CV"}.docx` };
+    });
+    this.on("export_last_pdf_bytes", () => {
+      if (this.lastExport !== "pdf") throw new IpcError({ kind: "not_found" });
+      const read = this.handlerOf("cv_pdf_bytes");
+      if (!read) throw new IpcError({ kind: "render" });
+      return read({});
+    });
+    this.on("export_open_last", () => {
+      if (!this.lastExport) throw new IpcError({ kind: "not_found" });
+      return null;
+    });
+    this.on("export_reveal_last", () => {
+      if (!this.lastExport) throw new IpcError({ kind: "not_found" });
+      return null;
+    });
     this.on("cv_import_pick", () => ({ kind: "cancelled" }));
     this.on("api_key_status", () =>
       this.apiKeyHint === undefined ? { present: false, hint: null } : { present: true, hint: this.apiKeyHint },
@@ -505,9 +532,11 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
       };
       w.isTauri = true;
       w.__TAURI_INTERNALS__ = {
-        invoke: async (cmd: string, args: unknown) => {
+        invoke: async (cmd: string, args: unknown, options?: { headers?: Record<string, string> }) => {
           const sent =
-            args instanceof Uint8Array ? { __bytesLength: args.length, __head: Array.from(args.slice(0, 4)) } : (args ?? {});
+            args instanceof Uint8Array
+              ? { __bytesLength: args.length, __head: Array.from(args.slice(0, 4)), __headers: options?.headers ?? {} }
+              : (args ?? {});
           const reply = await w.__cvIpc(cmd, sent);
           if ("err" in reply) throw reply.err;
           const value = reply.ok as { __base64?: string } | null;

@@ -1,14 +1,11 @@
-import { FileDown, FileText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { userMessage } from "../../lib/errors";
 import { cvRender, NativeUnavailableError, type CvPreview, type CvRenderData, type LayoutIssue } from "../../lib/ipc";
-import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
 
 /*
- * Briques de l'aperçu d'un CV, partagées par la page de démonstration du
- * rendu et par l'écran d'un CV : rendu en direct, problèmes de mise en page,
- * export PDF et Word, pages affichées.
+ * Briques de l'aperçu d'un CV : rendu en direct, problèmes de mise en page,
+ * pages affichées. L'export est dans ExportPanel.tsx.
  */
 
 const DEBOUNCE_MS = 150;
@@ -94,60 +91,6 @@ export function PreviewStatus({ state }: { state: PreviewState }) {
 }
 
 /** Export PDF et Word du contenu affiché, par la boîte de dialogue native. */
-export function ExportButtons({ data, ready }: { data: CvRenderData | null; ready: boolean }) {
-  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
-  const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
-
-  async function onExport(format: "pdf" | "docx") {
-    if (exporting || !data) return;
-    setExporting(format);
-    setMessage(null);
-    try {
-      const result =
-        format === "pdf"
-          ? await cvRender.exportPdf(data)
-          : await cvRender.saveDocx(await (await import("../../lib/docx/build")).cvDocxBytes(data));
-      const label = format === "pdf" ? "PDF" : "Document Word";
-      setMessage(result.saved ? { text: `${label} enregistré : ${result.fileName ?? ""}`, ok: true } : { text: "Export annulé.", ok: true });
-    } catch (error) {
-      setMessage({ text: userMessage(error), ok: false });
-    } finally {
-      setExporting(null);
-    }
-  }
-
-  return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="primary"
-          onClick={() => void onExport("pdf")}
-          disabled={exporting !== null || !ready || !data}
-          loading={exporting === "pdf"}
-          loadingLabel="Export…"
-          icon={<FileDown aria-hidden="true" className="size-4" />}
-        >
-          Exporter en PDF
-        </Button>
-        <Button
-          onClick={() => void onExport("docx")}
-          disabled={exporting !== null || !ready || !data}
-          loading={exporting === "docx"}
-          loadingLabel="Export…"
-          icon={<FileText aria-hidden="true" className="size-4" />}
-        >
-          Exporter en Word (.docx)
-        </Button>
-      </div>
-      {message && (
-        <Notice tone={message.ok ? "success" : "danger"} role="status">
-          {message.text}
-        </Notice>
-      )}
-    </>
-  );
-}
-
 /** Pages de l'aperçu, affichées comme images : aucun script ni lien actif ne peut s'exécuter. */
 export function PreviewPages({ state, className = "" }: { state: PreviewState; className?: string }) {
   return (

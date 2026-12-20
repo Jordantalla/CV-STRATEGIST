@@ -1,18 +1,52 @@
 import { ScanText } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { checkExtraction, type ExtractionReport, type Fragment } from "../../core/ats/extraction";
-import { cvRender, type CvRenderData } from "../../lib/ipc";
-import { userMessage } from "../../lib/errors";
+import { CommandError, cvRender, type CvRenderData } from "../../lib/ipc";
+import { EXPORT_GONE, userMessage } from "../../lib/errors";
 import { extractPdfText } from "../../lib/pdf/extract";
 import { loadPdfJs } from "../../lib/pdf/browser";
 import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
 
+/** « preview » : PDF rendu depuis l'aperçu ; « exported » : fichier exporté, relu sur le disque. */
+export type ReadbackSource = "preview" | "exported";
+
 type State =
   | { kind: "idle" }
-  | { kind: "running" }
-  | { kind: "done"; report: ExtractionReport; ms: number }
-  | { kind: "error"; message: string };
+  | { kind: "running"; source: ReadbackSource }
+  | { kind: "done"; source: ReadbackSource; report: ExtractionReport; ms: number }
+  | { kind: "error"; source: ReadbackSource; message: string };
+
+export interface Readback {
+  state: State;
+  run: (source: ReadbackSource) => Promise<void>;
+}
+
+/** Relecture comme un ATS du PDF de l'aperçu, ou du dernier fichier exporté (contrôle après export). */
+export function useAtsReadback(data: CvRenderData): Readback {
+  const [state, setState] = useState<State>({ kind: "idle" });
+  const running = useRef(false);
+
+  async function run(source: ReadbackSource) {
+    if (running.current) return;
+    running.current = true;
+    setState({ kind: "running", source });
+    const started = performance.now();
+    try {
+      const [bytes, pdfjs] = await Promise.all([source === "exported" ? cvRender.lastPdfBytes() : cvRender.pdfBytes(data), loadPdfJs()]);
+      const pages = await extractPdfText(pdfjs, bytes);
+      setState({ kind: "done", source, report: checkExtraction(data, pages), ms: Math.round(performance.now() - started) });
+    } catch (error) {
+      console.error("Relecture du PDF échouée", error);
+      const gone = source === "exported" && error instanceof CommandError && error.payload.kind === "not_found";
+      setState({ kind: "error", source, message: gone ? EXPORT_GONE : userMessage(error) });
+    } finally {
+      running.current = false;
+    }
+  }
+
+  return { state, run };
+}
 
 const yesNo = (v: boolean | null) => (v === null ? "non renseigné" : v ? "oui" : "non");
 
@@ -26,28 +60,15 @@ function FragmentList({ label, items }: { label: string; items: Fragment[] }) {
 }
 
 /** Relit le PDF comme un ATS : texte extrait, ordre de lecture, accents, espaces, liens. */
-export function AtsReadback({ data }: { data: CvRenderData }) {
-  const [state, setState] = useState<State>({ kind: "idle" });
-
-  async function run() {
-    if (state.kind === "running") return;
-    setState({ kind: "running" });
-    const started = performance.now();
-    try {
-      const [bytes, pdfjs] = await Promise.all([cvRender.pdfBytes(data), loadPdfJs()]);
-      const pages = await extractPdfText(pdfjs, bytes);
-      setState({ kind: "done", report: checkExtraction(data, pages), ms: Math.round(performance.now() - started) });
-    } catch (error) {
-      console.error("Relecture du PDF échouée", error);
-      setState({ kind: "error", message: userMessage(error) });
-    }
-  }
+export function AtsReadback({ readback }: { readback: Readback }) {
+  const { state, run } = readback;
+  const exported = state.kind !== "idle" && state.source === "exported";
 
   return (
     <div className="flex flex-col gap-3 border-t border-rule pt-4">
       <div>
         <Button
-          onClick={() => void run()}
+          onClick={() => void run("preview")}
           loading={state.kind === "running"}
           loadingLabel="Relecture…"
           icon={<ScanText aria-hidden="true" className="size-4" />}
@@ -57,8 +78,10 @@ export function AtsReadback({ data }: { data: CvRenderData }) {
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-2">
+        {state.kind === "running" && exported && <p className="text-sm text-ink-muted">Contrôle du fichier exporté…</p>}
         {state.kind === "error" && (
           <Notice tone="danger" variant="block">
+            {exported ? "Le fichier exporté n'a pas pu être relu : " : ""}
             {state.message}
           </Notice>
         )}
@@ -66,6 +89,7 @@ export function AtsReadback({ data }: { data: CvRenderData }) {
           <>
             <Notice tone={state.report.ok ? "success" : "danger"} variant="block">
               <p className="font-semibold">
+                {exported && "Fichier exporté relu. "}
                 {state.report.ok
                   ? `Texte lisible : ${state.report.checked} éléments retrouvés dans l'ordre, accents et liens intacts.`
                   : "Des problèmes de lecture ont été détectés."}

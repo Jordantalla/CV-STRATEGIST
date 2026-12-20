@@ -287,6 +287,24 @@ test("rendu Typst réel dans l'éditeur : saut de page, débordement et page peu
   await expect(page.getByText("Aucun CV pour le moment.")).toBeVisible();
 });
 
+test("export : sans fichier exporté, relire, ouvrir ou afficher n'agit sur rien", async ({ app }) => {
+  const { page } = app;
+  // Le frontend ne donne jamais de chemin : ces commandes ne portent que sur le dernier export.
+  for (const cmd of ["export_last_pdf_bytes", "export_open_last", "export_reveal_last"]) {
+    const result = await page.evaluate(
+      (c) =>
+        (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a?: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__
+          .invoke(c, { path: "C:\\Windows\\win.ini" })
+          .then(
+            () => "ok",
+            (e: unknown) => e,
+          ),
+      cmd,
+    );
+    expect(result).toEqual({ kind: "not_found" });
+  }
+});
+
 test("versions et duplication : instantané figé dans SQLite, rendu Typst de la version, restauration, copie indépendante", async ({ app }) => {
   const { page } = app;
   await open(page, "Mes CV");

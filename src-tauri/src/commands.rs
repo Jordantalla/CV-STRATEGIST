@@ -22,6 +22,7 @@ use crate::db::project::{self, Project, ProjectInput};
 use crate::db::skill::{self, Skill, SkillInput};
 use crate::db::profile::{self, Profile, ProfileInput};
 use crate::error::AppError;
+use crate::export;
 use crate::import::{self, Imported, Paragraph};
 use crate::secrets::{SecretName, SecretStatus, Secrets};
 use crate::render::{self, model::CvRenderData, Preview};
@@ -402,37 +403,65 @@ pub struct ExportResult {
     pub file_name: Option<String>,
 }
 
-/// Exporte en PDF. Le chemin vient exclusivement de la boîte de dialogue
-/// native : le frontend ne fournit jamais de chemin de fichier.
+/// Boîte d'enregistrement native puis écriture : le chemin vient
+/// exclusivement de la boîte de dialogue, le frontend ne propose qu'un nom.
+fn save_with_dialog(app: &AppHandle, bytes: &[u8], stem: &str, format: export::Format) -> Result<ExportResult, AppError> {
+    let (title, filter) = match format {
+        export::Format::Pdf => ("Exporter le CV en PDF", "Document PDF"),
+        export::Format::Docx => ("Exporter le CV au format Word", "Document Word"),
+    };
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .set_file_name(export::file_name(stem, format))
+        .add_filter(filter, &[format.extension()])
+        .blocking_save_file()
+    else {
+        return Ok(ExportResult { saved: false, file_name: None });
+    };
+    let path = path.into_path().map_err(|_| AppError::Storage)?;
+    export::write(&path, bytes)?;
+    let file_name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+    app.state::<export::LastExport>().set(path, format)?;
+    Ok(ExportResult { saved: true, file_name })
+}
+
+/// Exporte en PDF sous le nom proposé (nettoyé par Rust).
 #[tauri::command]
-pub async fn cv_export_pdf(app: AppHandle, data: CvRenderData) -> Result<ExportResult, AppError> {
+pub async fn cv_export_pdf(app: AppHandle, data: CvRenderData, file_name: Option<String>) -> Result<ExportResult, AppError> {
     tauri::async_runtime::spawn_blocking(move || {
         let bytes = render::pdf(&data)?;
-        let Some(path) = app
-            .dialog()
-            .file()
-            .set_title("Exporter le CV en PDF")
-            .set_file_name("CV.pdf")
-            .add_filter("Document PDF", &["pdf"])
-            .blocking_save_file()
-        else {
-            return Ok(ExportResult { saved: false, file_name: None });
-        };
-        let path = path.into_path().map_err(|_| AppError::Storage)?;
-        std::fs::write(&path, bytes).map_err(|e| {
-            log::error!("écriture du PDF impossible : {}", e.kind());
-            AppError::Storage
-        })?;
-        Ok(ExportResult {
-            saved: true,
-            file_name: path.file_name().map(|n| n.to_string_lossy().into_owned()),
-        })
+        save_with_dialog(&app, &bytes, file_name.as_deref().unwrap_or("CV"), export::Format::Pdf)
     })
     .await
     .map_err(|e| {
         log::error!("tâche d'export interrompue : {e}");
         AppError::Render
     })?
+}
+
+/// Octets du dernier PDF exporté, **relus sur le disque** : le contrôle après
+/// export porte sur le fichier réellement écrit.
+#[tauri::command]
+pub fn export_last_pdf_bytes(last: State<'_, export::LastExport>) -> Result<tauri::ipc::Response, AppError> {
+    let (path, format) = last.path()?;
+    if format != export::Format::Pdf {
+        return Err(AppError::NotFound);
+    }
+    Ok(tauri::ipc::Response::new(export::read_back(&path)?))
+}
+
+/// Ouvre le dernier fichier exporté avec l'application associée.
+#[tauri::command]
+pub fn export_open_last(last: State<'_, export::LastExport>) -> Result<(), AppError> {
+    export::show(&last.path()?.0, false)
+}
+
+/// Affiche le dernier fichier exporté, sélectionné dans l'Explorateur.
+#[tauri::command]
+pub fn export_reveal_last(last: State<'_, export::LastExport>) -> Result<(), AppError> {
+    export::show(&last.path()?.0, true)
 }
 
 /// Taille maximale acceptée pour un .docx de CV.
@@ -465,32 +494,19 @@ pub async fn cv_save_docx(app: AppHandle, request: tauri::ipc::Request<'_>) -> R
     };
     validate_docx(bytes)?;
     let bytes = bytes.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let Some(path) = app
-            .dialog()
-            .file()
-            .set_title("Exporter le CV au format Word")
-            .set_file_name("CV.docx")
-            .add_filter("Document Word", &["docx"])
-            .blocking_save_file()
-        else {
-            return Ok(ExportResult { saved: false, file_name: None });
-        };
-        let path = path.into_path().map_err(|_| AppError::Storage)?;
-        std::fs::write(&path, bytes).map_err(|e| {
-            log::error!("écriture du DOCX impossible : {}", e.kind());
-            AppError::Storage
-        })?;
-        Ok(ExportResult {
-            saved: true,
-            file_name: path.file_name().map(|n| n.to_string_lossy().into_owned()),
-        })
-    })
-    .await
-    .map_err(|e| {
-        log::error!("tâche d'export DOCX interrompue : {e}");
-        AppError::Render
-    })?
+    // Nom proposé : en-tête facultatif, encodé par `encodeURIComponent`.
+    let stem = request
+        .headers()
+        .get("x-file-name")
+        .and_then(|v| v.to_str().ok())
+        .and_then(export::decode_header)
+        .unwrap_or_else(|| "CV".into());
+    tauri::async_runtime::spawn_blocking(move || save_with_dialog(&app, &bytes, &stem, export::Format::Docx))
+        .await
+        .map_err(|e| {
+            log::error!("tâche d'export DOCX interrompue : {e}");
+            AppError::Render
+        })?
 }
 
 /// PDF importé en attente d'extraction par pdf.js (un seul à la fois).

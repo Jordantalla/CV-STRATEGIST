@@ -116,6 +116,27 @@ describe.each(CV_TEMPLATES)("export DOCX avec le modèle %s", (template) => {
     expect(count(document, '<w:pStyle w:val="Heading2"/>')).toBe(cv.sections.length);
   });
 
+  it("suit les réglages de mise en page : police avec empattements, espacement, saut de page", async () => {
+    const base = await unpack(data);
+    const [first, second] = data.sections;
+    const tuned: CvRenderData = {
+      ...data,
+      layout: { ...data.layout, bodyFont: "serif", spacing: "airy" },
+      sections: [first!, { ...second!, breakBefore: true }, ...data.sections.slice(2)],
+    };
+    const { document, styles } = await unpack(tuned);
+    expect(styles).toContain('w:ascii="Cambria"');
+    expect(styles).not.toContain('w:ascii="Calibri"');
+    // Espacement aéré : 240 × 1,25 = 300 avant chaque titre de rubrique (style Titre 2).
+    expect(base.styles).toContain('w:before="240"');
+    expect(styles).toContain('w:before="300"');
+    // Un seul saut de page, devant la deuxième rubrique.
+    expect(document.match(/<w:pageBreakBefore\/>/g)).toHaveLength(1);
+    expect(base.document).not.toContain("pageBreakBefore");
+    const compact = await unpack({ ...data, layout: { ...data.layout, spacing: "compact" } });
+    expect(compact.styles).toContain('w:before="192"');
+  });
+
   it("applique les polices Office du modèle", async () => {
     const { styles } = await unpack(data);
     expect(styles).toContain('w:ascii="Calibri"');
@@ -132,9 +153,13 @@ it("les modèles compacts mettent les compétences et langues sur une ligne", as
   expect(await bullets("modern")).toBe(await bullets("junior"));
 });
 
-// Écrit le .docx de la fixture pour une vérification manuelle dans Word :
-// CV_DOCX_OUT=chemin/vers/fichier.docx npm test -- build.test
-it.runIf(Boolean(process.env.CV_DOCX_OUT))("écrit le DOCX de la fixture (vérification manuelle)", async () => {
+// Écrit les .docx de la fixture pour une vérification manuelle dans Word : un par
+// modèle, plus une variante « avec empattements, aéré, saut de page avant la 2e rubrique ».
+// CV_DOCX_OUT=dossier npm test -- build.test
+it.runIf(Boolean(process.env.CV_DOCX_OUT))("écrit les DOCX de la fixture (vérification manuelle)", async () => {
   const { writeFileSync } = await import("node:fs");
-  writeFileSync(process.env.CV_DOCX_OUT as string, await cvDocxBytes(cv));
+  const dir = process.env.CV_DOCX_OUT as string;
+  for (const template of CV_TEMPLATES) writeFileSync(`${dir}/cv-${template}.docx`, await cvDocxBytes({ ...cv, template }));
+  const sections = cv.sections.map((s, i) => (i === 1 ? { ...s, breakBefore: true } : s));
+  writeFileSync(`${dir}/cv-reglages.docx`, await cvDocxBytes({ ...cv, layout: { ...cv.layout, bodyFont: "serif", spacing: "airy" }, sections }));
 });

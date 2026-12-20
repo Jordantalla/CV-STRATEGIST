@@ -184,6 +184,17 @@ export function cvMessage(field: string, code: string): string {
   return `La structure du CV est incohérente. ${reload}`;
 }
 
+/** Refus d'écriture ou de relecture d'un fichier exporté. */
+export function exportMessage(code: string): string {
+  if (code === "locked")
+    return "Le fichier n'a pas pu être enregistré : il est peut-être ouvert dans un autre programme (Word, lecteur PDF), ou le dossier est protégé. Fermez-le ou choisissez un autre nom, puis réessayez.";
+  if (code === "too_large") return "Le fichier exporté est trop volumineux pour être relu.";
+  return "Le fichier n'a pas pu être enregistré. Réessayez, éventuellement dans un autre dossier.";
+}
+
+/** Le fichier exporté a été déplacé, renommé ou supprimé depuis l'export. */
+export const EXPORT_GONE = "Le fichier exporté a été déplacé, renommé ou supprimé depuis. Exportez de nouveau le CV.";
+
 export function importMessage(code: string): string {
   return IMPORT_MESSAGES[code] ?? (IMPORT_MESSAGES.malformed as string);
 }
@@ -199,6 +210,7 @@ export function userMessage(error: unknown): string {
       case "validation": {
         if (p.field === "import") return importMessage(p.code);
         if (p.field === "demoFile") return demoMessage(p.code);
+        if (p.field === "export") return exportMessage(p.code);
         if (CV_FIELDS.has(p.field)) return cvMessage(p.field, p.code);
         return fieldMessage(p.field, p.code);
       }

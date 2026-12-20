@@ -46,7 +46,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] **Aperçu = PDF (critère 4)** : même CV rendu en SVG et en PDF, comparaison visuelle côte à côte : mise en page identique (même moteur, même document) ; SVG sans script ni `foreignObject`, dimensions A4 exactes
 - [x] **Détection automatique (critère 5)** : vérifiée dans l'application (« Le CV fait 2 pages pour 1 visée(s) ») et par tests pour les 4 types de problèmes
 - [x] `cargo test` 22/22 (+ 2 tests manuels ignorés) · clippy OK · Vitest 13/13 · lint et types OK
-- [ ] Bouton « Exporter en PDF » : la boîte de dialogue native n'a pas été testée automatiquement — **à vérifier à la main**
+- [x] Bouton « Exporter en PDF » : boîte de dialogue native vérifiée à la main en L10 (nom proposé, enregistrement, annulation)
 - [x] Texte sélectionnable et ordre de lecture du PDF : vérifiés en P0.4
 - [ ] Polices définitives (Libertinus Serif provisoire) et poids de l'exécutable : voir D-009
 - [ ] Première compilation longue (environ 6 min) à cause de l'optimisation des dépendances en dev : à surveiller
@@ -235,7 +235,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Analyse de mise en page : débordement bas mesuré sur la ligne de base (faux signalement corrigé)
 - [x] Tests : Rust 103 réussis · Vitest 183 réussis (1 ignoré) · e2e simulés CV, accessibilité, rendu et import 42/42 (nouveau scénario « modèles ») · e2e application réelle 11/11 (changement de modèle enregistré dans SQLite, rendu Typst réel) · Clippy, lint et types OK ; axe 0 violation sur l'écran d'un CV
 - [x] Vérifié dans l'application réelle, instance isolée et profil fictif : création avec le modèle Junior (ordre conseillé, une page), passage au modèle moderne (avertissement, aperçu), relecture visuelle des trois modèles ; 1366 et 1024 px
-- [ ] Rendu du .docx dans Word : non vérifié visuellement (structure et texte vérifiés par les tests)
+- [x] Rendu du .docx dans Word : vérifié en L10 (pages rendues par Word lui-même pour les trois modèles et une variante réglée)
 - [ ] Suite e2e simulée complète : non relancée en entier (suites touchées seulement)
 - [x] Couleur, polices et marges réglables : faits en L8 ; modèles 4 à 7 de la spécification : hors MVP
 
@@ -265,4 +265,16 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Vérifié dans l'application réelle, instance isolée et profil fictif : version enregistrée puis affichée (aperçu figé dans l'ancienne couleur pendant que le CV a changé) ; 1366 px
 - [ ] Comparaison entre versions : phase 2 de la spécification
 - [ ] Une version garde le texte d'origine pour l'aperçu et l'export ; la **restaurer** reprend la sélection et la mise en page, avec le texte actuel du profil (les reformulations propres à un CV viendront plus tard)
+
+### L10 — Export PDF et DOCX finalisé
+- [x] Nom de fichier proposé : « Prénom Nom - Titre du CV », plus « (nom de la version) » quand une version est affichée ; nettoyé par Rust (caractères interdits par Windows, caractères de contrôle, noms réservés CON/NUL/COM1…, points finaux, 100 caractères) ; le chemin vient toujours de la seule boîte de dialogue native
+- [x] Le Word suit les réglages de mise en page : police avec empattements → Cambria, espacement serré / aéré (même facteur que les modèles Typst), « commencer sur une nouvelle page » → saut de page Word
+- [x] Contrôle après export : le PDF **réellement écrit** est relu sur le disque (taille bornée) puis contrôlé comme par un ATS, automatiquement
+- [x] « Ouvrir le fichier » et « Afficher dans le dossier » : ne portent que sur le dernier fichier exporté, retenu côté Rust (le frontend ne donne jamais de chemin) ; Explorateur appelé sans interpréteur de commandes ; fichier déplacé depuis → message clair
+- [x] Messages : fichier ouvert dans un autre programme (accès refusé) ; problèmes de mise en page de l'aperçu rappelés à l'export ; Word « proche du PDF, pas identique » (A1) ; annulation explicite
+- [x] Tests : Rust 113 réussis (nom de fichier, décodage de l'en-tête, écriture, relecture, fichier disparu) · Vitest 200 réussis (Word : police, espacement, saut de page ; nom proposé) · e2e simulés **suite complète** 94/94 (nom proposé, contrôle du fichier écrit, ouvrir/afficher, fichier déplacé, fichier verrouillé, problèmes signalés, Word et son en-tête) · e2e application réelle 12/12 (actions sans export : rien n'est relu ni ouvert, un chemin fourni est ignoré) · axe 0 violation après un export · Clippy, lint et types OK
+- [x] Vérifié dans l'application réelle, instance isolée et profil fictif : boîte d'enregistrement avec le nom proposé, PDF écrit puis relu depuis le disque (52 éléments, ordre, accents et liens intacts), « Afficher dans le dossier » sélectionne le fichier (espaces et tiret long dans le nom), boîte Word avec le nom décodé, annulation signalée
+- [x] Rendu dans Word vérifié : pages produites par Word lui-même pour les trois modèles et une variante (Cambria, aéré, saut de page) : styles de titres, puces, dates alignées, liens
+- [ ] « Ouvrir le fichier » : couvert par les tests simulés et le même code que « Afficher dans le dossier » ; non déclenché à la main (il aurait ouvert le lecteur PDF de l'utilisateur)
+- [ ] Relecture du .docx exporté : contrôlée par les tests (même contrôle ATS) mais pas après chaque export dans l'application
 

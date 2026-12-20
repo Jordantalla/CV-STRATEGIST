@@ -324,7 +324,9 @@ test("versions : enregistrer, afficher figée (exports sur la version), restaure
   await expect.poll(() => lastPreview()?.layout.accent).toBe("#1f4e79");
   expect(lastPreview()?.sections.map((s) => s.title)).toContain("Projets");
   await preview.getByRole("button", { name: "Exporter en PDF" }).click();
-  expect((backend.callsOf("cv_export_pdf").at(-1) as { data: { layout: { accent: string } } }).data.layout.accent).toBe("#1f4e79");
+  const exported = backend.callsOf("cv_export_pdf").at(-1) as { data: { layout: { accent: string } }; fileName: string };
+  expect(exported.data.layout.accent).toBe("#1f4e79");
+  expect(exported.fileName).toBe("Camille Exemple - CV Analyste GRC — Stage (Envoyée à Société fictive)");
   await preview.getByRole("button", { name: "Revenir au CV en cours" }).click();
   await expect.poll(() => lastPreview()?.layout.accent).toBe("#7a2335");
 

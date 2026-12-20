@@ -54,6 +54,12 @@ test("aucune violation WCAG A/AA détectée automatiquement : écran d'un CV", a
   await expect(page.getByRole("button", { name: "Revenir au CV en cours" })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
+  // Export réussi : message, actions sur le fichier, contrôle du fichier exporté.
+  await page.getByRole("button", { name: "Exporter en PDF" }).click();
+  await expect(page.getByRole("button", { name: "Afficher dans le dossier" })).toBeVisible();
+  await expect(page.getByText(/Fichier exporté relu|n'a pas pu être relu/)).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
   // État invalide : non enregistré, erreurs reliées aux champs.
   await page.getByLabel("Titre du CV").fill("");
   await expect(page.getByRole("alert").filter({ hasText: "Non enregistré" })).toBeVisible();

@@ -33,6 +33,7 @@ import {
 import type { ProfileData } from "../../core/profile/gaps";
 import { canRedo, canUndo, createHistory, record, redo, undo } from "../../core/cv/history";
 import { CAUTION_NOTICE, templateInfo } from "../../core/cv/templates";
+import { exportStem } from "../../core/cv/exportName";
 import { restoreVersion, suggestedLabel, versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
 import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type CvVersion, type JobTarget } from "../../lib/ipc";
@@ -41,8 +42,8 @@ import { DesktopOnly } from "../../ui/DesktopOnly";
 import { CheckboxField, SelectField, TextField } from "../../ui/Field";
 import { PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
-import { AtsReadback } from "../preview/AtsReadback";
-import { ExportButtons, PreviewPages, PreviewStatus, useCvPreview } from "../preview/CvPreview";
+import { PreviewPages, PreviewStatus, useCvPreview } from "../preview/CvPreview";
+import { ExportPanel } from "../preview/ExportPanel";
 import { loadProfileData } from "../profile/profileData";
 import { CV_TITLE_MAX } from "./CvListPage";
 import { CvVersions } from "./CvVersions";
@@ -520,8 +521,13 @@ function Editor({
                     </Notice>
                   )}
                   {preview.kind === "unavailable" ? <DesktopOnly /> : <PreviewStatus state={preview} />}
-                  <ExportButtons key={viewing?.id ?? "cv"} data={shown} ready={preview.kind === "ready"} />
-                  <AtsReadback key={`ats-${viewing?.id ?? "cv"}`} data={shown} />
+                  <ExportPanel
+                    key={viewing?.id ?? "cv"}
+                    data={shown}
+                    ready={preview.kind === "ready"}
+                    issues={preview.kind === "ready" ? preview.preview.issues : []}
+                    fileStem={exportStem(shown.person.name, viewing ? viewing.state.title : draft.title, viewing?.label)}
+                  />
                   <PreviewPages state={preview} />
                 </>
               ) : (

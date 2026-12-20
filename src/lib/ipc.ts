@@ -37,11 +37,12 @@ async function call<T>(
   command: string,
   schema: z.ZodType<T>,
   args?: Record<string, unknown> | Uint8Array,
+  headers?: Record<string, string>,
 ): Promise<T> {
   if (!isTauri()) throw new NativeUnavailableError();
   let raw: unknown;
   try {
-    raw = await invoke(command, args);
+    raw = await (headers ? invoke(command, args, { headers }) : invoke(command, args));
   } catch (error) {
     const parsed = appErrorSchema.safeParse(error);
     if (parsed.success) throw new CommandError(parsed.data);
@@ -555,12 +556,20 @@ const exportSchema = z.object({ saved: z.boolean(), fileName: z.string().nullabl
 
 export const cvRender = {
   preview: (data: CvRenderData) => call("cv_preview", previewSchema, { data }),
-  exportPdf: (data: CvRenderData) => call("cv_export_pdf", exportSchema, { data }),
+  /** `fileName` : nom proposé dans la boîte d'enregistrement (sans extension, nettoyé par Rust). */
+  exportPdf: (data: CvRenderData, fileName: string) => call("cv_export_pdf", exportSchema, { data, fileName }),
   /** Octets du PDF, transmis en binaire brut (ArrayBuffer). */
   pdfBytes: (data: CvRenderData) =>
     call("cv_pdf_bytes", z.instanceof(ArrayBuffer), { data }).then((b) => new Uint8Array(b)),
   /** Enregistre un .docx (octets bruts) via la boîte de dialogue native. */
-  saveDocx: (bytes: Uint8Array) => call("cv_save_docx", exportSchema, bytes),
+  saveDocx: (bytes: Uint8Array, fileName: string) =>
+    call("cv_save_docx", exportSchema, bytes, { "x-file-name": encodeURIComponent(fileName) }),
+  /** Octets du dernier PDF exporté, relus sur le disque (contrôle après export). */
+  lastPdfBytes: () => call("export_last_pdf_bytes", z.instanceof(ArrayBuffer)).then((b) => new Uint8Array(b)),
+  /** Ouvre le dernier fichier exporté avec l'application associée. */
+  openLast: () => call("export_open_last", z.null()),
+  /** Affiche le dernier fichier exporté dans l'Explorateur. */
+  revealLast: () => call("export_reveal_last", z.null()),
 };
 
 // --- Import d'un CV existant -------------------------------------------------

@@ -275,3 +275,14 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Afficher une version** remplace l'aperçu du CV en cours par le contenu figé. Les exports PDF et Word et la relecture ATS portent alors sur la version : c'est le document envoyé à une candidature.
 - **Restaurer une version** reprend la sélection, l'ordre et la mise en page dans le CV. C'est une modification comme une autre : enregistrée automatiquement et annulable par Ctrl+Z, donc sans boîte de confirmation. Le texte est celui du profil actuel (A2 : le profil reste la source). Les éléments supprimés du profil depuis (entrée, élément détaillé, objectif) ne peuvent plus figurer sur le CV : ils sont retirés et signalés, au lieu de faire échouer l'enregistrement.
 - La **comparaison entre versions** est en phase 2 (§16) ; les candidatures (phase 3) se rattacheront à une version (`application.cv_version_id`).
+
+## D-025 — Export finalisé : nom proposé, contrôle du fichier écrit, actions sur le seul dernier export (20/12/2026)
+
+**Statut :** validée (L10). Complète §7.2 de la proposition et A1.
+
+**Décision :**
+- **Nom proposé** « Prénom Nom - Titre du CV » (plus « (version) » quand une version est affichée). Le frontend ne fait que le proposer ; Rust le nettoie (`export::file_name`) : caractères interdits par Windows et caractères de contrôle remplacés, noms réservés évités, longueur bornée, « CV » à défaut. Pour le Word, dont le contenu voyage en binaire brut, le nom passe dans l'en-tête `x-file-name` encodé par `encodeURIComponent` ; un encodage invalide donne « CV ». Le **chemin** vient toujours de la seule boîte de dialogue native.
+- **Contrôle après export** : le PDF relu est celui **écrit sur le disque** (`export_last_pdf_bytes`, taille bornée), pas un nouveau rendu. On contrôle ainsi le fichier envoyé, même si Typst est déterministe.
+- **Dernier export retenu côté Rust** (en mémoire, pour la session). « Ouvrir le fichier » et « Afficher dans le dossier » ne portent que sur lui ; aucune commande n'accepte de chemin venant de l'interface. L'Explorateur est lancé directement, sans interpréteur de commandes (un chemin Windows ne peut pas contenir de guillemet). Pas de nouvelle dépendance (greffon « opener » non nécessaire).
+- **Word et mise en page** : le .docx suit taille, marges, couleur, police (avec empattements → Cambria), espacement (facteur des modèles Typst) et sauts de page. Il reste « proche, pas identique » au PDF (A1), et l'interface le dit après l'export.
+- **Erreurs** : un accès refusé à l'écriture (fichier ouvert dans Word ou un lecteur PDF) a son propre message ; un fichier déplacé depuis l'export rend les actions impossibles, avec un message qui invite à exporter de nouveau.

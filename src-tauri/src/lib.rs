@@ -3,6 +3,7 @@
 mod commands;
 mod db;
 mod error;
+mod export;
 mod import;
 mod render;
 mod secrets;
@@ -53,6 +54,7 @@ pub fn run() {
             })?;
             app.manage(commands::Db(Mutex::new(conn)));
             app.manage(commands::PendingPdf::default());
+            app.manage(export::LastExport::default());
             let namespace = test_override("CV_STRATEGIST_SECRET_NAMESPACE")
                 .unwrap_or_else(|| secrets::DEFAULT_NAMESPACE.to_owned());
             let secrets = secrets::Secrets::windows(&namespace)
@@ -111,6 +113,9 @@ pub fn run() {
             commands::cv_version_delete,
             commands::cv_preview,
             commands::cv_export_pdf,
+            commands::export_last_pdf_bytes,
+            commands::export_open_last,
+            commands::export_reveal_last,
             commands::cv_pdf_bytes,
             commands::cv_save_docx,
             commands::cv_import_pick,
