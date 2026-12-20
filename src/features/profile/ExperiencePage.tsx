@@ -16,16 +16,9 @@ import { Button } from "../../ui/Button";
 import { CheckboxField, MonthYearField, SelectField, TextAreaField, TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
 import { EditorFooter, EditorFrame, EntriesPage, useEntryForm, type EditorCallbacks } from "./entries";
+import { EXPERIENCE_KIND_LABEL } from "./labels";
 
-const KIND_LABEL: Record<ExperienceKind, string> = {
-  job: "Expérience professionnelle",
-  internship: "Stage",
-  apprenticeship: "Alternance",
-  academic_project: "Projet académique",
-  personal_project: "Projet personnel",
-  volunteer: "Bénévolat",
-  freelance: "Mission indépendante",
-};
+const KIND_LABEL = EXPERIENCE_KIND_LABEL;
 
 /** Contrats proposés pour un emploi (stage, alternance et indépendant sont déjà des types). */
 const JOB_CONTRACTS = [

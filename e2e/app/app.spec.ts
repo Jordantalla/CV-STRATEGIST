@@ -376,6 +376,78 @@ test("clé d'API : écrite dans le Gestionnaire d'identification, jamais réaffi
   expect(credentialTargets()).not.toContain(target);
 });
 
+test("import validé : une seule transaction SQLite, sans remplacer le profil ni dupliquer", async ({ app }) => {
+  const { page } = app;
+  // Le choix du fichier passe par la boîte de dialogue native (non pilotable ici) : la
+  // commande d'enregistrement est appelée comme le fait l'écran de revue.
+  const save = (input: unknown) =>
+    page.evaluate(
+      (i) =>
+        (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a?: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__
+          .invoke("profile_import_save", { input: i })
+          .then(
+            (r) => ({ ok: r }),
+            (e: unknown) => ({ error: e }),
+          ),
+      input,
+    );
+  const text = ["firstName", "lastName", "headline", "currentStatus", "field", "careerObjective", "careerSummary", "soughtPositionTypes", "mobility", "availability"];
+  const contacts = ["email", "phone", "city", "country", "linkedin", "github", "portfolio", "website"];
+  const profile = {
+    ...Object.fromEntries(text.map((f) => [f, null])),
+    firstName: "Prénom importé",
+    headline: "Titre importé fictif",
+    contacts: { ...Object.fromEntries(contacts.map((k) => [k, null])), city: "Lille" },
+  };
+  const experience = {
+    kind: "job",
+    title: "Expérience importée fictive",
+    organization: "Société fictive importée",
+    contractType: null,
+    startDate: "2021-03",
+    endDate: "2023",
+    isCurrent: false,
+    location: null,
+    tools: null,
+    items: [{ kind: "mission", text: "Mission importée fictive." }],
+  };
+  const newSkill = { name: "Compétence importée fictive", category: "it", declaredLevel: null, masteryStatus: "professional", usageContext: null, evidence: [] };
+  // « Langue fictive » existe déjà (test des langues) : ignorée, sans erreur, quelle que soit la casse.
+  const language = { name: "LANGUE FICTIVE", overallLevel: "B1", listening: null, speaking: null, reading: null, writing: null, certification: null };
+
+  // Une entrée refusée : rien n'est enregistré, pas même l'identité.
+  const refused = await save({ profile, experiences: [experience, { ...experience, title: "" }], skills: [newSkill] });
+  expect(refused).toEqual({ error: { kind: "validation", field: "importEntry", code: "experiences" } });
+
+  const done = await save({ profile, experiences: [experience], skills: [newSkill], languages: [language] });
+  expect(done).toEqual({
+    ok: {
+      identityFields: 2,
+      identityKept: 1,
+      education: 0,
+      experiences: 1,
+      certifications: 0,
+      projects: 0,
+      skills: 1,
+      languages: 0,
+      skipped: ["LANGUE FICTIVE"],
+    },
+  });
+
+  await page.reload();
+  await open(page, "Profil");
+  await expect(page.getByLabel("Prénom")).toHaveValue("Camille");
+  await expect(page.getByLabel("Intitulé professionnel")).toHaveValue("Titre importé fictif");
+  await expect(page.getByLabel("Ville")).toHaveValue("Lille");
+  const tabs = page.getByRole("navigation", { name: "Rubriques du profil" });
+  await tabs.getByRole("link", { name: "Expériences" }).click();
+  await expect(page.getByRole("heading", { name: /Expérience importée fictive/ })).toHaveCount(1);
+  await tabs.getByRole("link", { name: "Compétences" }).click();
+  await expect(page.getByText("Compétence importée fictive")).toBeVisible();
+  await tabs.getByRole("link", { name: "Langues" }).click();
+  await expect(page.getByRole("heading", { name: /Langue fictive/i })).toHaveCount(1);
+});
+
 test("les données réelles de l'utilisateur n'ont pas été touchées", () => {
   const after = existsSync(userDb) ? statSync(userDb).mtimeMs : null;
   expect(after).toBe(userDbBefore);

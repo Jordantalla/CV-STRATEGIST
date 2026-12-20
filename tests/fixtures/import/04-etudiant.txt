@@ -1,0 +1,22 @@
+Inès Modèle
+Étudiante en cybersécurité, à la recherche d'une alternance
+ines.modele@example.org — 07 00 00 00 04 — Bordeaux
+FORMATIONS
+Master Cybersécurité — Université fictive de Bordeaux
+Octobre 2024 - en cours
+Licence Réseaux et télécommunications — IUT fictif
+2021 - 2024
+PROJETS ACADÉMIQUES
+Plateforme de détection d'intrusions — projet universitaire
+Technologies : Suricata, Python, Elastic
+• Conception d'un banc de test avec trafic simulé.
+Application de gestion de bibliothèque
+• Projet de groupe réalisé en licence.
+COMPÉTENCES TECHNIQUES
+Réseaux : TCP/IP, routage, VLAN
+Sécurité : pare-feu, IDS, durcissement
+Savoir-être : rigueur, travail en équipe
+LANGUES
+Anglais (C1), Allemand (A2)
+CENTRES D'INTÉRÊT
+Escalade, photographie

@@ -4,15 +4,12 @@ import { CERTIFICATION_LIMITS, validateCertification, type CertificationValues }
 import { certifications, type Certification } from "../../lib/ipc";
 import { MonthYearField, RadioGroup, TextField } from "../../ui/Field";
 import { EditorFooter, EditorFrame, EntriesPage, useEntryForm, type EditorCallbacks } from "./entries";
+import { CERTIFICATION_STATUS_LABEL, CERTIFICATION_STATUS_OPTIONS } from "./labels";
 
 type Status = Certification["status"];
 
-const STATUS_OPTIONS: { value: Status; label: string }[] = [
-  { value: "obtained", label: "Obtenue" },
-  { value: "in_progress", label: "En cours" },
-  { value: "planned", label: "Prévue" },
-];
-const STATUS_LABEL = Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])) as Record<Status, string>;
+const STATUS_OPTIONS = CERTIFICATION_STATUS_OPTIONS;
+const STATUS_LABEL = CERTIFICATION_STATUS_LABEL;
 
 /** Sens de la date selon le statut. */
 const DATE_LEGEND: Record<Status | "", string> = {

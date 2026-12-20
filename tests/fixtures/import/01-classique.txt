@@ -1,0 +1,19 @@
+Camille Exemple
+Analyste GRC junior
+camille.exemple@example.org · +33 6 00 00 00 01 · Lyon, France · linkedin.com/in/camille-exemple
+PROFIL
+Diplômée d'un master en management des systèmes d'information, je recherche un poste en gestion des risques cyber.
+EXPÉRIENCE PROFESSIONNELLE
+Stagiaire analyste risques — Société fictive Alpha | févr. 2025 – juil. 2025
+• Participation à une analyse de risques selon la méthode EBIOS Risk Manager.
+• Mise à jour du registre des risques et suivi des plans de traitement.
+Technicien support — Société fictive Béta | 2023 – 2024
+• Traitement des demandes d'assistance de niveau 1 et 2.
+FORMATION
+Master Management des systèmes d'information — École fictive de management | 2023 – 2025
+Licence Informatique — Université fictive de Lyon | 2020 – 2023
+COMPÉTENCES
+Gouvernance : ISO 27001, EBIOS RM, analyse de risques
+Outils : Excel, Power BI, SQL
+LANGUES
+Anglais : B2 · Espagnol : notions

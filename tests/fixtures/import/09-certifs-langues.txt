@@ -1,0 +1,12 @@
+Yanis Démo
+Analyste SOC
+yanis.demo@example.org | 06 00 00 00 09 | www.yanis-demo.example
+CERTIFICATIONS
+CompTIA Security+ — CompTIA, 2023
+Certification fictive d'analyse forensique (en cours)
+OSCP (prévue 2026)
+LANGUES
+Anglais (C1), Espagnol (notions), Français (langue maternelle)
+EXPÉRIENCE
+Analyste SOC N1 — Prestataire fictif Nu | sept. 2023 – aujourd'hui
+• Qualification des alertes et escalade des incidents.

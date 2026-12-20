@@ -599,7 +599,33 @@ export const cvImport = {
   pick: () => call("cv_import_pick", importPickSchema),
   /** Octets du PDF validé par `pick` (remis une seule fois). */
   pdfBytes: () => call("cv_import_pdf_bytes", z.instanceof(ArrayBuffer)).then((b) => new Uint8Array(b)),
+  /** Enregistre ce qui a été validé dans l'écran de revue (L11) : une transaction, sans rien écraser. */
+  save: (input: ProfileImportInput) => call("profile_import_save", importResultSchema, { input }),
 };
+
+/** Ce que l'utilisateur a validé : mêmes formats que la saisie manuelle. */
+export interface ProfileImportInput {
+  profile: ProfileInput | null;
+  education: EducationInput[];
+  experiences: ExperienceInput[];
+  certifications: CertificationInput[];
+  projects: ProjectInput[];
+  skills: SkillInput[];
+  languages: LanguageInput[];
+}
+
+const importResultSchema = z.object({
+  identityFields: z.number().int(),
+  identityKept: z.number().int(),
+  education: z.number().int(),
+  experiences: z.number().int(),
+  certifications: z.number().int(),
+  projects: z.number().int(),
+  skills: z.number().int(),
+  languages: z.number().int(),
+  skipped: z.array(z.string()),
+});
+export type ProfileImportResult = z.infer<typeof importResultSchema>;
 
 // --- Clé d'API (Gestionnaire d'identification Windows) ------------------------
 

@@ -3,20 +3,14 @@ import { PROJECT_LIMITS, validateProject, type ProjectValues } from "../../core/
 import { projects, PROJECT_STATUSES, type Project } from "../../lib/ipc";
 import { RadioGroup, SelectField, TextAreaField, TextField } from "../../ui/Field";
 import { EditorFooter, EditorFrame, EntriesPage, useEntryForm, type EditorCallbacks } from "./entries";
+import { PROJECT_KIND_LABEL, PROJECT_KIND_OPTIONS, PROJECT_STATUS_LABEL } from "./labels";
 
 type Kind = Project["kind"];
 type Status = NonNullable<Project["status"]>;
 
-const KIND_OPTIONS: { value: Kind; label: string }[] = [
-  { value: "personal", label: "Projet personnel" },
-  { value: "academic", label: "Projet académique" },
-];
-const KIND_LABEL = Object.fromEntries(KIND_OPTIONS.map((o) => [o.value, o.label])) as Record<Kind, string>;
-const STATUS_LABEL: Record<Status, string> = {
-  in_development: "En développement",
-  completed: "Terminé",
-  abandoned: "Abandonné",
-};
+const KIND_OPTIONS = PROJECT_KIND_OPTIONS;
+const KIND_LABEL = PROJECT_KIND_LABEL;
+const STATUS_LABEL = PROJECT_STATUS_LABEL;
 
 type TextKey = keyof typeof PROJECT_LIMITS;
 

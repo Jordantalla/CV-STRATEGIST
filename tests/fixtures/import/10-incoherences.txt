@@ -1,0 +1,12 @@
+Emma Fictive
+Data analyst
+emma.fictive@example.org
+Summary
+Data analyst focused on reporting and data quality.
+Experience
+Data Analyst — Fictive Retail | 2024 – 2022
+• Built weekly sales dashboards.
+Business Analyst — Example Bank | Jan 2027 – Present
+• Gathered requirements for a reporting tool.
+Skills
+SQL; Tableau; Python; Power BI

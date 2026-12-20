@@ -476,6 +476,74 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
       return null;
     });
     this.on("cv_import_pick", () => ({ kind: "cancelled" }));
+    // Import validé (L11) : comme le processus natif, tout ou rien ; l'identité ne
+    // remplit que les champs vides ; compétences et langues déjà présentes ignorées.
+    this.on("profile_import_save", (args) => {
+      const input = args.input as {
+        profile: (Record<string, unknown> & { contacts: Record<string, string | null> }) | null;
+        education: Array<Record<string, unknown>>;
+        experiences: Array<Record<string, unknown>>;
+        certifications: Array<Record<string, unknown>>;
+        projects: Array<Record<string, unknown>>;
+        skills: Array<Record<string, unknown>>;
+        languages: Array<Record<string, unknown>>;
+      };
+      const snapshot = structuredClone({
+        profile: this.profile,
+        educations: this.educations,
+        experiences: this.experiences,
+        certifications: this.certifications,
+        projects: this.projects,
+        skills: this.skills,
+        languages: this.languages,
+      });
+      const call = (cmd: string, value: Record<string, unknown>) => (this.handlers.get(cmd) as Handler)({ input: value });
+      const result = { identityFields: 0, identityKept: 0, education: 0, experiences: 0, certifications: 0, projects: 0, skills: 0, languages: 0, skipped: [] as string[] };
+      let section = "profile";
+      try {
+        if (input.profile) {
+          const current = this.profile as Record<string, unknown> & { contacts: Record<string, string | null> };
+          const merged = { ...current, contacts: { ...current.contacts } } as Record<string, unknown> & { contacts: Record<string, string | null> };
+          delete merged.updatedAt;
+          const fill = (target: Record<string, unknown>, key: string, value: unknown) => {
+            if (typeof value !== "string" || value.trim() === "") return;
+            if (typeof target[key] === "string" && (target[key] as string).trim() !== "") {
+              if (target[key] !== value.trim()) result.identityKept++;
+            } else {
+              target[key] = value;
+              result.identityFields++;
+            }
+          };
+          const { contacts, ...text } = input.profile;
+          for (const [k, v] of Object.entries(text)) fill(merged, k, v);
+          for (const [k, v] of Object.entries(contacts)) fill(merged.contacts, k, v);
+          if (result.identityFields > 0) call("profile_save", merged);
+        }
+        const exists = (list: Array<Record<string, unknown>>, name: unknown) => list.some((e) => String(e.name).toLowerCase() === String(name).trim().toLowerCase());
+        for (const [key, cmd] of [["education", "education_create"], ["experiences", "experience_create"], ["certifications", "certification_create"], ["projects", "project_create"]] as const) {
+          section = key;
+          for (const entry of input[key]) {
+            call(cmd, entry);
+            result[key]++;
+          }
+        }
+        for (const [key, cmd, store] of [["skills", "skill_create", () => this.skills], ["languages", "language_create", () => this.languages]] as const) {
+          section = key;
+          for (const entry of input[key]) {
+            if (exists(store(), entry.name)) result.skipped.push(String(entry.name).trim());
+            else {
+              call(cmd, entry);
+              result[key]++;
+            }
+          }
+        }
+        return result;
+      } catch (error) {
+        Object.assign(this, snapshot);
+        if (section !== "profile" && error instanceof IpcError) throw new IpcError({ kind: "validation", field: "importEntry", code: section });
+        throw error;
+      }
+    });
     this.on("api_key_status", () =>
       this.apiKeyHint === undefined ? { present: false, hint: null } : { present: true, hint: this.apiKeyHint },
     );

@@ -1,0 +1,11 @@
+Noah Essai
+Développeur web
+noah.essai@example.org, 06 00 00 00 07
+Expériences
+Développeur front-end, Agence fictive Thêta (2022 - 2024)
+Développement d'interfaces React pour des sites de commerce.
+Intégration de maquettes et optimisation des performances.
+Développeur stagiaire, Start-up fictive Iota (2021)
+Création d'un tableau de bord interne en JavaScript.
+Formation
+Titre professionnel Développeur web, Organisme fictif de formation, 2021

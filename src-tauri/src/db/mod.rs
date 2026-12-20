@@ -27,6 +27,7 @@ pub mod job_target;
 pub mod language;
 mod migrations;
 pub mod profile;
+pub mod profile_import;
 pub mod project;
 pub mod skill;
 mod text;

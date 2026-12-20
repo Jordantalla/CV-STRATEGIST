@@ -1,0 +1,20 @@
+Alex Sample
+Software Engineer
+alex.sample@example.com | +44 20 0000 0003 | github.com/alex-sample
+# Summary
+Backend engineer with five years of experience building APIs.
+# Work Experience
+Software Engineer at Fictive Corp
+Jan 2020 – Present
+• Designed and maintained REST APIs used by internal teams.
+• Reduced build times by introducing caching.
+Junior Developer at Example Labs
+Sep 2018 – Dec 2019
+• Wrote automated tests for a payment module.
+# Education
+BSc Computer Science, University of Example
+2015 – 2018
+# Skills
+Python, Go, PostgreSQL, Docker, Kubernetes
+# Languages
+English (native), French (intermediate)

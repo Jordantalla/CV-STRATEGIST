@@ -4,13 +4,10 @@ import { EDUCATION_LIMITS, validateEducation, type EducationValues } from "../..
 import { education, type Education, type EducationStatus } from "../../lib/ipc";
 import { MonthYearField, RadioGroup, TextAreaField, TextField } from "../../ui/Field";
 import { EditorFooter, EditorFrame, EntriesPage, useEntryForm, type EditorCallbacks } from "./entries";
+import { EDUCATION_STATUS_LABEL, EDUCATION_STATUS_OPTIONS } from "./labels";
 
-const STATUS_OPTIONS: { value: EducationStatus; label: string }[] = [
-  { value: "obtained", label: "Obtenu" },
-  { value: "in_progress", label: "En cours" },
-  { value: "interrupted", label: "Interrompu" },
-];
-const STATUS_LABEL = Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label])) as Record<EducationStatus, string>;
+const STATUS_OPTIONS = EDUCATION_STATUS_OPTIONS;
+const STATUS_LABEL = EDUCATION_STATUS_LABEL;
 
 function toValues(e: Education | null): EducationValues {
   return {

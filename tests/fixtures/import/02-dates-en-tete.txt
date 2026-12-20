@@ -1,0 +1,20 @@
+Lucas Fictif
+Administrateur systèmes et réseaux
+lucas.fictif@example.org
+06 00 00 00 02
+Expérience
+2021 - 2024
+Administrateur systèmes
+Entreprise fictive Gamma, Grenoble
+- Gestion d'un parc de 200 postes Windows et Linux.
+- Mise en place de sauvegardes automatisées.
+2019 - 2021
+Technicien informatique
+Collectivité fictive Delta
+- Déploiement de postes et support utilisateurs.
+Formation
+2019
+BTS Services informatiques aux organisations
+Lycée fictif Jean Exemple
+Compétences
+Windows Server, Linux, Active Directory, VMware, PowerShell

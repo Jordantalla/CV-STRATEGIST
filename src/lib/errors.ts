@@ -199,6 +199,24 @@ export function importMessage(code: string): string {
   return IMPORT_MESSAGES[code] ?? (IMPORT_MESSAGES.malformed as string);
 }
 
+const IMPORT_SECTION: Record<string, string> = {
+  experiences: "une expérience",
+  education: "une formation",
+  certifications: "une certification",
+  projects: "un projet",
+  skills: "une compétence",
+  languages: "une langue",
+};
+
+/** Enregistrement d'un import refusé (L11) : rien n'a été enregistré. */
+export function importEntryMessage(code: string): string {
+  if (code === "too_many") return "Trop d'éléments à importer en une fois (300 au plus). Décochez-en une partie, puis importez le reste ensuite.";
+  const what = IMPORT_SECTION[code];
+  return what
+    ? `L'import n'a pas été enregistré : ${what} contient une valeur refusée (champ obligatoire vide, texte trop long ou date non valide). Corrigez-la ou décochez-la, puis réessayez. Rien n'a été modifié dans votre profil.`
+    : "L'import n'a pas été enregistré. Rien n'a été modifié dans votre profil ; vérifiez les éléments puis réessayez.";
+}
+
 /** Traduit une erreur en message compréhensible et actionnable (jamais de détail technique). */
 export function userMessage(error: unknown): string {
   if (error instanceof NativeUnavailableError) {
@@ -211,6 +229,7 @@ export function userMessage(error: unknown): string {
         if (p.field === "import") return importMessage(p.code);
         if (p.field === "demoFile") return demoMessage(p.code);
         if (p.field === "export") return exportMessage(p.code);
+        if (p.field === "importEntry") return importEntryMessage(p.code);
         if (CV_FIELDS.has(p.field)) return cvMessage(p.field, p.code);
         return fieldMessage(p.field, p.code);
       }

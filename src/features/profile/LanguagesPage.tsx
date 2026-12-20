@@ -3,20 +3,11 @@ import { LANGUAGE_LIMITS, validateLanguage, type LanguageValues } from "../../co
 import { CEFR_LEVELS, languages, OVERALL_LEVELS, type Language } from "../../lib/ipc";
 import { SelectField, TextField } from "../../ui/Field";
 import { EditorFooter, EditorFrame, EntriesPage, useEntryForm, type EditorCallbacks } from "./entries";
+import { CEFR_NAME, overallLabel } from "./labels";
 
 type Cefr = (typeof CEFR_LEVELS)[number];
 type Overall = (typeof OVERALL_LEVELS)[number];
 
-/** Intitulés officiels des niveaux du CECRL. */
-const CEFR_NAME: Record<Cefr, string> = {
-  C2: "Maîtrise",
-  C1: "Autonome",
-  B2: "Avancé ou indépendant",
-  B1: "Niveau seuil",
-  A2: "Intermédiaire ou de survie",
-  A1: "Introductif ou découverte",
-};
-const overallLabel = (l: Overall) => (l === "native" ? "Langue maternelle" : `${l} — ${CEFR_NAME[l]}`);
 
 const SKILLS = [
   { key: "listening", label: "Compréhension orale" },

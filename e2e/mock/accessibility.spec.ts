@@ -177,3 +177,33 @@ test("aucune violation WCAG A/AA : formulaires de compétence, certification, pr
     expect(await violations(page)).toEqual([]);
   }
 });
+
+test("aucune violation WCAG A/AA : écran de revue de l'import, avec erreurs et confirmation", async ({ page, backend }) => {
+  backend.on("cv_import_pick", () => ({
+    kind: "docx",
+    fileName: "cv-fictif.docx",
+    size: 9_000,
+    paragraphs: [
+      { text: "Zoé Martin", heading: 1, listItem: false },
+      { text: "zoe.martin@example.org · Lille", heading: null, listItem: false },
+      { text: "Expérience", heading: 2, listItem: false },
+      { text: "Analyste — Société fictive | 2021 – 2023", heading: null, listItem: false },
+      { text: "Suivi des risques.", heading: null, listItem: true },
+      { text: "Formation", heading: 2, listItem: false },
+      { text: "Master Fictif", heading: null, listItem: false },
+      { text: "Compétences", heading: 2, listItem: false },
+      { text: "Excel, SQL", heading: null, listItem: false },
+      { text: "Langues", heading: 2, listItem: false },
+      { text: "Anglais : B2", heading: null, listItem: false },
+    ],
+  }));
+  await page.goto("/#/importer");
+  await section(page, /Import d'un CV/).getByRole("button", { name: "Importer un CV…" }).click();
+  await page.getByRole("button", { name: "Enregistrer dans mon profil" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "à corriger" })).toBeVisible();
+  await page.getByText("Texte d'origine").first().click();
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole("button", { name: "Abandonner l'import" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});

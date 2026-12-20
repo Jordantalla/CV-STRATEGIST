@@ -89,9 +89,9 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Fichiers réels (créés hors du dépôt) : `.docx` chiffré par Word → refusé ; zip bomb zip64 de 200 Mo → refusée en 1 ms ; exécutable renommé `.pdf` → refusé ; PDF renommé `.docx` → refusé ; fichier de 11 Mo → refusé ; texte Windows-1252 → accents restitués
 - [x] Vérifié dans l'application : import du PDF (2 pages, 62 paragraphes), du DOCX (60 paragraphes, 6 titres reconnus), du document protégé (message clair), du PDF sans texte (avertissement)
 - [x] `cargo test` 40/40 · clippy OK · Vitest 43/43 · lint, types, build OK · `npm audit` 0 vulnérabilité
-- [ ] Ordre de lecture des PDF en colonnes : heuristiques et corpus d'au moins 10 CV variés au lot L11
+- [x] Ordre de lecture des PDF en colonnes : heuristique de gouttière et corpus de 11 CV fictifs variés (fait au lot L11)
 - [ ] PDF protégé par mot de passe : vérifié par test unitaire de classification, pas avec un vrai PDF chiffré
-- [ ] Analyse en rubriques, écran de validation et enregistrement dans le profil : lot L11
+- [x] Analyse en rubriques, écran de validation et enregistrement dans le profil (fait au lot L11)
 
 ### P0.7 — Clé d'API dans le Gestionnaire d'identification Windows
 - [x] Module `secrets` (`keyring-core` + coffre Windows natif, D-013) : enregistrer, remplacer, état, supprimer ; lecture de la valeur réservée au code Rust
@@ -277,4 +277,18 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Rendu dans Word vérifié : pages produites par Word lui-même pour les trois modèles et une variante (Cambria, aéré, saut de page) : styles de titres, puces, dates alignées, liens
 - [ ] « Ouvrir le fichier » : couvert par les tests simulés et le même code que « Afficher dans le dossier » ; non déclenché à la main (il aurait ouvert le lecteur PDF de l'utilisateur)
 - [ ] Relecture du .docx exporté : contrôlée par les tests (même contrôle ATS) mais pas après chaque export dans l'application
+
+### L11 — Import de CV avec écran de validation
+- [x] Analyse locale (`src/core/import/parse.ts`) : rubriques FR/EN (titres Word, capitales, « : »), identité (NOM en capitales, nom trouvé hors de l'en-tête), coordonnées (e-mail, téléphone, LinkedIn, GitHub, site, ville), dates (mois FR/EN, numériques, « aujourd'hui », « présent », « depuis », année seule), expériences (intitulé, organisation, lieu, type : stage, alternance, bénévolat, indépendant), formations (statut en cours / obtenue), certifications (organisme, en cours, prévue), projets (technologies, personnel / académique), compétences (catégorie selon le libellé, mise en pratique proposée), langues (CECRL, niveau déduit des mots)
+- [x] Points à vérifier écrits en clair : nom, organisation ou établissement introuvable, fin avant début, début dans le futur, chevauchement de périodes, niveau ou statut déduit, texte raccourci aux limites ; rien n'est perdu (« Non repris »)
+- [x] Corpus de 11 CV fictifs (`tests/fixtures/import/`) : classique, période avant l'intitulé, anglais, étudiant, titres Word, colonne latérale lue en premier, sans puces, reconversion, certifications et langues, incohérences, NOM en capitales
+- [x] PDF en colonnes : lecture par colonnes pour l'import (gouttière détectée), ordre du flux sinon ; les trois modèles Typst restent lus dans le bon ordre
+- [x] Écran de revue : chaque élément modifiable, à importer ou à écarter (« Tout sélectionner »), texte d'origine consultable, contrôles avant envoi avec focus sur le premier champ à corriger, confirmation avant d'abandonner, résumé après enregistrement
+- [x] Enregistrement en une transaction (`profile_import_save`) : tout ou rien, identité sans remplacement, compétences et langues déjà présentes ignorées, entrées semblables décochées par défaut, 300 entrées au plus
+- [x] Libellés du profil regroupés (`features/profile/labels.ts`), partagés par les pages du profil et la revue
+- [x] Tests : Rust 116 réussis (fusion sans remplacement, doublons, entrée refusée = rien d'enregistré, champ inconnu, trop d'entrées) · Vitest 230 réussis (dates, corpus, colonnes, modèle de revue) · e2e simulés **suite complète** 98/98 (revue, correction, choix, enregistrement, refus, abandon, document sans CV, PDF) · e2e application réelle 13/13 (transaction SQLite, pas de remplacement, doublon ignoré) · axe 0 violation sur la revue, avec erreurs et confirmation · Clippy, lint et types OK
+- [x] Vérifié dans l'application réelle, instance isolée et profil fictif déjà rempli : CV fictif en deux colonnes produit par Word, importé en .docx puis en PDF par la boîte de dialogue native ; propositions exactes ; enregistrement dans SQLite sans remplacer le prénom, l'e-mail ni le niveau d'anglais existants ; second import : tout décoché par défaut
+- [ ] OCR des documents scannés : hors périmètre (plus tard)
+- [ ] Corpus limité à des CV fictifs écrits pour les tests et à un PDF Word : pas de CV réels variés (données personnelles, D-005) ; les mises en page très graphiques (blocs flottants, texte en image) restent à évaluer
+- [ ] Mise en page en deux colonnes faite de zones de texte flottantes : non testée (le PDF Word de test utilise un tableau)
 

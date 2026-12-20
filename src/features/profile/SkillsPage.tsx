@@ -17,18 +17,13 @@ import {
 import { CheckboxField, RadioGroup, SelectField, TextAreaField, TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
 import { EditorFooter, EditorFrame, EntriesPage, useEntryForm, type EditorCallbacks } from "./entries";
+import { MASTERY_LABEL, MASTERY_OPTIONS, SKILL_CATEGORY_LABEL } from "./labels";
 
 type Category = Skill["category"];
 type Level = NonNullable<Skill["declaredLevel"]>;
 type Mastery = Skill["masteryStatus"];
 
-const CATEGORY_LABEL: Record<Category, string> = {
-  technical: "Compétences techniques",
-  it: "Compétences informatiques",
-  business: "Compétences métier",
-  organizational: "Compétences organisationnelles",
-  behavioral: "Compétences comportementales",
-};
+const CATEGORY_LABEL = SKILL_CATEGORY_LABEL;
 const LEVEL_LABEL: Record<Level, string> = {
   beginner: "Débutant",
   intermediate: "Intermédiaire",
@@ -36,14 +31,6 @@ const LEVEL_LABEL: Record<Level, string> = {
   advanced: "Avancé",
   expert: "Expert",
 };
-const MASTERY_OPTIONS: { value: Mastery; label: string }[] = [
-  { value: "theoretical", label: "Étudiée théoriquement" },
-  { value: "lab", label: "Pratiquée en laboratoire" },
-  { value: "project", label: "Utilisée en projet" },
-  { value: "professional", label: "Utilisée professionnellement" },
-  { value: "learning", label: "En cours d'apprentissage" },
-];
-const MASTERY_LABEL = Object.fromEntries(MASTERY_OPTIONS.map((o) => [o.value, o.label])) as Record<Mastery, string>;
 
 const GROUPS: { type: SourceType; label: string; route: "profil/experiences" | "profil/projets" | "profil/formations" | "profil/certifications" }[] = [
   { type: "experience", label: "Expériences", route: "profil/experiences" },

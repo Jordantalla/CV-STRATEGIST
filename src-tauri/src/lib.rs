@@ -120,6 +120,7 @@ pub fn run() {
             commands::cv_save_docx,
             commands::cv_import_pick,
             commands::cv_import_pdf_bytes,
+            commands::profile_import_save,
             commands::api_key_status,
             commands::api_key_save,
             commands::api_key_delete,

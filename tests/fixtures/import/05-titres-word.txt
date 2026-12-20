@@ -1,0 +1,17 @@
+Hugo Exemplaire
+Chef de projet informatique
+hugo.exemplaire@example.org | +33 6 00 00 00 05 | Nantes
+# Expériences professionnelles
+Chef de projet — Société fictive Epsilon
+mars 2022 – aujourd'hui
+• Pilotage d'un projet de migration vers le cloud (12 personnes).
+• Suivi du budget et du planning.
+Analyste fonctionnel — Société fictive Zêta
+juin 2018 – février 2022
+• Rédaction des spécifications fonctionnelles.
+# Diplômes
+Diplôme d'ingénieur en informatique — École fictive d'ingénieurs
+2015 - 2018
+# Certifications
+PRINCE2 Foundation — Organisme fictif (2021)
+PMP (en cours)

@@ -21,6 +21,7 @@ use crate::db::language::{self, Language, LanguageInput};
 use crate::db::project::{self, Project, ProjectInput};
 use crate::db::skill::{self, Skill, SkillInput};
 use crate::db::profile::{self, Profile, ProfileInput};
+use crate::db::profile_import::{self, ImportInput, ImportResult};
 use crate::error::AppError;
 use crate::export;
 use crate::import::{self, Imported, Paragraph};
@@ -565,6 +566,13 @@ pub async fn cv_import_pick(app: AppHandle) -> Result<ImportPick, AppError> {
         log::error!("tâche d'import interrompue : {e}");
         AppError::Storage
     })?
+}
+
+/// Enregistre dans le profil ce que l'utilisateur a validé dans l'écran de revue
+/// de l'import (jamais automatiquement) : une transaction, sans rien écraser.
+#[tauri::command]
+pub fn profile_import_save(db: State<'_, Db>, input: ImportInput) -> Result<ImportResult, AppError> {
+    db.with(|conn| profile_import::save(conn, input))
 }
 
 /// Remet (une seule fois) au frontend les octets du PDF validé par `cv_import_pick`.
