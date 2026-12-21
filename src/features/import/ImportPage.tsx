@@ -1,19 +1,18 @@
 import { FileUp } from "lucide-react";
 import { useState } from "react";
 import { hrefOf } from "../../app/routing";
-import { assessText, paragraphsFromLines, type ImportedParagraph, type ImportWarning } from "../../core/import/assess";
+import { assessText, type ImportWarning } from "../../core/import/assess";
 import { parseCv, type ImportProposal } from "../../core/import/parse";
 import type { ProfileData } from "../../core/profile/gaps";
-import { importMessage, userMessage } from "../../lib/errors";
+import { userMessage } from "../../lib/errors";
 import { cvImport, type ProfileImportResult } from "../../lib/ipc";
-import { loadPdfJs } from "../../lib/pdf/browser";
-import { extractPdfText, pdfErrorCode } from "../../lib/pdf/extract";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
 import { PageBody, PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { loadProfileData } from "../profile/profileData";
 import { ImportReview } from "./ImportReview";
+import { readDocument } from "./readDocument";
 import { initialReview, toImportInput, type ReviewState } from "./review";
 
 interface FileInfo {
@@ -81,27 +80,12 @@ export function ImportPage() {
         setState({ kind: "cancelled" });
         return;
       }
-      let paragraphs: ImportedParagraph[];
-      let pages: number | null = null;
-      let format: string;
-      if (picked.kind === "pdf") {
-        const [bytes, pdfjs] = await Promise.all([cvImport.pdfBytes(), loadPdfJs()]);
-        let extracted;
-        try {
-          // Ordre de lecture tenant compte des colonnes (colonne latérale).
-          extracted = await extractPdfText(pdfjs, bytes, { layout: true });
-        } catch (error) {
-          console.error("Lecture du PDF importé échouée", error);
-          setState({ kind: "error", message: importMessage(pdfErrorCode(error)) });
-          return;
-        }
-        pages = extracted.length;
-        paragraphs = extracted.flatMap((p) => paragraphsFromLines(p.text));
-        format = "PDF";
-      } else {
-        paragraphs = picked.paragraphs;
-        format = picked.kind === "docx" ? "Word (.docx)" : `Texte (${picked.encoding})`;
+      const read = await readDocument(picked);
+      if (!read.ok) {
+        setState({ kind: "error", message: read.message });
+        return;
       }
+      const { paragraphs, pages, format } = read;
       const file: FileInfo = {
         fileName: picked.fileName,
         format,

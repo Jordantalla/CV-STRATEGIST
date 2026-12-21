@@ -7,16 +7,7 @@ import { SelectField, TextField } from "../../ui/Field";
 import { EmptyState, PageBody, PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { DesktopOnly } from "../../ui/DesktopOnly";
-
-const CONTRACT_LABELS: Record<(typeof CONTRACT_TYPES)[number], string> = {
-  internship: "Stage",
-  apprenticeship: "Alternance",
-  permanent: "CDI",
-  fixed_term: "CDD",
-  temporary: "Intérim",
-  freelance: "Indépendant",
-  student_job: "Emploi étudiant",
-};
+import { CONTRACT_LABEL } from "./labels";
 
 type ListState =
   | { kind: "loading" }
@@ -122,7 +113,7 @@ export function TargetsPage() {
                 <option value="">Non précisé</option>
                 {CONTRACT_TYPES.map((c) => (
                   <option key={c} value={c}>
-                    {CONTRACT_LABELS[c]}
+                    {CONTRACT_LABEL[c]}
                   </option>
                 ))}
               </SelectField>
@@ -159,7 +150,7 @@ export function TargetsPage() {
                     <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
                       <span>
                         <span className="font-semibold">{item.title}</span>
-                        {item.contractType && <span className="text-ink-muted"> — {CONTRACT_LABELS[item.contractType]}</span>}
+                        {item.contractType && <span className="text-ink-muted"> — {CONTRACT_LABEL[item.contractType]}</span>}
                       </span>
                       <Button
                         variant="danger-tertiary"

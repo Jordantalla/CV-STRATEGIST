@@ -455,6 +455,35 @@ test("import validé : une seule transaction SQLite, sans remplacer le profil ni
   await expect(page.getByRole("heading", { name: /Langue fictive/i })).toHaveCount(1);
 });
 
+test("offre d'emploi : enregistrée dans SQLite, texte normalisé, détachée si l'objectif est supprimé", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Objectifs");
+  await page.getByLabel("Intitulé de l'objectif").fill("Objectif fictif L15");
+  await page.getByRole("button", { name: "Ajouter" }).click();
+  await expect(section(page, "Objectifs enregistrés").getByText("Objectif fictif L15")).toBeVisible();
+
+  await open(page, "Offres");
+  await page.getByRole("button", { name: "Coller ou saisir une offre" }).click();
+  await page.getByLabel("Intitulé du poste").fill("  Analyste fictif  ");
+  await page.getByLabel("Objectif").selectOption({ label: "Objectif fictif L15" });
+  await page.getByLabel("Texte de l'offre").fill("Missions\n• <b>Suivre</b> les risques'); DROP TABLE job_offer; --");
+  await page.getByRole("button", { name: "Enregistrer l'offre" }).click();
+  const offers = page.getByRole("list", { name: "Offres enregistrées" });
+  await expect(offers).toContainText("Objectif : Objectif fictif L15");
+
+  await open(page, "Objectifs");
+  await page.getByRole("button", { name: "Supprimer l'objectif Objectif fictif L15" }).click();
+  await expect(section(page, "Objectifs enregistrés").getByText("Objectif fictif L15")).toHaveCount(0);
+
+  await page.reload();
+  await open(page, "Offres");
+  await expect(offers.getByRole("heading", { name: "Analyste fictif", exact: true })).toBeVisible();
+  await expect(offers).not.toContainText("Objectif :");
+  await offers.getByText(/Lire le texte/).click();
+  await expect(offers.getByText("<b>Suivre</b> les risques'); DROP TABLE job_offer; --")).toBeVisible();
+  // L'offre reste en base : le test suivant vérifie qu'elle est effacée avec le reste.
+});
+
 test("suppression totale : refusée sans le mot exact, puis base vide et clé effacée du coffre", async ({ app }) => {
   const { page } = app;
   const invoke = (command: string, args?: unknown) =>
@@ -473,6 +502,7 @@ test("suppression totale : refusée sans le mot exact, puis base vide et clé ef
   expect(await invoke("backup_restore")).toEqual({ error: { kind: "not_found" } });
   expect(await invoke("backup_check", { passphrase: null })).toEqual({ error: { kind: "not_found" } });
 
+  expect(await invoke("job_offer_list")).toMatchObject({ ok: [{ title: "Analyste fictif" }] });
   await open(page, "Paramètres");
   const target = `${app.secretNamespace}/ai-api-key`;
   await section(page, /Clé d'API/).getByLabel("Clé d'API").fill("sk-fictive-e2e-reel-0123456789qrst");
@@ -491,6 +521,7 @@ test("suppression totale : refusée sans le mot exact, puis base vide et clé ef
   await open(page, "Profil");
   await expect(page.getByLabel("Prénom")).toHaveValue("");
   expect(await invoke("experience_list")).toEqual({ ok: [] });
+  expect(await invoke("job_offer_list")).toEqual({ ok: [] });
   // La base vide reste utilisable.
   expect(await invoke("skill_create", { input: { name: "Après suppression", category: "it", declaredLevel: null, masteryStatus: "theoretical", usageContext: null, evidence: [] } })).toHaveProperty("ok");
 });

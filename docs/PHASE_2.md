@@ -1,6 +1,6 @@
 # Phase 2 — Adapter un CV à une offre : découpage proposé
 
-**Statut : proposition du 21/12/2026, à valider. Rien n'est codé.**
+**Statut : découpage validé le 21/12/2026, avec les trois recommandations ci-dessous. L15 est terminé ; l'avancement est dans [`TASKS.md`](../TASKS.md).**
 
 Sources : cahier des charges §4.4 à §4.6, §7, §10.3 et §16 ; [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) §6.2 et §7.1.
 
@@ -63,9 +63,9 @@ Vérifiées par des tests dans chaque lot concerné :
 | Texte d'une offre piégé (§12.4, §17.3) | Traité comme une donnée : jamais exécuté, jamais interprété comme du HTML ou une consigne ; test dédié dès L15 |
 | Offres réelles contenant des noms ou des coordonnées | Aucune offre réelle dans le dépôt : tests sur des textes fictifs |
 
-## Décisions à prendre
+## Décisions prises
 
-| # | Question | Recommandation |
+| # | Question | Décision |
 |---|---|---|
 | P1 | Quels métiers couvrir d'abord ? | **Informatique, cybersécurité et GRC**, comme prévu (A6), avec un référentiel écrit pour le projet. Le référentiel européen ESCO serait plus large, mais sa licence et son volume restent à vérifier. |
 | P2 | Correction orthographique dans L21 ? | **Non, à traiter à part.** Elle demande un dictionnaire français dont la licence est à vérifier. L21 se limite aux règles sûres : répétitions, phrases trop longues, dates incohérentes. |

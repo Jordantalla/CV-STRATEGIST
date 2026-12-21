@@ -11,6 +11,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::db::job_offer::{self, JobOffer, JobOfferInput};
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
 use crate::db::education::{self, Education, EducationInput};
 use crate::db::experience::{self, Experience, ExperienceInput};
@@ -93,6 +94,29 @@ pub fn job_target_update(
 pub fn job_target_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     let id = job_target::parse_id(&id)?;
     db.with(|conn| job_target::delete(conn, &id))
+}
+
+/// Offres d'emploi, les plus récemment modifiées d'abord.
+#[tauri::command]
+pub fn job_offer_list(db: State<'_, Db>) -> Result<Vec<JobOffer>, AppError> {
+    db.with(|conn| job_offer::list(conn))
+}
+
+#[tauri::command]
+pub fn job_offer_create(db: State<'_, Db>, input: JobOfferInput) -> Result<JobOffer, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| job_offer::create(conn, valid))
+}
+
+#[tauri::command]
+pub fn job_offer_update(db: State<'_, Db>, id: String, input: JobOfferInput) -> Result<JobOffer, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| job_offer::update(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn job_offer_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| job_offer::delete(conn, &id))
 }
 
 /// Profil maître (vide si rien n'a encore été enregistré).
@@ -542,13 +566,24 @@ pub enum ImportPick {
 /// ne fournit jamais de chemin. Rien n'est enregistré dans le profil ici.
 #[tauri::command]
 pub async fn cv_import_pick(app: AppHandle) -> Result<ImportPick, AppError> {
+    pick_document(app, "Importer un CV existant", "CV (PDF, Word, texte)").await
+}
+
+/// Même lecture et mêmes contrôles pour le fichier d'une offre d'emploi. Le
+/// texte d'un PDF se lit ensuite avec `cv_import_pdf_bytes`.
+#[tauri::command]
+pub async fn offer_import_pick(app: AppHandle) -> Result<ImportPick, AppError> {
+    pick_document(app, "Importer une offre d'emploi", "Offre (PDF, Word, texte)").await
+}
+
+async fn pick_document(app: AppHandle, title: &'static str, filter: &'static str) -> Result<ImportPick, AppError> {
     let worker = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let Some(path) = worker
             .dialog()
             .file()
-            .set_title("Importer un CV existant")
-            .add_filter("CV (PDF, Word, texte)", &["pdf", "docx", "txt"])
+            .set_title(title)
+            .add_filter(filter, &["pdf", "docx", "txt"])
             .blocking_pick_file()
         else {
             return Ok(ImportPick::Cancelled);

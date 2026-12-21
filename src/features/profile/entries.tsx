@@ -253,7 +253,8 @@ export interface EditorCallbacks<T> {
 }
 
 export interface EntriesPageProps<T extends { id: string }> {
-  route: RouteId;
+  /** Rubrique du profil : affiche les onglets du profil. Absent pour les autres pages. */
+  route?: RouteId;
   title: string;
   description: ReactNode;
   api: EntriesApi<T>;
@@ -276,11 +277,15 @@ export interface EntriesPageProps<T extends { id: string }> {
   renderEditor: (initial: T | null, callbacks: EditorCallbacks<T>) => ReactNode;
   /** Regroupe les entrées consécutives (la liste arrive triée) sous un titre de niveau 3. */
   groupOf?: (item: T) => string;
+  /** Autres façons d'ajouter une entrée, à côté du bouton d'ajout ; `open` ouvre le formulaire. */
+  moreActions?: (open: () => void) => ReactNode;
+  /** Lecture d'un fichier en cours : aucun autre formulaire ne peut s'ouvrir avant la fin. */
+  busy?: boolean;
   /** Contenu entre le bouton d'ajout et la liste (aide, avertissement). */
   intro?: ReactNode;
 }
 
-/** Rubrique du profil faite d'une liste d'entrées modifiables une à une. */
+/** Page (rubrique du profil, offres) faite d'une liste d'entrées modifiables une à une. */
 export function EntriesPage<T extends { id: string }>(props: EntriesPageProps<T>) {
   const { text, entity, nameOf } = props;
   const s = useEntries(props.api, { saved: text.saved, deleted: text.deleted });
@@ -288,7 +293,7 @@ export function EntriesPage<T extends { id: string }>(props: EntriesPageProps<T>
   const header = (
     <>
       <PageHeader title={props.title} description={props.description} />
-      <ProfileTabs current={props.route} />
+      {props.route && <ProfileTabs current={props.route} />}
     </>
   );
 
@@ -332,6 +337,7 @@ export function EntriesPage<T extends { id: string }>(props: EntriesPageProps<T>
                 icon={<Pencil aria-hidden="true" className="size-4" />}
                 aria-label={`Modifier ${entity} ${nameOf(item)}`}
                 onClick={() => s.open(item.id)}
+                disabled={props.busy}
               >
                 Modifier
               </Button>
@@ -340,6 +346,7 @@ export function EntriesPage<T extends { id: string }>(props: EntriesPageProps<T>
                 icon={<Trash2 aria-hidden="true" className="size-4" />}
                 aria-label={`Supprimer ${entity} ${nameOf(item)}`}
                 onClick={() => s.askDelete(item)}
+                disabled={props.busy}
               >
                 Supprimer
               </Button>
@@ -368,10 +375,11 @@ export function EntriesPage<T extends { id: string }>(props: EntriesPageProps<T>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {s.editing === null && (
-            <Button variant="primary" data-focus={focusKey.add} icon={<Plus aria-hidden="true" className="size-4" />} onClick={() => s.open("new")}>
+            <Button variant="primary" data-focus={focusKey.add} icon={<Plus aria-hidden="true" className="size-4" />} onClick={() => s.open("new")} disabled={props.busy}>
               {text.add}
             </Button>
           )}
+          {s.editing === null && props.moreActions?.(() => s.open("new"))}
           <div aria-live="polite" className="min-w-0">
             {s.notice && (
               <Notice tone={s.notice.ok ? "success" : "danger"} role={s.notice.ok ? "status" : "alert"}>
@@ -419,6 +427,8 @@ interface FormOptions<V, C extends { errors: Record<string, string> }, R> extend
   /** Formulaire de l'éditeur (créé par l'appelant : la règle react-hooks/refs interdit de le lire dans l'objet rendu). */
   formRef: RefObject<HTMLFormElement | null>;
   initial: V;
+  /** Contenu préparé (lu dans un fichier) : à enregistrer même sans autre saisie. */
+  startsDirty?: boolean;
   validate: (values: V) => C;
   /** Ordre des champs à l'écran : le focus va au premier en erreur. */
   order: readonly string[];
@@ -445,11 +455,11 @@ export function useEntryForm<V, C extends { errors: Record<string, string> }, R>
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const initialJson = useRef(JSON.stringify(o.initial));
-  const { onDirtyChange, firstField, formRef } = o;
+  const { onDirtyChange, firstField, formRef, startsDirty = false } = o;
 
   useEffect(() => {
-    onDirtyChange(JSON.stringify(values) !== initialJson.current);
-  }, [values, onDirtyChange]);
+    onDirtyChange(startsDirty || JSON.stringify(values) !== initialJson.current);
+  }, [values, onDirtyChange, startsDirty]);
 
   useEffect(() => {
     formRef.current?.querySelector<HTMLElement>(`[name="${firstField}"]`)?.focus();

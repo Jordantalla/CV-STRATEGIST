@@ -23,6 +23,7 @@ pub mod cv_version;
 pub mod demo;
 pub mod education;
 pub mod experience;
+pub mod job_offer;
 pub mod job_target;
 pub mod language;
 mod migrations;

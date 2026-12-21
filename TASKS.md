@@ -333,4 +333,15 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 
 ## Phase 2 — Intelligence métier
 
-Découpage proposé, à valider : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L15 à L23).
+Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L15 à L23).
+### L15 — Offres d'emploi
+- [x] Page « Offres » (menu « Postuler ») : ajout par collage, saisie ou fichier PDF, Word ou texte ; lecture, modification, suppression confirmée
+- [x] Table `job_offer` (migration 0010), validation côté Rust, objectif facultatif (le supprimer garde l'offre)
+- [x] Offres comprises dans la sauvegarde, l'export JSON et la suppression totale
+- [x] Texte lu dans un fichier : montré avant l'enregistrement ; quitter demande confirmation ; aucun autre formulaire pendant la lecture
+- [x] Texte trop long signalé, jamais coupé ; texte piégé (HTML, SQL, consignes) affiché tel quel
+- [x] Tests : Rust 130 · Vitest 244 · e2e simulés **suite complète** 121/121 · e2e application réelle 16/16 · axe 0 violation · Clippy, lint et types OK
+- [x] Vérifié dans l'application réelle isolée : base du schéma 9 copiée puis mise à niveau, vrai fichier Word choisi dans la boîte de dialogue Windows, titres et puces conservés
+- [ ] Offres réelles : non testées (textes fictifs seulement)
+- [ ] Fichier PDF ou texte choisi dans la vraie boîte de dialogue : couvert par les tests simulés et par le même code que l'import de CV, non refait à la main
+- [ ] Version installée sur le poste (0.2.0) : ne contient pas encore les offres ; prochain installateur en L23, ou avant sur demande

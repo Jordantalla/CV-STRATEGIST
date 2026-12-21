@@ -1,6 +1,6 @@
 # Documentation technique
 
-État au 21/12/2026, version 0.2.0. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
+État au 21/12/2026 : version 0.2.0, plus le lot L15 de la phase 2 (pas encore dans un installateur). Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
 
 ## Architecture
 
@@ -29,6 +29,7 @@ Dossier `%APPDATA%\com.cvstrategist.app` : `cv-strategist.db` (SQLite, mode WAL)
 | `experience`, `experience_item`, `education`, `certification`, `project`, `language` | Parcours |
 | `skill`, `skill_evidence` | Compétences et justificatifs |
 | `job_target` | Objectifs professionnels |
+| `job_offer` | Offres d'emploi : texte d'origine, coordonnées du poste, objectif lié (depuis L15) |
 | `cv_document`, `cv_contact`, `cv_section`, `cv_entry`, `cv_hidden_item` | Sélection et mise en page de chaque CV (le texte reste dans le profil) |
 | `cv_version` | Versions figées |
 | `demo_item`, `missing_info` | Profil de démonstration, informations à compléter |

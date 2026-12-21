@@ -7,6 +7,9 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   sector: { label: "Le secteur", feminine: false },
   location: { label: "La localisation", feminine: true },
   description: { label: "La description", feminine: true },
+  company: { label: "Le nom de l'entreprise", feminine: false },
+  text: { label: "Le texte de l'offre", feminine: false },
+  targetId: { label: "L'objectif choisi", feminine: false },
   id: { label: "L'identifiant", feminine: false },
   docx: { label: "Le document Word généré", feminine: false },
   api_key: { label: "La clé d'API", feminine: true },
@@ -74,6 +77,8 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
       if (field === "kind") return "Choisissez le type d'expérience.";
       if (field === "items") return "Un élément détaillé est vide : écrivez son texte ou retirez-le.";
       return `${label} est obligatoire.`;
+    case "not_found":
+      return `${label} n'existe plus. Choisissez-en un autre, ou aucun.`;
     case "before_start":
       return "La date de fin précède la date de début. Vérifiez les deux dates.";
     case "current":

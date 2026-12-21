@@ -25,6 +25,7 @@ const COUNT_LABELS: [keyof BackupInfo["counts"], string, string][] = [
   ["skills", "compétence", "compétences"],
   ["languages", "langue", "langues"],
   ["targets", "objectif", "objectifs"],
+  ["offers", "offre", "offres"],
 ];
 
 /** « 2 CV, 3 expériences » ; les rubriques vides ne sont pas citées. */
@@ -97,7 +98,7 @@ function BackupBlock() {
   return (
     <Block title="Sauvegarder">
       <p className="text-ink-muted">
-        Un fichier contenant votre profil, vos objectifs, vos CV et leurs versions. La clé d'API n'y figure pas. Conservez-le ailleurs que sur cet
+        Un fichier contenant votre profil, vos objectifs, vos offres, vos CV et leurs versions. La clé d'API n'y figure pas. Conservez-le ailleurs que sur cet
         ordinateur, par exemple sur une clé USB.
       </p>
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-3">
@@ -286,7 +287,7 @@ function RestoreBlock({ onReplaced }: { onReplaced: () => void }) {
               Sauvegarde vérifiée du <span className="font-semibold">{backupDate(state.info.createdAt)}</span> : {contentOf(state.info.counts)}.
             </p>
             <p>
-              Le profil, les objectifs et les CV actuels seront effacés et remplacés. Cette action est irréversible : si vous voulez pouvoir revenir en
+              Le profil, les objectifs, les offres et les CV actuels seront effacés et remplacés. Cette action est irréversible : si vous voulez pouvoir revenir en
               arrière, annulez et enregistrez d'abord une sauvegarde.
             </p>
           </div>
@@ -380,7 +381,7 @@ function DeleteBlock({ onReplaced }: { onReplaced: () => void }) {
   return (
     <Block title="Supprimer toutes mes données">
       <p className="text-ink-muted">
-        Efface de cet ordinateur le profil, les objectifs, les CV, leurs versions et la clé d'API. Les fichiers que vous avez enregistrés ailleurs (PDF,
+        Efface de cet ordinateur le profil, les objectifs, les offres, les CV, leurs versions et la clé d'API. Les fichiers que vous avez enregistrés ailleurs (PDF,
         Word, sauvegardes, exports) ne sont pas touchés.
       </p>
       <div>

@@ -16,6 +16,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/0007_cv_template.sql"),
     include_str!("../../migrations/0008_cv_layout.sql"),
     include_str!("../../migrations/0009_cv_version.sql"),
+    include_str!("../../migrations/0010_job_offer.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

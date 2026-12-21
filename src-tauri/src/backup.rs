@@ -92,6 +92,7 @@ pub struct Counts {
     pub skills: i64,
     pub languages: i64,
     pub targets: i64,
+    pub offers: i64,
     pub cvs: i64,
     pub versions: i64,
 }
@@ -106,6 +107,7 @@ pub fn counts(conn: &Connection) -> Result<Counts, AppError> {
         skills: n("skill")?,
         languages: n("language")?,
         targets: n("job_target")?,
+        offers: n("job_offer")?,
         cvs: n("cv_document")?,
         versions: n("cv_version")?,
     })
@@ -452,7 +454,7 @@ pub fn file_stem(conn: &Connection, prefix: &str) -> Result<String, AppError> {
 
 /// Toutes les données, en JSON lisible (portabilité).
 pub fn export_json(conn: &Connection) -> Result<Vec<u8>, AppError> {
-    use crate::db::{certification, cv, cv_version, demo, education, experience, job_target, language, profile, project, skill};
+    use crate::db::{certification, cv, cv_version, demo, education, experience, job_offer, job_target, language, profile, project, skill};
     let mut cvs = Vec::new();
     for summary in cv::list(conn)? {
         let id = job_target::parse_id(&summary.id)?;
@@ -476,6 +478,7 @@ pub fn export_json(conn: &Connection) -> Result<Vec<u8>, AppError> {
         "languages": language::list(conn)?,
         "missingInfo": demo::notes(conn)?,
         "jobTargets": job_target::list(conn)?,
+        "jobOffers": job_offer::list(conn)?,
         "cvs": cvs,
     });
     serde_json::to_vec_pretty(&value).map_err(|_| AppError::Storage)
@@ -662,7 +665,7 @@ mod tests {
     fn export_json_contient_toutes_les_rubriques() {
         let conn = db::open_in_memory();
         let json: serde_json::Value = serde_json::from_slice(&export_json(&conn).unwrap()).unwrap();
-        for key in ["profile", "experiences", "education", "certifications", "projects", "skills", "languages", "missingInfo", "jobTargets", "cvs"] {
+        for key in ["profile", "experiences", "education", "certifications", "projects", "skills", "languages", "missingInfo", "jobTargets", "jobOffers", "cvs"] {
             assert!(json.get(key).is_some(), "{key}");
         }
         assert_eq!(json["format"], "cv-strategist-export");

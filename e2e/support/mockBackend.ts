@@ -74,6 +74,7 @@ export class MockBackend {
   certifications: Array<Record<string, unknown>> = [];
   projects: Array<Record<string, unknown>> = [];
   languages: Array<Record<string, unknown>> = [];
+  offers: Array<Record<string, unknown>> = [];
   /** Notes « à compléter » et entrées chargées depuis un profil de démonstration. */
   notes: Array<Record<string, unknown>> = [];
   demoItems = 0;
@@ -259,6 +260,19 @@ export class MockBackend {
         return upsert(this.languages, id, { ...input, id: id ?? uuid(), createdAt: now, updatedAt: now });
       },
     );
+    crud(
+      "job_offer",
+      () => this.offers,
+      (id, raw) => {
+        const input = clean(raw);
+        required(input, ["title", "text"]);
+        if (input.targetId && !this.jobTargets.some((t) => t.id === input.targetId))
+          throw new IpcError({ kind: "validation", field: "targetId", code: "not_found" });
+        const source = this.offers.find((o) => o.id === id)?.source ?? input.source;
+        return upsert(this.offers, id, { ...input, source, id: id ?? uuid(), createdAt: now, updatedAt: now });
+      },
+    );
+    this.on("offer_import_pick", () => ({ kind: "cancelled" }));
     // Profil de démonstration (L5) : le choix du fichier est simulé par chaque test.
     // Données (L13) : boîtes de dialogue annulées par défaut ; chaque test choisit la suite.
     this.on("backup_create", () => ({ saved: false, fileName: null }));

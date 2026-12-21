@@ -601,6 +601,7 @@ const backupInfoSchema = z.object({
     skills: count,
     languages: count,
     targets: count,
+    offers: count,
     cvs: count,
     versions: count,
   }),
@@ -642,6 +643,34 @@ const importPickSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type ImportPick = z.infer<typeof importPickSchema>;
+
+// --- Offres d'emploi (L15) ------------------------------------------------------
+
+export const OFFER_SOURCES = ["text", "pdf", "docx", "txt"] as const;
+const jobOfferSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  company: z.string().nullable(),
+  location: z.string().nullable(),
+  contractType: z.enum(CONTRACT_TYPES).nullable(),
+  experienceLevel: z.enum(EXPERIENCE_LEVELS).nullable(),
+  targetId: z.string().nullable(),
+  source: z.enum(OFFER_SOURCES),
+  /** Texte venu de l'extérieur : toujours affiché comme du texte. */
+  text: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type JobOffer = z.infer<typeof jobOfferSchema>;
+export type JobOfferInput = Omit<JobOffer, "id" | "createdAt" | "updatedAt">;
+
+export const jobOffers = {
+  ...crud<JobOffer, JobOfferInput>("job_offer", jobOfferSchema),
+  /** Choix et contrôle d'un fichier ; le texte d'un PDF se lit avec `cvImport.pdfBytes`. */
+  pick: () => call("offer_import_pick", importPickSchema),
+};
+
+// --- Import d'un CV ---------------------------------------------------------------
 
 export const cvImport = {
   /** Boîte de dialogue native + validation du fichier par Rust. */

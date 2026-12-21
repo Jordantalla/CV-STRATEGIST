@@ -337,3 +337,15 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Exception MPL-2.0** : cinq paquets (`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`) sont imposés par Tauri. La MPL-2.0 ne s'applique qu'à leurs propres fichiers, utilisés sans modification, et leur code source est indiqué. Ils sont admis nommément, pas la licence en général.
 - **Version 0.2.0** : numéro distinct de la preuve technique (0.1.0), pour que Windows traite l'installation comme une mise à jour. Pas de 1.0 tant que l'installateur n'est pas signé et que Windows 10 n'est pas testé.
 - **Pas de `.env.example`** (§19) : l'application livrée ne lit aucune variable d'environnement ni fichier `.env`.
+
+## D-030 — Offres d'emploi : texte conservé, trois façons d'ajouter, lecture partagée (21/12/2026)
+
+**Statut :** validée (L15).
+
+**Décision :**
+- **Le texte de l'offre est obligatoire** (50 000 caractères au plus) : c'est lui que l'analyse lira (L16). Collage et saisie utilisent le même formulaire.
+- **Le texte reste modifiable** après l'enregistrement, pour corriger une mauvaise lecture. L'origine (collé, PDF, Word, texte) est fixée à la création. L16 devra signaler qu'une analyse est dépassée si le texte change.
+- **Aucune interprétation** : texte affiché comme du texte ; seuls les caractères de contrôle sont retirés.
+- **Lecture de fichier partagée** avec l'import de CV : mêmes contrôles de signature et de taille côté Rust, même extraction (`features/import/readDocument.ts`). Le fichier lui-même n'est pas conservé.
+- **Champs du poste saisis à la main** pour l'instant ; leur extraction automatique est l'objet de L16.
+- **Le compteur `offers`** s'ajoute au contenu des sauvegardes. Une sauvegarde plus ancienne reste restaurable (elle est mise à niveau) ; l'export JSON garde sa version de format, car l'ajout ne casse rien.
