@@ -454,7 +454,7 @@ pub fn file_stem(conn: &Connection, prefix: &str) -> Result<String, AppError> {
 
 /// Toutes les données, en JSON lisible (portabilité).
 pub fn export_json(conn: &Connection) -> Result<Vec<u8>, AppError> {
-    use crate::db::{certification, cv, cv_version, demo, education, experience, job_offer, job_requirement, job_target, language, profile, project, skill};
+    use crate::db::{certification, cv, cv_version, demo, education, experience, job_offer, job_requirement, job_target, language, profile, project, score_weights, skill};
     let mut cvs = Vec::new();
     for summary in cv::list(conn)? {
         let id = job_target::parse_id(&summary.id)?;
@@ -483,6 +483,7 @@ pub fn export_json(conn: &Connection) -> Result<Vec<u8>, AppError> {
         "missingInfo": demo::notes(conn)?,
         "jobTargets": job_target::list(conn)?,
         "jobOffers": offers,
+        "scoreWeights": score_weights::get(conn)?,
         "cvs": cvs,
     });
     serde_json::to_vec_pretty(&value).map_err(|_| AppError::Storage)
@@ -669,7 +670,7 @@ mod tests {
     fn export_json_contient_toutes_les_rubriques() {
         let conn = db::open_in_memory();
         let json: serde_json::Value = serde_json::from_slice(&export_json(&conn).unwrap()).unwrap();
-        for key in ["profile", "experiences", "education", "certifications", "projects", "skills", "languages", "missingInfo", "jobTargets", "jobOffers", "cvs"] {
+        for key in ["profile", "experiences", "education", "certifications", "projects", "skills", "languages", "missingInfo", "jobTargets", "jobOffers", "scoreWeights", "cvs"] {
             assert!(json.get(key).is_some(), "{key}");
         }
         assert_eq!(json["format"], "cv-strategist-export");

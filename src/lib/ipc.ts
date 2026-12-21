@@ -696,6 +696,17 @@ export type OfferReviewInput = Pick<JobOffer, "company" | "location" | "contract
 };
 const requirementTermSchema = z.object({ category: z.enum(REQUIREMENT_CATEGORIES), label: z.string() });
 
+/** Poids de chaque critère du score, de 0 à 100 ; seul leur rapport compte. */
+const weight = z.number().int().min(0).max(100);
+const scoreWeightsSchema = z.object({ skills: weight, experience: weight, education: weight, tools: weight, certifications: weight, languages: weight });
+export type ScoreWeights = z.infer<typeof scoreWeightsSchema>;
+
+export const scoreWeights = {
+  /** `null` : l'utilisateur garde les valeurs conseillées. */
+  get: () => call("score_weights_get", scoreWeightsSchema.nullable()),
+  save: (input: ScoreWeights) => call("score_weights_save", scoreWeightsSchema, { input }),
+};
+
 export const jobOffers = {
   ...crud<JobOffer, JobOfferInput>("job_offer", jobOfferSchema),
   /** Choix et contrôle d'un fichier ; le texte d'un PDF se lit avec `cvImport.pdfBytes`. */

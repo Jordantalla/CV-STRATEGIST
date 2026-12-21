@@ -1,6 +1,6 @@
 # Phase 2 — Adapter un CV à une offre : découpage proposé
 
-**Statut : découpage validé le 21/12/2026, avec les trois recommandations ci-dessous. L15, L16 et L17 sont terminés ; l'avancement est dans [`TASKS.md`](../TASKS.md).**
+**Statut : découpage validé le 21/12/2026, avec les trois recommandations ci-dessous. L15 à L18 sont terminés ; l'avancement est dans [`TASKS.md`](../TASKS.md).**
 
 Sources : cahier des charges §4.4 à §4.6, §7, §10.3 et §16 ; [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) §6.2 et §7.1.
 
@@ -14,9 +14,9 @@ Tout fonctionne sur l'ordinateur, sans Internet et sans IA.
 
 ## Ce que la phase 2 ne fera pas
 
-- **Rédiger à la place de l'utilisateur.** Sans IA, l'application choisit, ordonne et signale ; elle ne reformule pas. La reformulation automatique et la traduction sont en phase 3.
+- **Rédiger à la place de l'utilisateur.** Sans IA, l'application choisit, ordonne et signale ; elle ne reformule pas. La reformulation automatique et la traduction automatique sont hors périmètre (D-033).
 - **Lire une offre depuis une adresse web** : prévu comme évolution future (§4.4).
-- **Suivre les candidatures** : phase 3.
+- **Suivre les candidatures** : après la phase 2, sur l'ordinateur, sans IA ni Internet (D-033).
 
 ## Lots
 
@@ -30,7 +30,7 @@ Tout fonctionne sur l'ordinateur, sans Internet et sans IA.
 | **L20 — CV ciblé** | Création d'un CV depuis une offre : titre, rubriques, expériences et compétences proposés dans un ordre justifié. | Chaque proposition affiche sa raison et s'accepte ou se refuse. Initial, proposé et retenu sont comparables. Rien n'est ajouté sans preuve dans le profil. |
 | **L21 — Contrôle ATS avancé** | Couverture des mots-clés de l'offre, termes manquants, répétitions excessives, contrôles de rédaction par règles. Rapport conservé avec chaque version. | Un terme manquant n'est suggéré que si le profil le justifie ; sinon il est présenté comme un manque réel. Trois scores séparés, comme le demande le §7.5. |
 | **L22 — Comparer les versions** | Différences entre deux versions, ou entre une version et le CV actuel : textes, éléments, ordre, mise en page. | Les ajouts et les retraits sont compréhensibles sans la couleur. |
-| **L23 — Parcours guidé et livraison 0.3.0** | Assistant en 9 étapes (§10.3) avec progression visible, qui réutilise les écrans existants. Guide, rapport de tests, installateurs. | On peut quitter et reprendre sans rien perdre. Les critères 12 et 13 du §18 sont vérifiés. |
+| **L23 — Parcours guidé et livraison 0.3.0** | Assistant en 9 étapes (§10.3) avec progression visible, qui réutilise les écrans existants. Guide, rapport de tests, installateurs. Conditions d'utilisation et licence du projet (D-033). | On peut quitter et reprendre sans rien perdre. Les critères 12 et 13 du §18 sont vérifiés. |
 
 **Ordre :** L15 → L16 → L17 → L18, puis L19 → L20. L21 dépend de L16 et de L20. L22 est indépendant des offres et vient après L19, pour comparer aussi les textes propres à un CV.
 

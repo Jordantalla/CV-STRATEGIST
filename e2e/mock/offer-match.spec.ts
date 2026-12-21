@@ -85,7 +85,7 @@ test("accessibilité et débordement à trois largeurs", async ({ page, backend 
   profile(backend);
   const id = seed(backend, [req("tool", "Excel"), req("tool", "Splunk"), req("tool", "Power BI"), req("tool", "x".repeat(200), "desired")]);
   await page.goto(`/#/offres/${id}/correspondance`);
-  await page.getByText(/sans lien reconnu avec une exigence/).click();
+  for (const summary of [/sans lien reconnu avec une exigence/, "Voir les points, exigence par exigence", "Régler les pondérations"]) await page.getByText(summary).click();
   for (const width of [1280, 900, 480]) {
     await page.setViewportSize({ width, height: 800 });
     const main = page.getByRole("main");
@@ -94,4 +94,50 @@ test("accessibilité et débordement à trois largeurs", async ({ page, backend 
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations.map((v) => v.id), `largeur ${width}`).toEqual([]);
   }
+});
+
+test("score : calcul visible, manque obligatoire rappelé, pondérations réglables", async ({ page, backend }) => {
+  profile(backend);
+  // Compétences 0/3 ; outils : Excel 3/3, Splunk 0/3, Power BI 1/2 → 4 sur 8 = 50 %, poids 15 sur 45.
+  const id = seed(backend, [req("tool", "Excel"), req("tool", "Splunk"), req("tool", "Power BI", "desired"), req("skill", "ISO 27001"), req("quality", "Rigueur")]);
+  await page.goto(`/#/offres/${id}/correspondance`);
+  const region = page.getByRole("region", { name: "Score de compatibilité" });
+  await expect(region).toContainText("ni une probabilité d'embauche, ni le score d'un ATS");
+  await expect(region.getByText("16 sur 100")).toBeVisible();
+  await expect(region).toContainText("Jusqu'à 83 si tout");
+  await expect(region).toContainText("Une exigence obligatoire est absente de votre profil, quel que soit le score : Splunk.");
+  await expect(region).toContainText("repose sur 4 exigences seulement");
+  await expect(region.getByRole("row", { name: /Outils et technologies/ })).toContainText("33,3 %4 sur 816,7");
+  await expect(region.getByRole("row", { name: /Langues/ })).toContainText("Rien de demandé dans l'offre");
+  await expect(region).toContainText("expériences, formation, certifications, langues");
+  // Le manque obligatoire précède le score.
+  await expect(page.getByRole("heading", { level: 2 }).nth(1)).toHaveText("Score de compatibilité");
+
+  await region.getByText("Voir les points, exigence par exigence").click();
+  await expect(region.getByRole("row", { name: /Power BI/ })).toContainText("Transférable1 sur 2");
+
+  await region.getByText("Régler les pondérations").click();
+  const skills = region.getByRole("textbox", { name: "Compétences techniques" });
+  await skills.fill("abc");
+  await region.getByRole("button", { name: "Enregistrer les pondérations" }).click();
+  await expect(region.getByRole("alert")).toContainText("Entrez un nombre entier de 0 à 100.");
+  await expect(skills).toBeFocused();
+  await skills.fill("0");
+  await region.getByRole("button", { name: "Enregistrer les pondérations" }).click();
+  await expect(region.getByText("50 sur 100")).toBeVisible();
+  await expect(region.getByRole("status")).toContainText("Pondérations enregistrées.");
+  await page.reload();
+  await expect(region.getByText("50 sur 100")).toBeVisible();
+
+  await region.getByText("Régler les pondérations").click();
+  await region.getByRole("button", { name: "Reprendre les valeurs conseillées" }).click();
+  await region.getByRole("button", { name: "Enregistrer les pondérations" }).click();
+  await expect(region.getByText("16 sur 100")).toBeVisible();
+
+  backend.on("score_weights_save", IpcErrorFor({ kind: "storage" }));
+  await skills.fill("70");
+  await region.getByRole("button", { name: "Enregistrer les pondérations" }).click();
+  await expect(region.getByRole("alert")).toBeVisible();
+  await expect(skills).toHaveValue("70");
+  await expect(region.getByText("16 sur 100")).toBeVisible();
 });

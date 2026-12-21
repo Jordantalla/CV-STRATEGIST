@@ -379,3 +379,28 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Expérience** : seuls les emplois et missions indépendantes atteignent la durée demandée ; stages et alternances sont indiqués à part. Une année sans mois donne la durée minimale. Un emploi sans mot commun avec le domaine n'est ni compté ni cité.
 - **Langues** : « courant » = C1, « professionnel » = B2, « bilingue » = C2, « technique » = B1. Équivalences de ce projet, affichées dans la raison.
 - **Une exigence à plusieurs termes** prend le résultat du terme le moins couvert.
+
+## D-033 — Périmètre : pas d'IA, pas de fonction qui exige Internet (21/12/2026)
+
+**Statut :** demandée par l'utilisateur.
+
+**Décision :**
+- **Aucune fonction d'IA** pour le moment : ni reformulation, ni génération, ni traduction automatique. Évolution possible plus tard.
+- **Traduction** : une traduction automatique hors ligne de qualité utile repose sur un modèle de langue, donc sur de l'IA, avec un fichier volumineux à installer. Écartée. Reste faisable sans IA : un **CV en anglais** dont l'application traduit les titres de rubriques, les dates et les libellés fixes, et dont l'utilisateur saisit lui-même les textes dans des champs anglais facultatifs (A5). À découper après la phase 2.
+- **Suivi des candidatures** (§8) et **tableau de bord** (§9) : ils ne demandent ni IA ni Internet. Conservés, après la phase 2. *Interprétation du message de l'utilisateur : à écarter seulement s'ils en avaient besoin.*
+- **Licence du projet et conditions d'utilisation** : à écrire avant une diffusion large, dans L23. Le choix de la licence revient à l'utilisateur.
+
+**À revoir :** le réglage « clé d'API » n'a plus d'usage dans ce périmètre ; le retirer de l'écran des paramètres est à décider en L23.
+
+## D-034 — Score de compatibilité : prudent et refaisable à la main (21/12/2026)
+
+**Statut :** validée (L18).
+
+**Décision :**
+- **Critères et poids conseillés** du §4.5 (30, 25, 15, 15, 10, 5). « Outils et technologies » réunit les deux catégories. Qualités et missions ne comptent pas.
+- **Points d'une exigence** = coefficient × valeur. Coefficient : obligatoire 3, souhaitée ou à confirmer 2, complémentaire 1. Valeur : directe 1, transférable ou partielle 0,5, à confirmer ou absente 0.
+- **Le doute ne rapporte rien** : le maximum possible, si tout se vérifiait, est affiché à part.
+- **Critère sans exigence** (A15) : retiré, son poids se répartit sur les autres, et c'est écrit.
+- **Arrondi à l'entier inférieur.** Moins de cinq exigences : le score est annoncé comme peu significatif.
+- **Les obligatoires absentes** précèdent le score et sont rappelées à côté. Elles ne plafonnent pas le total : une règle cachée empêcherait de le refaire à la main.
+- **Seules les pondérations sont enregistrées** (table `score_weights`, une ligne), communes à toutes les offres ; comprises dans la sauvegarde et l'export JSON. Le score est recalculé, contrairement à la table `match_result` prévue au départ.

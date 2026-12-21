@@ -76,6 +76,7 @@ export class MockBackend {
   languages: Array<Record<string, unknown>> = [];
   offers: Array<Record<string, unknown>> = [];
   requirements = new Map<string, Array<Record<string, unknown>>>();
+  scoreWeights: Record<string, number> | null = null;
   /** Notes « à compléter » et entrées chargées depuis un profil de démonstration. */
   notes: Array<Record<string, unknown>> = [];
   demoItems = 0;
@@ -288,6 +289,8 @@ export class MockBackend {
     };
     const requirementsOf = (id: unknown) => this.requirements.get(String(id)) ?? [];
     this.on("job_offer_review_get", ({ id }) => ({ offer: offerOf(id), requirements: requirementsOf(id) }));
+    this.on("score_weights_get", () => this.scoreWeights);
+    this.on("score_weights_save", ({ input }) => (this.scoreWeights = input as Record<string, number>));
     this.on("job_offer_review_save", ({ id, input }) => {
       const offer = offerOf(id);
       const { requirements, text, ...info } = input as { requirements: Array<Record<string, unknown>>; text: string } & Record<string, unknown>;

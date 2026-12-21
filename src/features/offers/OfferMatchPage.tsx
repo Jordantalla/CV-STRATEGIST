@@ -2,26 +2,28 @@ import { CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleX, type Lucid
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { hrefOf, offerHref } from "../../app/routing";
 import { matchOffer, type MatchReport, type MatchResult, type MatchStatus, type ProfileElement } from "../../core/offers/match";
+import { DEFAULT_WEIGHTS } from "../../core/offers/score";
 import { RUBRIC_LABEL, RUBRIC_ROUTE, type ProfileData } from "../../core/profile/gaps";
 import { userMessage } from "../../lib/errors";
-import { CommandError, jobOffers, NativeUnavailableError, type OfferReview } from "../../lib/ipc";
+import { CommandError, jobOffers, NativeUnavailableError, scoreWeights, type OfferReview, type ScoreWeights } from "../../lib/ipc";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { EmptyState, PageBody, PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { loadProfileData } from "../profile/profileData";
+import { OfferScore } from "./OfferScore";
 import { CATEGORY_LABEL, IMPORTANCE_LABEL, MATCH_LABEL, matchSummary } from "./labels";
 
 type Load =
   | { kind: "loading" }
-  | { kind: "ready"; review: OfferReview; data: ProfileData }
+  | { kind: "ready"; review: OfferReview; data: ProfileData; weights: ScoreWeights }
   | { kind: "not-found" }
   | { kind: "unavailable" }
   | { kind: "error"; message: string };
 
 async function load(id: string): Promise<Load> {
   try {
-    const [review, data] = await Promise.all([jobOffers.review(id), loadProfileData()]);
-    return { kind: "ready", review, data };
+    const [review, data, weights] = await Promise.all([jobOffers.review(id), loadProfileData(), scoreWeights.get()]);
+    return { kind: "ready", review, data, weights: weights ?? DEFAULT_WEIGHTS };
   } catch (error) {
     if (error instanceof NativeUnavailableError) return { kind: "unavailable" };
     if (error instanceof CommandError && error.payload.kind === "not_found") return { kind: "not-found" };
@@ -77,11 +79,12 @@ export function OfferMatchPage({ id }: { id: string }) {
         </>
       );
     case "ready":
-      return <Report id={id} review={state.review} data={state.data} back={back} />;
+      return <Report id={id} review={state.review} data={state.data} initialWeights={state.weights} back={back} />;
   }
 }
 
-function Report({ id, review, data, back }: { id: string; review: OfferReview; data: ProfileData; back: ReactNode }) {
+function Report({ id, review, data, initialWeights, back }: { id: string; review: OfferReview; data: ProfileData; initialWeights: ScoreWeights; back: ReactNode }) {
+  const [weights, setWeights] = useState(initialWeights);
   const { offer, requirements } = review;
   const report = useMemo(() => matchOffer(data, requirements, offer.title, thisMonth()), [data, requirements, offer.title]);
   const actions = (
@@ -136,6 +139,8 @@ function Report({ id, review, data, back }: { id: string; review: OfferReview; d
               absente de votre profil est comptée absente, même si vous l'avez.
             </p>
           </div>
+          <Missing report={report} />
+          <OfferScore results={report.results} weights={weights} onWeights={setWeights} />
           <Results report={report} />
           <Elements report={report} />
           <Advice report={report} />
@@ -150,21 +155,27 @@ function thisMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function Results({ report }: { report: MatchReport }) {
-  const mandatory = (r: MatchResult) => r.requirement.importance === "mandatory";
+const mandatory = (r: MatchResult) => r.requirement.importance === "mandatory";
+
+/** Toujours en tête, avant le score : un bon total ne doit pas cacher un manque obligatoire. */
+function Missing({ report }: { report: MatchReport }) {
   const missing = report.results.filter((r) => mandatory(r) && r.status === "absent");
+  if (missing.length > 0)
+    return (
+      <Section id="offre-manques" title={`Obligatoires et absentes de votre profil (${missing.length})`} description="Ces manques comptent, même si le reste correspond.">
+        <ResultList label="Exigences obligatoires absentes" results={missing} />
+      </Section>
+    );
+  if (!report.results.some(mandatory)) return null;
+  return <Notice tone="info">Aucune exigence obligatoire n'est absente de votre profil. Lisez tout de même celles qui restent partielles ou à confirmer.</Notice>;
+}
+
+function Results({ report }: { report: MatchReport }) {
   const direct = report.results.filter((r) => r.status === "direct");
   const between = report.results.filter((r) => r.status !== "direct" && r.status !== "absent");
   const others = report.results.filter((r) => !mandatory(r) && r.status === "absent");
   return (
     <>
-      {missing.length > 0 ? (
-        <Section id="offre-manques" title={`Obligatoires et absentes de votre profil (${missing.length})`} description="Ces manques comptent, même si le reste correspond.">
-          <ResultList label="Exigences obligatoires absentes" results={missing} />
-        </Section>
-      ) : (
-        report.results.some(mandatory) && <Notice tone="info">Aucune exigence obligatoire n'est absente de votre profil. Lisez tout de même celles qui restent partielles ou à confirmer.</Notice>
-      )}
       {direct.length > 0 && (
         <Section id="offre-forts" title={`Points forts (${direct.length})`} description="Exigences documentées par une expérience, un projet, un diplôme ou une certification.">
           <ResultList label="Points forts" results={direct} />

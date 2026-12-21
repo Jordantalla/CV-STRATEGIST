@@ -122,6 +122,8 @@ pub fn run() {
             commands::job_offer_review_get,
             commands::job_offer_review_save,
             commands::job_requirement_terms,
+            commands::score_weights_get,
+            commands::score_weights_save,
             commands::profile_get,
             commands::profile_save,
             commands::education_list,

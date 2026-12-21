@@ -378,3 +378,18 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Base au format 0.2.0 (fictive) : copie automatique puis mise à niveau, objectif conservé
 - [x] Installée par-dessus la 0.2.0 sur le poste, avec accord et copie préalable ; démarre, tables existantes inchangées
 - [ ] Installateur non signé ; Windows 10 non testé
+
+### L18 — Score de compatibilité
+- [x] Score sur 100 selon les six critères du §4.5, avec tableau par critère et points par exigence ; recalcul à la main vérifié sur un exemple dans l'application réelle
+- [x] Critère sans exigence : poids réparti sur les autres, et indiqué
+- [x] Mention « ni probabilité d'embauche, ni score d'un ATS » toujours visible ; obligatoires absentes avant le score et rappelées à côté
+- [x] Pondérations réglables, communes à toutes les offres, conservées après rechargement ; valeurs invalides refusées par l'interface et par Rust ; retour aux valeurs conseillées
+- [x] Migration 12 ; pondérations dans la sauvegarde et l'export JSON
+- [x] Tests : Rust 136 · Vitest 319 · e2e simulés 130/130 · e2e application réelle 18/18 · axe 0 violation à trois largeurs · lint, types et Clippy OK
+- [ ] Vraies offres et vrai profil : non testés ; les coefficients 3/2/1 et la valeur 0,5 sont des choix à confirmer à l'usage
+- [ ] Pas encore dans l'application installée (0.2.1)
+
+### Périmètre après la phase 2 (D-033)
+- [ ] Suivi des candidatures et tableau de bord, sans IA ni Internet : à découper
+- [ ] CV en anglais, textes saisis par l'utilisateur : à découper
+- [ ] Licence du projet et conditions d'utilisation : L23

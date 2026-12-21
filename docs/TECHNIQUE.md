@@ -1,6 +1,6 @@
 # Documentation technique
 
-État au 21/12/2026 : version 0.2.1, qui comprend les lots L15 à L17 de la phase 2. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
+État au 21/12/2026 : version 0.2.1, qui comprend les lots L15 à L17 de la phase 2 ; L18 (score) est dans le code, pas encore dans un installateur. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
 
 ## Architecture
 

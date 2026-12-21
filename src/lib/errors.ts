@@ -9,6 +9,7 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   description: { label: "La description", feminine: true },
   company: { label: "Le nom de l'entreprise", feminine: false },
   text: { label: "Le texte de l'offre", feminine: false },
+  weights: { label: "Une pondération", feminine: true },
   requirements: { label: "Une exigence", feminine: true },
   targetId: { label: "L'objectif choisi", feminine: false },
   id: { label: "L'identifiant", feminine: false },
@@ -76,6 +77,7 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
     case "text_changed":
       return "Le texte de l'offre a changé entre-temps : rechargez la page pour l'analyser à nouveau.";
     case "required":
+      if (field === "weights") return "Donnez un poids à au moins un critère.";
       if (field === "requirements") return "Une exigence est vide : écrivez son texte ou retirez-la.";
       if (field === "status") return "Indiquez le statut de la formation : obtenue, en cours ou interrompue.";
       if (field === "kind") return "Choisissez le type d'expérience.";

@@ -12,6 +12,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::db::job_offer::{self, JobOffer, JobOfferInput};
+use crate::db::score_weights::{self, ScoreWeights};
 use crate::db::job_requirement::{self, OfferReview, ReviewInput, UserTerm};
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
 use crate::db::education::{self, Education, EducationInput};
@@ -136,6 +137,17 @@ pub fn job_offer_review_save(db: State<'_, Db>, id: String, input: ReviewInput) 
 #[tauri::command]
 pub fn job_requirement_terms(db: State<'_, Db>) -> Result<Vec<UserTerm>, AppError> {
     db.with(|conn| job_requirement::user_terms(conn))
+}
+
+/// Pondérations choisies pour le score ; `null` si ce sont les valeurs conseillées.
+#[tauri::command]
+pub fn score_weights_get(db: State<'_, Db>) -> Result<Option<ScoreWeights>, AppError> {
+    db.with(|conn| score_weights::get(conn))
+}
+
+#[tauri::command]
+pub fn score_weights_save(db: State<'_, Db>, input: ScoreWeights) -> Result<ScoreWeights, AppError> {
+    db.with(|conn| score_weights::save(conn, input))
 }
 
 /// Profil maître (vide si rien n'a encore été enregistré).

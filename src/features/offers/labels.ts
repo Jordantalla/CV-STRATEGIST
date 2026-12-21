@@ -1,5 +1,6 @@
 /** Libellés des exigences d'une offre (§4.4). */
 import type { MatchStatus } from "../../core/offers/match";
+import type { Criterion } from "../../core/offers/score";
 import type { Importance, RequirementCategory } from "../../lib/ipc";
 
 export const IMPORTANCE_LABEL: Record<Importance, string> = {
@@ -48,6 +49,15 @@ export function requirementSummary(c: Record<Importance, number>): string {
   ].filter(Boolean);
   return `${plural(total, "exigence", "exigences")} : ${parts.join(", ")}`;
 }
+
+export const CRITERION_LABEL: Record<Criterion, string> = {
+  skills: "Compétences techniques",
+  experience: "Expériences",
+  education: "Formation",
+  tools: "Outils et technologies",
+  certifications: "Certifications",
+  languages: "Langues",
+};
 
 export const MATCH_LABEL: Record<MatchStatus, string> = {
   direct: "Correspondance directe",

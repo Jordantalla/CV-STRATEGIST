@@ -31,6 +31,7 @@ mod migrations;
 pub mod profile;
 pub mod profile_import;
 pub mod project;
+pub mod score_weights;
 pub mod skill;
 mod text;
 

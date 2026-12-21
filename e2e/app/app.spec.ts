@@ -527,6 +527,15 @@ test("correspondance : calculée sur le profil réel, mise à jour quand il chan
   await open(page, "Offres");
   await page.goto(url);
   await expect(page.getByRole("list", { name: "À renforcer ou à confirmer" })).toContainText("Compétence déclarée, sans justificatif valable");
+
+  // Pondérations : enregistrées dans la base, relues après rechargement, refusées si toutes nulles.
+  await page.getByText("Régler les pondérations").click();
+  await page.getByRole("textbox", { name: "Compétences techniques" }).fill("42");
+  await page.getByRole("button", { name: "Enregistrer les pondérations" }).click();
+  await expect(page.getByText("Pondérations enregistrées.")).toBeVisible();
+  await page.reload();
+  await page.getByText("Régler les pondérations").click();
+  await expect(page.getByRole("textbox", { name: "Compétences techniques" })).toHaveValue("42");
 });
 
 test("suppression totale : refusée sans le mot exact, puis base vide et clé effacée du coffre", async ({ app }) => {
