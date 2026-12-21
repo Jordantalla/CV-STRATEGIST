@@ -155,6 +155,7 @@ export function CvListPage() {
                           {item.title}
                         </a>
                         <p className="text-sm text-ink-muted">
+                          {item.offerTitle ? `Offre : ${item.offerTitle} · ` : ""}
                           {item.targetTitle ? `Objectif : ${item.targetTitle} · ` : ""}
                           {templateInfo(item.template).name} · modifié le {dateFr(item.updatedAt)}
                         </p>

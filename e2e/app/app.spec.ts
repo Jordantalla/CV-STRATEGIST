@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { statSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -553,6 +553,35 @@ test("correspondance : calculée sur le profil réel, mise à jour quand il chan
   await expect(page.getByRole("textbox", { name: "Compétences techniques" })).toHaveValue("42");
 });
 
+test("CV ciblé : créé depuis l'offre dans SQLite avec le contenu retenu", async ({ app }) => {
+  const { page } = app;
+  const invoke = (command: string, args?: unknown) =>
+    page.evaluate(
+      ([c, a]) => (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a?: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke(c as string, a),
+      [command, args] as const,
+    );
+  // Rien de déjà rattaché : une expérience prouve Excel, « Zorglub » reste déclarée sans justificatif.
+  await invoke("experience_create", {
+    input: { kind: "internship", title: "Stage fictif ciblé", organization: null, contractType: null, startDate: "2025-01", endDate: "2025-06", isCurrent: false, location: null, tools: "Excel", items: [] },
+  });
+  await invoke("cv_create", { input: { title: "CV fictif de départ", targetId: null, template: "ats_minimal", start: "empty" } });
+  const [offer] = (await invoke("job_offer_list")) as Array<{ id: string; title: string }>;
+  await page.goto(page.url().replace(/#.*$/, `#/offres/${offer?.id}/cv`));
+  await page.getByLabel("Partir de").selectOption({ label: "CV fictif de départ" });
+  await expect(section(page, "Ce que ce CV ne montrera pas")).toContainText("Zorglub");
+  await page.getByRole("group", { name: "Ajouter « Stage fictif ciblé » dans Expériences" }).getByRole("radio", { name: "Accepter" }).check();
+  await page.getByLabel("Titre du CV").fill("CV fictif ciblé");
+  await page.getByRole("button", { name: "Créer ce CV" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "CV fictif ciblé" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Page 1 de l'aperçu du CV" })).toHaveAttribute("src", /^data:image\/svg\+xml/);
+
+  const id = page.url().split("/").at(-1);
+  type Cv = { offer: { id: string } | null; sections: Array<{ kind: string; entries: unknown[] }> };
+  const cv = (await invoke("cv_get", { id })) as Cv;
+  expect(cv.offer?.id).toBe(offer?.id);
+  expect(cv.sections.filter((s) => s.entries.length > 0).map((s) => [s.kind, s.entries.length])).toEqual([["experience", 1]]);
+});
+
 test("suppression totale : refusée sans le mot exact, puis base vide et clé effacée du coffre", async ({ app }) => {
   const { page } = app;
   const invoke = (command: string, args?: unknown) =>
@@ -606,9 +635,12 @@ test("fermeture de la fenêtre : la dernière modification d'un CV est enregistr
   await page.getByLabel("Titre du CV").fill("CV fictif à fermer");
   await page.getByRole("button", { name: "Créer le CV" }).click();
   await expect(section(page, "Aperçu")).toBeVisible();
-  // Vraie demande de fermeture de Windows (WM_CLOSE), sans attendre le délai de 0,8 s.
+  // Vraie demande de fermeture de Windows (WM_CLOSE) à la fenêtre principale, sans attendre le délai de 0,8 s.
+  // Pas `taskkill` : il s'adresse parfois à une fenêtre interne, et la demande se perd. PowerShell est prêt d'avance.
+  const closer = spawn("powershell", ["-NoProfile", "-Command", `$p = Get-Process -Id ${app.pid}; $null = $p.MainWindowHandle; 'pret'; $null = [Console]::In.ReadLine(); $p.CloseMainWindow()`]);
+  await new Promise((resolve) => closer.stdout.once("data", resolve));
   await section(page, "Informations générales").getByLabel("Titre du CV").fill("Modifié juste avant la fermeture");
-  spawnSync("taskkill", ["/PID", String(app.pid)], { stdio: "ignore" });
+  closer.stdin.end("\n");
   const running = () => spawnSync("tasklist", ["/FI", `PID eq ${app.pid}`], { encoding: "utf8" }).stdout.includes("cv-strategist");
   await expect.poll(running, { timeout: 10_000 }).toBe(false);
   const db = new DatabaseSync(join(app.dataDir, "cv-strategist.db"), { readOnly: true });

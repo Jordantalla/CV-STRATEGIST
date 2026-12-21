@@ -396,9 +396,20 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Migration 13 ; versions enregistrées avant L19 toujours lisibles
 - [x] Corrigé au passage : deuxième barre de défilement quand un avertissement est affiché ; bouton de relecture ATS qui débordait à 480 px
 - [x] Tests : Rust 140 · Vitest 325 · e2e simulés 133/133 · e2e application réelle 18/18 · axe 0 violation à trois largeurs · lint, types et Clippy OK
-- [ ] Test « fermeture de la fenêtre » de l'application réelle : un échec isolé, cause non établie ; non reproduit en 12 passages, dont 5 avec le processeur saturé. À surveiller
+- [x] Test « fermeture de la fenêtre » : échec isolé expliqué en L20. `taskkill` visait parfois une fenêtre interne ; le test s'adresse maintenant à la fenêtre principale (28 réussites sur 28, processeur chargé)
 - [ ] Export Word et sauvegarde : reçoivent les textes propres par construction (même contenu, copie de toute la base), sans test qui vise ce cas précis
 - [ ] Intitulés et descriptions de projets non adaptables (D-035)
+- [ ] Pas encore dans l'application installée (0.2.1)
+
+### L20 — CV ciblé
+- [x] Écran « Préparer un CV » depuis la correspondance : intitulé, ajouts, ordre et retraits proposés, chacun avec sa raison, à accepter ou refuser
+- [x] Aucun ajout sans preuve ; compétences sans justificatif et exigences absentes nommées ; aucun emploi ni formation proposé au retrait
+- [x] Comparaison du point de départ, du CV proposé et du CV retenu
+- [x] Départ de tout le profil ou d'un CV existant, laissé intact ; CV rattaché à l'offre (migration 14), conservé si l'offre est supprimée
+- [x] Corrigé au passage : renommer un CV faisait sortir du champ à chaque enregistrement automatique
+- [x] Tests : Rust 141 · Vitest 341 · e2e simulés 138/138 · e2e application réelle 19/19 · axe 0 violation à trois largeurs · lint, types et Clippy OK
+- [ ] Vraies offres et vrai profil : non testés ; l'utilité de l'ordre proposé reste à juger à l'usage
+- [ ] Réponses aux propositions non conservées si l'on quitte l'écran (une confirmation est demandée) ; pas de comparaison après la création (L22)
 - [ ] Pas encore dans l'application installée (0.2.1)
 
 ### Périmètre après la phase 2 (D-033)

@@ -253,9 +253,16 @@ pub struct CvSummary {
     pub title: String,
     pub target_id: Option<String>,
     pub target_title: Option<String>,
+    pub offer_title: Option<String>,
     pub template: Template,
     pub created_at: String,
     pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CvOffer {
+    pub id: String,
+    pub title: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -263,6 +270,8 @@ pub struct CvSummary {
 pub struct Cv {
     pub id: String,
     pub title: String,
+    /// Offre pour laquelle ce CV a été préparé (L20), si elle existe encore.
+    pub offer: Option<CvOffer>,
     pub target_id: Option<String>,
     pub template: Template,
     pub layout: CvLayout,
@@ -490,17 +499,17 @@ fn check_target(conn: &Connection, target_id: Option<&Uuid>) -> Result<(), AppEr
 
 pub fn list(conn: &Connection) -> Result<Vec<CvSummary>, AppError> {
     let mut stmt = conn.prepare(
-        "SELECT c.id, c.title, c.target_id, t.title, c.template, c.created_at, c.updated_at
-           FROM cv_document c LEFT JOIN job_target t ON t.id = c.target_id
+        "SELECT c.id, c.title, c.target_id, t.title, c.template, c.created_at, c.updated_at, o.title
+           FROM cv_document c LEFT JOIN job_target t ON t.id = c.target_id LEFT JOIN job_offer o ON o.id = c.offer_id
           ORDER BY c.updated_at DESC, c.id DESC",
     )?;
     let rows = stmt.query_map([], |r| {
-        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, String>(4)?, r.get(5)?, r.get(6)?))
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, String>(4)?, r.get(5)?, r.get(6)?, r.get(7)?))
     })?;
     rows.map(|row| {
-        let (id, title, target_id, target_title, template, created_at, updated_at) = row?;
+        let (id, title, target_id, target_title, template, created_at, updated_at, offer_title) = row?;
         let template = stored(Template::parse(&template))?;
-        Ok(CvSummary { id, title, target_id, target_title, template, created_at, updated_at })
+        Ok(CvSummary { id, title, target_id, target_title, offer_title, template, created_at, updated_at })
     })
     .collect()
 }
@@ -564,6 +573,11 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         .optional()?
         .ok_or(AppError::NotFound)?;
 
+    let offer = conn
+        .query_row("SELECT o.id, o.title FROM cv_document c JOIN job_offer o ON o.id = c.offer_id WHERE c.id = ?1", [&id], |r| {
+            Ok(CvOffer { id: r.get(0)?, title: r.get(1)? })
+        })
+        .optional()?;
     let texts = conn.query_row(
         "SELECT headline_text, headline_base, summary_text, summary_base FROM cv_document WHERE id = ?1",
         [&id],
@@ -615,7 +629,7 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         spacing: stored(Spacing::parse(&spacing))?,
         max_pages,
     };
-    Ok(Cv { id, title, target_id, template, layout, texts, contacts, sections, created_at, updated_at })
+    Ok(Cv { id, title, offer, target_id, template, layout, texts, contacts, sections, created_at, updated_at })
 }
 
 /// Réglages lus tels qu'enregistrés (taille, marge, couleur, police, espacement, pages).
@@ -754,11 +768,32 @@ pub fn duplicate(conn: &mut Connection, id: &Uuid) -> Result<Cv, AppError> {
         log::error!("CV enregistré invalide à la duplication : {e:?}");
         AppError::Storage
     })?;
+    let cv = insert(&tx, &valid, original.offer.map(|o| o.id))?;
+    tx.commit()?;
+    Ok(cv)
+}
+
+/// Crée un CV préparé pour une offre (L20), avec tout son contenu : une seule
+/// transaction, donc jamais de CV à moitié rempli.
+pub fn create_for_offer(conn: &mut Connection, offer_id: &Uuid, valid: ValidCv) -> Result<Cv, AppError> {
+    let tx = conn.transaction()?;
+    let offer_id = offer_id.to_string();
+    if !tx.query_row("SELECT EXISTS (SELECT 1 FROM job_offer WHERE id = ?1)", [&offer_id], |r| r.get::<_, bool>(0))? {
+        return Err(AppError::NotFound);
+    }
+    let cv = insert(&tx, &valid, Some(offer_id))?;
+    tx.commit()?;
+    Ok(cv)
+}
+
+/// Nouveau CV rempli avec un état complet.
+fn insert(tx: &Connection, valid: &ValidCv, offer_id: Option<String>) -> Result<Cv, AppError> {
     let new_id = Uuid::now_v7();
     let cv_id = new_id.to_string();
+    check_target(tx, valid.target_id.as_ref())?;
     tx.execute(
-        "INSERT INTO cv_document (id, title, target_id, template) VALUES (?1, ?2, ?3, ?4)",
-        params![cv_id, valid.title, valid.target_id.map(|t| t.to_string()), valid.template.as_str()],
+        "INSERT INTO cv_document (id, title, target_id, template, offer_id) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![cv_id, valid.title, valid.target_id.map(|t| t.to_string()), valid.template.as_str(), offer_id],
     )?;
     for (order, (kind, title)) in initial_sections(valid.template).into_iter().enumerate() {
         tx.execute(
@@ -766,10 +801,8 @@ pub fn duplicate(conn: &mut Connection, id: &Uuid) -> Result<Cv, AppError> {
             params![Uuid::now_v7().to_string(), cv_id, kind.as_str(), title, order as i64],
         )?;
     }
-    write(&tx, &new_id, &valid)?;
-    let cv = get(&tx, &new_id)?;
-    tx.commit()?;
-    Ok(cv)
+    write(tx, &new_id, valid)?;
+    get(tx, &new_id)
 }
 
 /// Enregistre l'état complet du CV en une transaction. Les entrées conservées
@@ -1002,6 +1035,36 @@ mod tests {
         assert_eq!(back.texts, CvTexts::default());
         assert!(section(&back, SectionKind::Experience).entries[0].item_texts.is_empty());
         assert_eq!(get(&conn, &parse_id(&copy.id).unwrap()).unwrap().texts, cv.texts, "la copie est indépendante");
+    }
+
+    #[test]
+    fn cv_cree_pour_une_offre_puis_offre_supprimee() {
+        let mut conn = open_in_memory();
+        profile(&mut conn);
+        let offer = Uuid::now_v7();
+        conn.execute("INSERT INTO job_offer (id, title, source, text) VALUES (?1, 'Analyste fictif', 'text', 'Texte')", [offer.to_string()]).unwrap();
+        let base = create_cv(&mut conn, "full");
+        let mut v = as_input(&base);
+        v["title"] = json!("CV ciblé");
+        v["sections"][1]["entries"] = json!([]);
+        let valid = |v: &serde_json::Value| input::<CvInput>(v.clone()).validate().unwrap();
+
+        let cv = create_for_offer(&mut conn, &offer, valid(&v)).unwrap();
+        assert_ne!(cv.id, base.id);
+        assert_eq!(cv.offer, Some(CvOffer { id: offer.to_string(), title: "Analyste fictif".into() }));
+        assert_eq!(as_input(&cv), v, "exactement le contenu retenu");
+        assert_eq!(list(&conn).unwrap()[0].offer_title.as_deref(), Some("Analyste fictif"));
+        assert_eq!(duplicate(&mut conn, &parse_id(&cv.id).unwrap()).unwrap().offer, cv.offer);
+
+        // Refus : offre inconnue ou source inconnue, sans laisser de CV à moitié créé.
+        let before = list(&conn).unwrap().len();
+        assert_eq!(create_for_offer(&mut conn, &Uuid::now_v7(), valid(&v)), Err(AppError::NotFound));
+        v["sections"][1]["entries"] = json!([{ "sourceType": "experience", "sourceId": Uuid::now_v7().to_string() }]);
+        assert_eq!(create_for_offer(&mut conn, &offer, valid(&v)), Err(invalid("entries", "unknown_source")));
+        assert_eq!(list(&conn).unwrap().len(), before);
+
+        conn.execute("DELETE FROM job_offer", []).unwrap();
+        assert_eq!(get(&conn, &parse_id(&cv.id).unwrap()).unwrap().offer, None);
     }
 
     #[test]

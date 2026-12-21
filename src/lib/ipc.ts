@@ -404,6 +404,7 @@ const cvListItemSchema = z.object({
   title: z.string(),
   targetId: z.string().nullable(),
   targetTitle: z.string().nullable(),
+  offerTitle: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -420,6 +421,8 @@ const cvTextsSchema = z.object({ headline: ownTextSchema.nullable(), summary: ow
 const cvDocumentSchema = z.object({
   id: z.string(),
   title: z.string(),
+  /** Offre pour laquelle ce CV a été préparé (L20), si elle existe encore. */
+  offer: z.object({ id: z.string(), title: z.string() }).nullable(),
   targetId: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
   layout: cvLayoutSchema,
@@ -467,6 +470,8 @@ export const cvs = {
   remove: (id: string) => call("cv_delete", z.null(), { id }),
   /** Copie indépendante (sélection, ordre, mise en page) ; les versions ne sont pas copiées. */
   duplicate: (id: string) => call("cv_duplicate", cvDocumentSchema, { id }),
+  /** CV ciblé : créé en une fois avec le contenu retenu, rattaché à l'offre. */
+  createForOffer: (offerId: string, input: CvSaveInput) => call("cv_create_for_offer", cvDocumentSchema, { offerId, input }),
 };
 
 // --- Rendu des CV (P0.3) ------------------------------------------------------

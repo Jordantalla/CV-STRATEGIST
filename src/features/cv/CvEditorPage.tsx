@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Check, Copy, GripVertical, Plus, Redo2, Undo2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { cvHref, goTo, hrefOf } from "../../app/routing";
+import { cvHref, goTo, hrefOf, matchHref } from "../../app/routing";
 import { useLeaveGuard } from "../../app/useRoute";
 import {
   addEntry,
@@ -37,7 +37,7 @@ import { exportStem } from "../../core/cv/exportName";
 import { hasEmptyText, OWN_TEXT_MAX, setItemText, setOwnText, staleTexts } from "../../core/cv/ownTexts";
 import { restoreVersion, suggestedLabel, versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
-import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
+import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type CvDocument, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { CheckboxField, SelectField, TextField } from "../../ui/Field";
@@ -86,7 +86,7 @@ const SECTION_TITLE_MAX = 80;
 
 type Load =
   | { kind: "loading" }
-  | { kind: "ready"; saved: CvDraft; data: ProfileData; targets: JobTarget[] }
+  | { kind: "ready"; saved: CvDraft; offer: CvDocument["offer"]; data: ProfileData; targets: JobTarget[] }
   | { kind: "not-found" }
   | { kind: "unavailable" }
   | { kind: "error"; message: string };
@@ -94,7 +94,7 @@ type Load =
 async function load(id: string): Promise<Load> {
   try {
     const [cv, data, targets] = await Promise.all([cvs.get(id), loadProfileData(), jobTargets.list()]);
-    return { kind: "ready", saved: toDraft(cv), data, targets };
+    return { kind: "ready", saved: toDraft(cv), offer: cv.offer, data, targets };
   } catch (error) {
     if (error instanceof NativeUnavailableError) return { kind: "unavailable" };
     if (error instanceof CommandError && error.payload.kind === "not_found") return { kind: "not-found" };
@@ -156,7 +156,7 @@ export function CvEditorPage({ id }: { id: string }) {
       );
     case "ready":
       return (
-<Editor id={id} initial={state.saved} data={state.data} targets={state.targets} back={back} />
+<Editor id={id} initial={state.saved} offer={state.offer} data={state.data} targets={state.targets} back={back} />
       );
   }
 }
@@ -164,12 +164,14 @@ export function CvEditorPage({ id }: { id: string }) {
 function Editor({
   id,
   initial,
+  offer,
   data,
   targets,
   back,
 }: {
   id: string;
   initial: CvDraft;
+  offer: CvDocument["offer"];
   data: ProfileData;
   targets: JobTarget[];
   back: ReactNode;
@@ -356,6 +358,15 @@ function Editor({
               )}
             </div>
 
+            {offer && (
+              <p className="text-ink-muted">
+                CV préparé pour l'offre{" "}
+                <a href={matchHref(offer.id)} className={LINK}>
+                  {offer.title}
+                </a>
+                .
+              </p>
+            )}
             {stale.length > 0 && (
               <Notice tone="warning" variant="block">
                 Votre profil a changé depuis que vous avez écrit certains textes de ce CV : {stale.join(", ")}. Ce CV garde vos textes ; vérifiez-les ci-dessous.

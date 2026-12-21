@@ -7,6 +7,7 @@ import { addEntry, applySectionOrder, moveEntry, moveEntryTo, moveSection, moveS
 const cv: CvDocument = {
   id: "cv1",
   title: "CV",
+  offer: null,
   targetId: null,
   template: "ats_minimal",
   layout: defaultLayout("ats_minimal"),

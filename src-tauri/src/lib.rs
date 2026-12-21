@@ -161,6 +161,7 @@ pub fn run() {
             commands::cv_save,
             commands::cv_delete,
             commands::cv_duplicate,
+            commands::cv_create_for_offer,
             commands::cv_version_list,
             commands::cv_version_create,
             commands::cv_version_get,

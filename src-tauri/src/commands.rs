@@ -414,6 +414,14 @@ pub fn cv_duplicate(db: State<'_, Db>, id: String) -> Result<Cv, AppError> {
     db.with(|conn| cv::duplicate(conn, &id))
 }
 
+/// CV ciblé (L20) : créé en une fois avec le contenu que l'utilisateur a retenu.
+#[tauri::command]
+pub fn cv_create_for_offer(db: State<'_, Db>, offer_id: String, input: CvInput) -> Result<Cv, AppError> {
+    let offer_id = job_target::parse_id(&offer_id)?;
+    let valid = input.validate()?;
+    db.with(|conn| cv::create_for_offer(conn, &offer_id, valid))
+}
+
 #[tauri::command]
 pub fn cv_version_list(db: State<'_, Db>, cv_id: String) -> Result<Vec<CvVersionSummary>, AppError> {
     let cv_id = job_target::parse_id(&cv_id)?;

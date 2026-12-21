@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleX, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { hrefOf, offerHref } from "../../app/routing";
+import { hrefOf, offerHref, targetedHref } from "../../app/routing";
 import { matchOffer, type MatchReport, type MatchResult, type MatchStatus, type ProfileElement } from "../../core/offers/match";
 import { DEFAULT_WEIGHTS } from "../../core/offers/score";
 import { RUBRIC_LABEL, RUBRIC_ROUTE, type ProfileData } from "../../core/profile/gaps";
@@ -11,7 +11,7 @@ import { EmptyState, PageBody, PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { loadProfileData } from "../profile/profileData";
 import { OfferScore } from "./OfferScore";
-import { CATEGORY_LABEL, IMPORTANCE_LABEL, MATCH_LABEL, matchSummary } from "./labels";
+import { CATEGORY_LABEL, IMPORTANCE_LABEL, MATCH_LABEL, matchSummary, thisMonth } from "./labels";
 
 type Load =
   | { kind: "loading" }
@@ -144,15 +144,19 @@ function Report({ id, review, data, initialWeights, back }: { id: string; review
           <Results report={report} />
           <Elements report={report} />
           <Advice report={report} />
+          <Section
+            id="offre-cv"
+            title="Préparer un CV pour cette offre"
+            description="Des propositions tirées de cette correspondance, à accepter ou refuser une par une. Vous choisissez ce que le CV montre ; rien n'est inventé."
+          >
+            <a href={targetedHref(id)} className={LINK}>
+              Préparer le CV
+            </a>
+          </Section>
         </PageBody>
       </div>
     </>
   );
-}
-
-function thisMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
 const mandatory = (r: MatchResult) => r.requirement.importance === "mandatory";

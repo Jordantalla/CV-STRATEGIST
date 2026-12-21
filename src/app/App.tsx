@@ -11,6 +11,7 @@ import { ProjectsPage } from "../features/profile/ProjectsPage";
 import { SkillsPage } from "../features/profile/SkillsPage";
 import { ImportPage } from "../features/import/ImportPage";
 import { OfferMatchPage } from "../features/offers/OfferMatchPage";
+import { TargetedCvPage } from "../features/offers/TargetedCvPage";
 import { OfferReviewPage } from "../features/offers/OfferReviewPage";
 import { OffersPage } from "../features/offers/OffersPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
@@ -66,9 +67,9 @@ export function App() {
   const current: RouteId | null = route.kind === "page" ? route.id : route.kind === "default" ? DEFAULT_ROUTE : null;
 
   return (
-    <AppShell current={route.kind === "cv" ? "cv/edition" : route.kind === "offer" || route.kind === "match" ? "offres/detail" : current}>
+    <AppShell current={route.kind === "cv" ? "cv/edition" : route.kind === "offer" || route.kind === "match" || route.kind === "targeted" ? "offres/detail" : current}>
       {/* `key` : chaque page repart d'un état neuf. */}
-      {route.kind === "cv" ? <CvEditorPage key={route.id} id={route.id} /> : route.kind === "offer" ? <OfferReviewPage key={route.id} id={route.id} /> : route.kind === "match" ? <OfferMatchPage key={route.id} id={route.id} /> : current ? <PageView key={current} id={current} /> : <NotFound />}
+      {route.kind === "cv" ? <CvEditorPage key={route.id} id={route.id} /> : route.kind === "offer" ? <OfferReviewPage key={route.id} id={route.id} /> : route.kind === "match" ? <OfferMatchPage key={route.id} id={route.id} /> : route.kind === "targeted" ? <TargetedCvPage key={route.id} id={route.id} /> : current ? <PageView key={current} id={current} /> : <NotFound />}
       <LeaveDialog />
     </AppShell>
   );

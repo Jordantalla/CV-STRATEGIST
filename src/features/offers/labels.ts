@@ -67,6 +67,12 @@ export const MATCH_LABEL: Record<MatchStatus, string> = {
   to_confirm: "À confirmer",
 };
 
+/** « AAAA-MM » : borne des expériences en cours dans la correspondance. */
+export function thisMonth(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
 /** « 5 exigences : 2 directes, 1 transférable, 2 absentes ». */
 export function matchSummary(c: Record<MatchStatus, number>): string {
   const total = Object.values(c).reduce((a, b) => a + b, 0);

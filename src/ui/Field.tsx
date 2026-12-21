@@ -127,7 +127,7 @@ function Group({
 }: Omit<FieldProps, "label"> & { legend: ReactNode; ids: ReturnType<typeof useFieldIds>; children: ReactNode }) {
   return (
     <fieldset aria-describedby={ids.describedBy} className={`flex min-w-0 flex-col gap-1 ${className}`}>
-      <legend className="mb-1 text-sm font-semibold text-ink">
+      <legend className="mb-1 max-w-full text-sm font-semibold wrap-anywhere text-ink">
         {legend}
         {optional && <span className="font-normal text-ink-muted"> (facultatif)</span>}
       </legend>

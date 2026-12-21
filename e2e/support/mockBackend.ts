@@ -372,7 +372,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
     };
     const targetTitle = (id: unknown) => (this.jobTargets.find((t) => t.id === id)?.title as string | undefined) ?? null;
     this.on("cv_list", () =>
-      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), template: c.template, createdAt: now, updatedAt: c.updatedAt })),
+      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), offerTitle: (c.offer as { title: string } | null)?.title ?? null, template: c.template, createdAt: now, updatedAt: c.updatedAt })),
     );
     this.on("cv_get", (args) => findCv(args.id));
     this.on("cv_create", (args) => {
@@ -386,6 +386,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
       const cv = {
         id: `0193f000-0000-7000-a000-${String(this.cvs.length + 1).padStart(12, "0")}`,
         title,
+        offer: null as { id: string; title: string } | null,
         targetId: input.targetId,
         template,
         texts: { headline: null, summary: null },
@@ -465,12 +466,29 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         ...structuredClone(stateOf(original)),
         id: `0193f000-0000-7000-a000-${String(this.cvs.length + 101).padStart(12, "0")}`,
         title: `Copie de ${String(original.title)}`.slice(0, 120),
+        offer: original.offer,
         createdAt: now,
         updatedAt: now,
       };
       copy.sections = copy.sections.map((s) => ({ ...s, entries: s.entries.map((e) => ({ id: `copie-${++n}`, ...e })) }));
       this.cvs.unshift(copy as unknown as (typeof this.cvs)[number]);
       return copy;
+    });
+    this.on("cv_create_for_offer", (args) => {
+      const offer = this.offers.find((o) => o.id === args.offerId) as { id: string; title: string } | undefined;
+      if (!offer) throw new IpcError({ kind: "not_found" });
+      const input = structuredClone(args.input) as { title: string; sections: Array<{ entries: object[] }> };
+      let n = 0;
+      const cv = {
+        ...input,
+        id: `0193f000-0000-7000-a000-${String(this.cvs.length + 201).padStart(12, "0")}`,
+        offer: { id: offer.id, title: offer.title },
+        sections: input.sections.map((s) => ({ ...s, entries: s.entries.map((e) => ({ id: `cible-${++n}`, ...e })) })),
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.cvs.unshift(cv as unknown as (typeof this.cvs)[number]);
+      return cv;
     });
     const summary = ({ id, cvId, label, createdAt }: (typeof this.versions)[number]) => ({ id, cvId, label, createdAt });
     this.on("cv_version_list", (args) => {

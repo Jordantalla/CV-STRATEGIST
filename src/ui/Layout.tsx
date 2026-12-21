@@ -10,6 +10,8 @@ export function PageHeader({ title, description, actions }: { title: string; des
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = `${title} — CV Strategist`;
+    // Titre modifié pendant la saisie (nom du CV enregistré tout seul) : ne pas sortir du champ.
+    if (document.activeElement?.matches("input, textarea, select")) return;
     if (hasNavigated()) ref.current?.focus({ preventScroll: true });
   }, [title]);
   return (

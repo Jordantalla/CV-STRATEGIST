@@ -418,3 +418,17 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Versions et copies** : elles emportent les textes propres. Une version antérieure à L19 reste lisible. Un élément supprimé du profil supprime son texte adapté, ce qui est compté dans le message de restauration.
 
 **Limite :** l'application ne vérifie pas que le texte adapté reste fidèle au parcours ; elle affiche le texte du profil à côté et le rappelle.
+
+## D-036 — CV ciblé : des propositions, pas une génération (21/12/2026)
+
+**Statut :** validée (L20).
+
+**Décision :**
+- **Point de départ au choix** : tout le profil, ou une copie d'un CV existant, qui n'est pas modifié. Un nouveau CV est créé en une seule transaction, rattaché à l'offre (`offer_id`). Supprimer l'offre garde le CV.
+- **Rien n'est accepté d'avance.** Une proposition sans réponse n'est pas appliquée. Chacune donne sa raison et les exigences concernées.
+- **Ajouts** : seulement une entrée du profil qui prouve au moins en partie une exigence. Une compétence déclarée sans justificatif n'est pas proposée ; c'est écrit.
+- **Ordre** : compétences, projets et certifications selon les exigences couvertes ; rubriques de même, présentation en tête. **Expériences et formations restent de la plus récente à la plus ancienne**, quelle que soit l'offre.
+- **Retraits** : projets, certifications et compétences sans lien reconnu. **Jamais un emploi, un stage ou une formation** : un trou dans le parcours tromperait le recruteur. Rien n'est proposé dans une rubrique où aucun lien n'est reconnu.
+- **Intitulé** : le poste visé, nettoyé de « H/F », avec un avertissement si aucune expérience ne porte ce titre. **Pas de proposition si l'offre annonce un niveau absent du parcours** (senior, responsable, chef…).
+- **Textes** : aucune rédaction (D-033). La présentation et les missions s'adaptent à la main dans l'éditeur (D-035).
+- **Comparaison** initial, proposé, retenu : avant la création, sur l'écran. Les réponses ne sont pas enregistrées ; comparer après coup relève de L22.

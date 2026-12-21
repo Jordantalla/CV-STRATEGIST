@@ -364,3 +364,12 @@ test("restaurer une version dont des éléments ont été supprimés du profil l
   const saved = (backend.callsOf("cv_save").at(-1) as { input: { sections: Array<{ kind: string; entries: unknown[] }> } }).input;
   expect(saved.sections.find((s) => s.kind === "skills")?.entries).toEqual([]);
 });
+
+test("renommer un CV : l'enregistrement automatique ne sort pas du champ en cours de saisie", async ({ page, backend }) => {
+  fillProfile(backend);
+  await createCv(page);
+  const field = section(page, "Informations générales").getByLabel("Titre du CV");
+  await field.fill("Nouveau titre");
+  await expect(page.getByRole("heading", { level: 1, name: "Nouveau titre" })).toBeVisible();
+  await expect(field).toBeFocused();
+});

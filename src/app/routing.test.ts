@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cvHref, DEFAULT_ROUTE, hrefOf, matchHref, offerHref, resolveHash, ROUTE_IDS } from "./routing";
+import { cvHref, DEFAULT_ROUTE, hrefOf, matchHref, targetedHref, offerHref, resolveHash, ROUTE_IDS } from "./routing";
 
 describe("resolveHash", () => {
   it("mène à la page par défaut quand l'adresse est vide", () => {
@@ -25,6 +25,8 @@ describe("resolveHash", () => {
     expect(resolveHash(`#/CV/${id.toUpperCase()}/`)).toEqual({ kind: "cv", id });
     expect(resolveHash(offerHref(id))).toEqual({ kind: "offer", id });
     expect(resolveHash(matchHref(id))).toEqual({ kind: "match", id });
+    expect(resolveHash(targetedHref(id))).toEqual({ kind: "targeted", id });
+    expect(resolveHash(`#/cv/${id}/cv`)).toMatchObject({ kind: "not-found" });
     expect(resolveHash(`#/cv/${id}/correspondance`).kind).toBe("not-found");
     expect(resolveHash("#/offres/42").kind).toBe("not-found");
     expect(resolveHash("#/cv/42").kind).toBe("not-found");
