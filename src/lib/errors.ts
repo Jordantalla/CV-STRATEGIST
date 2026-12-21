@@ -218,6 +218,27 @@ export function importEntryMessage(code: string): string {
 }
 
 /** Traduit une erreur en message compréhensible et actionnable (jamais de détail technique). */
+function backupMessage(code: string): string {
+  switch (code) {
+    case "passphrase":
+      return "Phrase de passe incorrecte. Vérifiez les majuscules et les espaces, puis réessayez.";
+    case "passphrase_short":
+      return "La phrase de passe est trop courte : 12 caractères au moins.";
+    case "passphrase_long":
+      return "La phrase de passe est trop longue : 1 024 caractères au plus.";
+    case "too_new":
+      return "Cette sauvegarde vient d'une version plus récente de CV Strategist. Mettez l'application à jour, puis réessayez.";
+    case "damaged":
+      return "Cette sauvegarde est endommagée ou a été modifiée : elle ne peut pas être restaurée. Vos données actuelles sont intactes ; essayez une autre sauvegarde.";
+    case "too_large":
+      return "Ce fichier est trop volumineux pour être une sauvegarde de CV Strategist.";
+    case "unreadable":
+      return "Ce fichier n'a pas pu être lu. Vérifiez qu'il existe toujours et qu'il n'est pas ouvert ailleurs.";
+    default:
+      return "Ce fichier n'est pas une sauvegarde de CV Strategist.";
+  }
+}
+
 export function userMessage(error: unknown): string {
   if (error instanceof NativeUnavailableError) {
     return "Cette action n'est disponible que dans l'application de bureau.";
@@ -229,6 +250,7 @@ export function userMessage(error: unknown): string {
         if (p.field === "import") return importMessage(p.code);
         if (p.field === "demoFile") return demoMessage(p.code);
         if (p.field === "export") return exportMessage(p.code);
+        if (p.field === "backup") return backupMessage(p.code);
         if (p.field === "importEntry") return importEntryMessage(p.code);
         if (CV_FIELDS.has(p.field)) return cvMessage(p.field, p.code);
         return fieldMessage(p.field, p.code);

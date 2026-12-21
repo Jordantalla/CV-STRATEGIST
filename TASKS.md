@@ -32,7 +32,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] `cargo test` 14/14 · `cargo clippy -D warnings` OK · Vitest 13/13 · lint et types OK
 - [x] Vérifié dans l'application réelle : saisie vide refusée avec message ; création de 2 objectifs ; ordre du plus récent ; **arrêt forcé puis redémarrage : données conservées** ; suppression
 - [x] Journaux techniques : aucune donnée saisie (vérifié par recherche dans le fichier)
-- [ ] Copie de sauvegarde automatique avant migration — reportée au lot L13 (sauvegarde/restauration)
+- [x] Copie de sauvegarde automatique avant migration : faite en L13
 - [ ] Écran d'erreur si la base ne s'ouvre pas (aujourd'hui l'application s'arrête en journalisant l'erreur) — lot L1
 
 ### P0.3 — Rendu Typst (aperçu et export)
@@ -167,7 +167,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] axe-core : 0 violation sur la page Profil ; aucun débordement à 1024×640, 1366×768, 1920×1080 ; captures revues (dont la vraie fenêtre WebView2)
 - [ ] Photo facultative : non incluse (désactivée par défaut, A14) ; toujours absente après L7 (aucun des trois modèles ne la prévoit)
 - [x] Choix, CV par CV, des coordonnées affichées : fait en L6
-- [ ] Export et suppression des données du profil (§13) : lot L13
+- [x] Export et suppression des données (§13) : faits en L13
 - [ ] Lecteur d'écran réel et zoom du texte à 200 % : non testés
 
 ### L3 — Formations et expériences
@@ -302,3 +302,15 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Mots-clés de l'offre (§7.2, phase 2) et qualité de rédaction (§7.3, orthographe) : non évalués
 - [ ] Le document Word exporté n'est pas relu dans l'application (seul le PDF l'est)
 
+### L13 — Sauvegarde, restauration, export JSON, suppression des données
+- [x] Sauvegarde `.cvsbackup` (`src-tauri/src/backup.rs`) : copie cohérente de la base (`VACUUM INTO`), manifeste (versions, date, taille, SHA-256), chiffrement facultatif par phrase de passe (age, 12 caractères au moins) ; la clé d'API n'y figure pas
+- [x] Restauration : contrôle complet avant toute modification (taille, contenu exact de l'archive, manifeste, empreinte, intégrité SQLite, clés étrangères, schéma identique à celui de l'application, version), mise à niveau des sauvegardes plus anciennes, contenu montré, confirmation, remplacement avec retour à l'ancienne base en cas d'échec ; remplacement interrompu repris au démarrage
+- [x] Copie automatique avant mise à niveau du schéma (la dernière seulement, dossier `backups/`, restaurable comme une sauvegarde)
+- [x] Export JSON lisible de toutes les données (profil, rubriques, notes, objectifs, CV et versions)
+- [x] Suppression totale : mot `SUPPRIMER` exigé (revérifié par Rust), base remplacée par une base vide, copies automatiques et clé d'API effacées ; clé non supprimée signalée
+- [x] Paramètres, rubrique « Vos données » ; messages propres à chaque refus
+- [x] Tests : Rust 125 réussis (9 sur ce module) · Vitest 240 réussis · e2e simulés **suite complète** 110/110 · e2e application réelle 14/14 (suppression réelle : base vide, clé effacée du Gestionnaire d'identification) · axe 0 violation (erreurs et confirmations) · Clippy, lint et types OK
+- [x] Vérifié dans l'application réelle, instance isolée et profil fictif, par les boîtes de dialogue natives : sauvegarde chiffrée illisible sans phrase, mauvaise phrase refusée, restauration effective (CV créé ensuite disparu), export JSON complet, aucun fichier temporaire restant, journaux sans donnée personnelle
+- [ ] Coupure de courant pendant le remplacement : simulée par l'état des fichiers, pas par une vraie coupure
+- [ ] Rappel ou sauvegarde périodique automatique : non prévu ; effacement sécurisé du disque : hors périmètre (les fichiers sont supprimés, pas réécrits)
+- [ ] Audit de vulnérabilités des dépendances Rust (`cargo audit`) : outil non installé

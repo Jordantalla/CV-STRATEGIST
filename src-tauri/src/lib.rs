@@ -1,5 +1,6 @@
 //! Point d'entrée du processus natif de CV Strategist.
 
+mod backup;
 mod commands;
 mod db;
 mod error;
@@ -48,11 +49,16 @@ pub fn run() {
                 None => app.path().app_data_dir()?,
             };
             std::fs::create_dir_all(&dir)?;
+            // Un remplacement de base interrompu (coupure) est terminé avant l'ouverture.
+            backup::recover(&dir, DB_FILE);
+            backup::before_migration(&dir, DB_FILE);
             let conn = db::open(&dir.join(DB_FILE)).map_err(|e| {
                 log::error!("ouverture de la base impossible : {e}");
                 e
             })?;
             app.manage(commands::Db(Mutex::new(conn)));
+            app.manage(commands::DbPath(dir.join(DB_FILE)));
+            app.manage(commands::PendingBackup::default());
             app.manage(commands::PendingPdf::default());
             app.manage(export::LastExport::default());
             let namespace = test_override("CV_STRATEGIST_SECRET_NAMESPACE")
@@ -66,6 +72,13 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
+            commands::backup_create,
+            commands::backup_pick,
+            commands::backup_check,
+            commands::backup_restore,
+            commands::backup_cancel,
+            commands::data_export_json,
+            commands::data_delete_all,
             commands::job_target_list,
             commands::job_target_create,
             commands::job_target_update,

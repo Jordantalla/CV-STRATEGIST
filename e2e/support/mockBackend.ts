@@ -258,6 +258,11 @@ export class MockBackend {
       },
     );
     // Profil de démonstration (L5) : le choix du fichier est simulé par chaque test.
+    // Données (L13) : boîtes de dialogue annulées par défaut ; chaque test choisit la suite.
+    this.on("backup_create", () => ({ saved: false, fileName: null }));
+    this.on("backup_pick", () => ({ kind: "cancelled" }));
+    this.on("backup_cancel", () => null);
+    this.on("data_export_json", () => ({ saved: false, fileName: null }));
     this.on("demo_status", () => ({ items: this.demoItems }));
     this.on("demo_load", () => ({ outcome: "cancelled" }));
     this.on("demo_remove", () => {

@@ -572,6 +572,46 @@ export const cvRender = {
   revealLast: () => call("export_reveal_last", z.null()),
 };
 
+// --- Sauvegarde, restauration, export et suppression des données (L13) ---------
+
+const backupPickSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("cancelled") }),
+  z.object({ kind: z.literal("picked"), fileName: z.string(), encrypted: z.boolean() }),
+]);
+export type BackupPick = z.infer<typeof backupPickSchema>;
+
+const count = z.number().int().nonnegative();
+const backupInfoSchema = z.object({
+  createdAt: z.string(),
+  appVersion: z.string(),
+  counts: z.object({
+    experiences: count,
+    education: count,
+    certifications: count,
+    projects: count,
+    skills: count,
+    languages: count,
+    targets: count,
+    cvs: count,
+    versions: count,
+  }),
+});
+export type BackupInfo = z.infer<typeof backupInfoSchema>;
+
+export const userData = {
+  /** Fichier `.cvsbackup`, chiffré si une phrase de passe est donnée. */
+  backup: (passphrase: string | null) => call("backup_create", exportSchema, { passphrase }),
+  /** Choisit une sauvegarde ; son contenu reste côté Rust. */
+  pickBackup: () => call("backup_pick", backupPickSchema),
+  /** Vérifie entièrement la sauvegarde choisie, sans rien remplacer. */
+  checkBackup: (passphrase: string | null) => call("backup_check", backupInfoSchema, { passphrase }),
+  restore: () => call("backup_restore", z.null()),
+  cancelRestore: () => call("backup_cancel", z.null()),
+  exportJson: () => call("data_export_json", exportSchema),
+  /** Efface la base et la clé d'API ; `confirmation` est revérifiée par Rust. */
+  deleteAll: (confirmation: string) => call("data_delete_all", z.object({ apiKeyCleared: z.boolean() }), { confirmation }),
+};
+
 // --- Import d'un CV existant -------------------------------------------------
 
 const paragraphSchema = z.object({

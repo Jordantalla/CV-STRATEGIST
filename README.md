@@ -62,6 +62,15 @@ src-tauri/
 
 Les données restent sur le poste. Aucun compte, aucune télémétrie. Les données personnelles réelles (profil de démonstration, bases, sauvegardes) sont exclues du dépôt par `.gitignore`.
 
+## Sauvegarder et restaurer
+
+Dans **Paramètres → Vos données** :
+
+- **Sauvegarder** crée un fichier `.cvsbackup` (profil, objectifs, CV, versions), chiffré si vous choisissez une phrase de passe. Une phrase perdue ne peut pas être retrouvée. La clé d'API n'est pas incluse.
+- **Restaurer** vérifie le fichier, montre son contenu, puis remplace toutes les données actuelles après confirmation.
+- **Exporter en JSON** produit une copie lisible, non chiffrée, qui ne peut pas être restaurée.
+- **Supprimer toutes mes données** efface la base et la clé d'API, pas les fichiers enregistrés ailleurs.
+
 ## Licence
 
 Non décidée (voir `DECISIONS.md`, D-007). En l'absence de fichier `LICENSE`, tous droits réservés.

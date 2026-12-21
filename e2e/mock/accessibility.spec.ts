@@ -131,7 +131,8 @@ test("clavier : le lien d'évitement place le focus sur le contenu principal", a
   // L'adresse n'a pas changé : on reste sur la même page.
   expect(new URL(page.url()).hash).toBe("#/parametres");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("textbox", { name: "Clé d'API" })).toBeFocused();
+  // Premier contrôle de la page : la rubrique « Vos données ».
+  await expect(page.getByRole("checkbox", { name: /Chiffrer la sauvegarde/ })).toBeFocused();
 });
 
 test("aucune violation WCAG A/AA : formulaires de formation et d'expérience ouverts, avec erreurs", async ({ page }) => {

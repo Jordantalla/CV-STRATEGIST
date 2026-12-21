@@ -36,7 +36,7 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
-pub use migrations::{migrate, MigrationError};
+pub use migrations::{current_version, latest_version, migrate, MigrationError};
 
 /// Ouvre (ou crée) la base à `path`, la configure et applique les migrations.
 pub fn open(path: &Path) -> Result<Connection, MigrationError> {

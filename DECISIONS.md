@@ -313,3 +313,15 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Pas d'enregistrement** du rapport pour l'instant (table `ats_report` différée) : le calcul est instantané et toujours à jour ; l'historique viendra avec les analyses d'offres.
 - **Mention obligatoire** (§7.5) toujours visible en tête du contrôle.
 
+## D-028 — Sauvegarde vérifiée avant remplacement, chiffrement facultatif, suppression par base neuve (21/12/2026)
+
+**Statut :** validée (L13). Complète §13 du cahier des charges et la section stockage de la proposition.
+
+**Décision :**
+- **Format** `.cvsbackup` : archive ZIP de deux entrées exactement, la base (`VACUUM INTO`) et `manifest.json`. Les entrées sont lues en mémoire sous des noms attendus, avec des tailles bornées : aucune extraction par nom.
+- **Chiffrement facultatif** avec `age` 0.13 (MIT/Apache-2.0), phrase de passe et scrypt. Coût fixe (2^18) plutôt que calibré sur la machine, pour qu'une sauvegarde s'ouvre aussi sur un ordinateur plus lent ; coût accepté à la lecture plafonné (2^20). Phrase perdue : sauvegarde illisible, et l'écran le dit.
+- **L'empreinte détecte une altération, pas une falsification** : une sauvegarde non chiffrée peut être refabriquée. Le schéma restauré doit donc être identique à celui de l'application (déclencheur, vue ou table ajoutés : refus).
+- **Rien n'est touché avant la confirmation** : `backup_pick` → `backup_check` → `backup_restore`. L'ancienne base est mise de côté (`cv-strategist.db.avant-remplacement`) puis supprimée après succès ; `recover` termine au démarrage un remplacement interrompu.
+- **Copie avant mise à niveau** du schéma, au même format, la dernière seulement. Son échec est journalisé sans bloquer le démarrage : les migrations sont transactionnelles.
+- **Suppression totale par une base neuve** plutôt que table par table : rien ne peut être oublié et les pages libérées ne subsistent pas dans le fichier. Mot vérifié côté Rust. Les fichiers enregistrés par l'utilisateur ne sont pas touchés.
+- **Export JSON distinct** de la sauvegarde : portabilité, non réimportable.

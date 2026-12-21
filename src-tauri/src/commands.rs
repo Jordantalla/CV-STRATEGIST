@@ -3,6 +3,7 @@
 //! Règle : toute commande valide ses entrées et ne renvoie jamais
 //! de détail interne (chemin, trace, SQL) dans ses erreurs.
 
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use rusqlite::Connection;
@@ -22,6 +23,7 @@ use crate::db::project::{self, Project, ProjectInput};
 use crate::db::skill::{self, Skill, SkillInput};
 use crate::db::profile::{self, Profile, ProfileInput};
 use crate::db::profile_import::{self, ImportInput, ImportResult};
+use crate::backup::{self, BackupInfo};
 use crate::error::AppError;
 use crate::export;
 use crate::import::{self, Imported, Paragraph};
@@ -610,6 +612,193 @@ pub fn api_key_save(
 #[tauri::command]
 pub fn api_key_delete(secrets: State<'_, SecretsState>) -> Result<bool, AppError> {
     secrets.get()?.delete(SecretName::AiApiKey)
+}
+
+/// Emplacement de la base en service (jamais transmis au frontend).
+pub struct DbPath(pub PathBuf);
+
+impl DbPath {
+    fn dir(&self) -> Result<&Path, AppError> {
+        self.0.parent().ok_or(AppError::Storage)
+    }
+}
+
+/// Sauvegarde choisie par l'utilisateur, puis base vérifiée prête à être restaurée.
+#[derive(Default)]
+pub struct PendingBackup(Mutex<Pending>);
+
+#[derive(Default)]
+struct Pending {
+    file: Option<Vec<u8>>,
+    staged: Option<PathBuf>,
+}
+
+impl PendingBackup {
+    fn lock(&self) -> Result<std::sync::MutexGuard<'_, Pending>, AppError> {
+        self.0.lock().map_err(|_| AppError::Storage)
+    }
+
+    /// Oublie le fichier choisi et supprime la base préparée.
+    fn clear(&self) -> Result<(), AppError> {
+        let mut pending = self.lock()?;
+        pending.file = None;
+        if let Some(staged) = pending.staged.take() {
+            backup::remove_staged(&staged);
+        }
+        Ok(())
+    }
+}
+
+/// Tâche bloquante (chiffrement, boîte de dialogue, fichiers) hors du fil de l'interface.
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, AppError> + Send + 'static) -> Result<T, AppError> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| {
+        log::error!("tâche interrompue : {e}");
+        AppError::Storage
+    })?
+}
+
+/// Enregistre `bytes` à l'emplacement choisi dans la boîte de dialogue native.
+/// Contrairement à un CV, ce fichier n'est pas « le dernier export » à ouvrir.
+fn save_data_file(app: &AppHandle, title: &str, name: &str, filter: &str, extension: &str, bytes: &[u8]) -> Result<ExportResult, AppError> {
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .set_file_name(format!("{name}.{extension}"))
+        .add_filter(filter, &[extension])
+        .blocking_save_file()
+    else {
+        return Ok(ExportResult { saved: false, file_name: None });
+    };
+    let path = path.into_path().map_err(|_| AppError::Storage)?;
+    export::write(&path, bytes)?;
+    Ok(ExportResult { saved: true, file_name: path.file_name().map(|n| n.to_string_lossy().into_owned()) })
+}
+
+/// Crée un fichier de sauvegarde, chiffré si une phrase de passe est donnée.
+#[tauri::command]
+pub async fn backup_create(app: AppHandle, passphrase: Option<zeroize::Zeroizing<String>>) -> Result<ExportResult, AppError> {
+    let secret = backup::passphrase(passphrase.as_ref().map(|p| p.as_str()))?;
+    blocking(move || {
+        let db_path = app.state::<DbPath>();
+        let (bytes, name) = app
+            .state::<Db>()
+            .with(|conn| Ok((backup::create(conn, db_path.dir()?, secret)?, backup::file_stem(conn, "Sauvegarde CV Strategist")?)))?;
+        save_data_file(&app, "Enregistrer la sauvegarde", &name, "Sauvegarde CV Strategist", "cvsbackup", &bytes)
+    })
+    .await
+}
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case", rename_all_fields = "camelCase")]
+pub enum BackupPick {
+    Cancelled,
+    Picked { file_name: String, encrypted: bool },
+}
+
+/// Choisit un fichier de sauvegarde ; son contenu reste côté Rust.
+#[tauri::command]
+pub async fn backup_pick(app: AppHandle) -> Result<BackupPick, AppError> {
+    blocking(move || {
+        let Some(path) = app
+            .dialog()
+            .file()
+            .set_title("Choisir une sauvegarde")
+            .add_filter("Sauvegarde CV Strategist", &["cvsbackup"])
+            .blocking_pick_file()
+        else {
+            return Ok(BackupPick::Cancelled);
+        };
+        let invalid = |code| AppError::Validation { field: "backup", code };
+        let path = path.into_path().map_err(|_| invalid("unreadable"))?;
+        let bytes = read_small(&path, backup::BACKUP_MAX).map_err(invalid)?;
+        let encrypted = backup::is_encrypted(&bytes);
+        let state = app.state::<PendingBackup>();
+        state.clear()?;
+        state.lock()?.file = Some(bytes);
+        Ok(BackupPick::Picked { file_name: path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), encrypted })
+    })
+    .await
+}
+
+/// Déchiffre si besoin et vérifie entièrement la sauvegarde choisie. Rien n'est remplacé.
+#[tauri::command]
+pub async fn backup_check(app: AppHandle, passphrase: Option<zeroize::Zeroizing<String>>) -> Result<BackupInfo, AppError> {
+    blocking(move || {
+        let state = app.state::<PendingBackup>();
+        let mut pending = state.lock()?;
+        let file = pending.file.as_deref().ok_or(AppError::NotFound)?;
+        let decrypted = if backup::is_encrypted(file) {
+            let invalid = AppError::Validation { field: "backup", code: "passphrase" };
+            let secret = passphrase.as_ref().filter(|p| !p.is_empty()).ok_or(invalid)?;
+            Some(backup::decrypt(file, age::secrecy::SecretString::from(secret.to_string()))?)
+        } else {
+            None
+        };
+        let result = backup::stage(decrypted.as_deref().unwrap_or(file), app.state::<DbPath>().dir()?);
+        // Le fichier choisi ne sert plus : base préparée, ou sauvegarde refusée.
+        pending.file = None;
+        let (staged, info) = result?;
+        pending.staged = Some(staged);
+        Ok(info)
+    })
+    .await
+}
+
+/// Remplace toutes les données par la sauvegarde vérifiée.
+#[tauri::command]
+pub async fn backup_restore(app: AppHandle) -> Result<(), AppError> {
+    blocking(move || {
+        let state = app.state::<PendingBackup>();
+        let staged = state.lock()?.staged.take().ok_or(AppError::NotFound)?;
+        let result = app.state::<Db>().with(|conn| backup::restore(conn, &app.state::<DbPath>().0, &staged));
+        state.clear()?;
+        result
+    })
+    .await
+}
+
+/// Abandonne la restauration : fichier oublié, base préparée supprimée.
+#[tauri::command]
+pub fn backup_cancel(pending: State<'_, PendingBackup>) -> Result<(), AppError> {
+    pending.clear()
+}
+
+/// Exporte toutes les données en JSON lisible.
+#[tauri::command]
+pub async fn data_export_json(app: AppHandle) -> Result<ExportResult, AppError> {
+    blocking(move || {
+        let (bytes, name) = app
+            .state::<Db>()
+            .with(|conn| Ok((backup::export_json(conn)?, backup::file_stem(conn, "Données CV Strategist")?)))?;
+        save_data_file(&app, "Exporter les données", &name, "Données (JSON)", "json", &bytes)
+    })
+    .await
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteAllResult {
+    /// La clé d'API n'est plus dans le coffre. `false` : elle n'a pas pu être supprimée.
+    pub api_key_cleared: bool,
+}
+
+/// Efface toutes les données locales et la clé d'API. `confirmation` : mot
+/// saisi par l'utilisateur, vérifié aussi ici.
+#[tauri::command]
+pub async fn data_delete_all(app: AppHandle, confirmation: String) -> Result<DeleteAllResult, AppError> {
+    if confirmation.trim() != backup::DELETE_WORD {
+        return Err(AppError::Validation { field: "confirmation", code: "mismatch" });
+    }
+    blocking(move || {
+        app.state::<Db>().with(|conn| backup::wipe(conn, &app.state::<DbPath>().0))?;
+        app.state::<PendingBackup>().clear()?;
+        *app.state::<PendingPdf>().0.lock().map_err(|_| AppError::Storage)? = None;
+        *app.state::<export::LastExport>().0.lock().map_err(|_| AppError::Storage)? = None;
+        let api_key_cleared = app.state::<SecretsState>().get().and_then(|s| s.delete(SecretName::AiApiKey)).is_ok();
+        Ok(DeleteAllResult { api_key_cleared })
+    })
+    .await
 }
 
 #[cfg(test)]

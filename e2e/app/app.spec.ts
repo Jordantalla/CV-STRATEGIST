@@ -453,6 +453,46 @@ test("import validé : une seule transaction SQLite, sans remplacer le profil ni
   await expect(page.getByRole("heading", { name: /Langue fictive/i })).toHaveCount(1);
 });
 
+test("suppression totale : refusée sans le mot exact, puis base vide et clé effacée du coffre", async ({ app }) => {
+  const { page } = app;
+  const invoke = (command: string, args?: unknown) =>
+    page.evaluate(
+      ([c, a]) =>
+        (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a?: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__
+          .invoke(c as string, a)
+          .then(
+            (r) => ({ ok: r }),
+            (e: unknown) => ({ error: e }),
+          ),
+      [command, args] as const,
+    );
+  // Rust revérifie le mot, et refuse de restaurer sans sauvegarde contrôlée.
+  expect(await invoke("data_delete_all", { confirmation: "supprimer" })).toEqual({ error: { kind: "validation", field: "confirmation", code: "mismatch" } });
+  expect(await invoke("backup_restore")).toEqual({ error: { kind: "not_found" } });
+  expect(await invoke("backup_check", { passphrase: null })).toEqual({ error: { kind: "not_found" } });
+
+  await open(page, "Paramètres");
+  const target = `${app.secretNamespace}/ai-api-key`;
+  await section(page, /Clé d'API/).getByLabel("Clé d'API").fill("sk-fictive-e2e-reel-0123456789qrst");
+  await section(page, /Clé d'API/).getByRole("button", { name: "Enregistrer la clé" }).click();
+  await expect(section(page, /Clé d'API/).getByText(/Une clé est enregistrée/)).toBeVisible();
+  expect(credentialTargets()).toContain(target);
+
+  await section(page, "Vos données").getByRole("button", { name: "Supprimer toutes mes données…" }).click();
+  await page.getByRole("dialog").getByLabel(/saisissez SUPPRIMER/).fill("SUPPRIMER");
+  await page.getByRole("dialog").getByRole("button", { name: "Tout supprimer" }).click();
+  await expect(section(page, "Vos données").getByText(/Toutes vos données ont été supprimées/)).toBeVisible();
+  await expect(section(page, /Clé d'API/).getByText("Aucune clé enregistrée.")).toBeVisible();
+  expect(credentialTargets()).not.toContain(target);
+
+  await page.reload();
+  await open(page, "Profil");
+  await expect(page.getByLabel("Prénom")).toHaveValue("");
+  expect(await invoke("experience_list")).toEqual({ ok: [] });
+  // La base vide reste utilisable.
+  expect(await invoke("skill_create", { input: { name: "Après suppression", category: "it", declaredLevel: null, masteryStatus: "theoretical", usageContext: null, evidence: [] } })).toHaveProperty("ok");
+});
+
 test("les données réelles de l'utilisateur n'ont pas été touchées", () => {
   const after = existsSync(userDb) ? statSync(userDb).mtimeMs : null;
   expect(after).toBe(userDbBefore);
