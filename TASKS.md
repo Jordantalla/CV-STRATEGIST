@@ -313,7 +313,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Vérifié dans l'application réelle, instance isolée et profil fictif, par les boîtes de dialogue natives : sauvegarde chiffrée illisible sans phrase, mauvaise phrase refusée, restauration effective (CV créé ensuite disparu), export JSON complet, aucun fichier temporaire restant, journaux sans donnée personnelle
 - [ ] Coupure de courant pendant le remplacement : simulée par l'état des fichiers, pas par une vraie coupure
 - [ ] Rappel ou sauvegarde périodique automatique : non prévu ; effacement sécurisé du disque : hors périmètre (les fichiers sont supprimés, pas réécrits)
-- [ ] Audit de vulnérabilités des dépendances Rust (`cargo audit`) : outil non installé
+- [x] Audit de vulnérabilités des dépendances Rust (`cargo audit`) : fait en L14
 
 ### L14 — Installateur, documentation, rapport de tests
 - [x] Fermeture de la fenêtre sans perte : modification en attente enregistrée d'abord ; confirmation si un enregistrement échoue ou si un formulaire est en cours (test réel : WM_CLOSE, puis lecture de la base)
@@ -330,3 +330,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Exception MPL-2.0 pour cinq paquets imposés par Tauri (D-029) : acceptée le 21/12/2026
 - [x] Vulnérabilités connues des dépendances recherchées : npm 0 ; Rust 2, dans `quick-xml` 0.38.4 imposé par Typst, non atteignables (voir le rapport de tests)
 - [ ] Passer à une version de Typst qui utilise `quick-xml` 0.41 ou plus, dès qu'elle existe
+
+## Phase 2 — Intelligence métier
+
+Découpage proposé, à valider : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L15 à L23).
