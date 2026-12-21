@@ -22,3 +22,14 @@ Régénérer le DOCX après une modification de l'export Word :
 ```powershell
 $env:CV_DOCX_OUT = "tests/fixtures/cv-sample.docx"; npx vitest run build.test; Remove-Item Env:CV_DOCX_OUT
 ```
+
+## Offres d'emploi (`offers/`)
+
+Offres **entièrement fictives** avec leur résultat attendu, pour mesurer l'analyse par règles (`src/core/offers`). En tête de chaque offre : entreprise, lieu, contrat, niveau, nombre de missions, puis les exigences (`M` obligatoire, `D` souhaitée, `C` complémentaire, `?` à confirmer).
+
+| Fichier | Rôle |
+|---|---|
+| `reglage.txt` | 8 offres ayant servi à écrire les règles |
+| `controle.txt`, `controle-2.txt` | 4 et 3 offres mesurées une première fois à l'aveugle, puis utilisées pour corriger |
+
+Pour une nouvelle mesure neutre, ajouter des offres écrites **avant** de regarder ce que l'analyse en fait. Ne jamais y mettre une offre réelle.

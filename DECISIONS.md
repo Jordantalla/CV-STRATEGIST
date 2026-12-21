@@ -349,3 +349,18 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Lecture de fichier partagée** avec l'import de CV : mêmes contrôles de signature et de taille côté Rust, même extraction (`features/import/readDocument.ts`). Le fichier lui-même n'est pas conservé.
 - **Champs du poste saisis à la main** pour l'instant ; leur extraction automatique est l'objet de L16.
 - **Le compteur `offers`** s'ajoute au contenu des sauvegardes. Une sauvegarde plus ancienne reste restaurable (elle est mise à niveau) ; l'export JSON garde sa version de format, car l'ajout ne casse rien.
+
+## D-031 — Exigences d'une offre : règles écrites, doute affiché, vérification obligatoire (21/12/2026)
+
+**Statut :** validée (L16).
+
+**Décision :**
+- **Analyse dans l'interface**, en TypeScript pur (`src/core/offers/analyze.ts`), sans IA ni réseau. Le processus natif n'enregistre que ce que l'utilisateur a validé, et refuse si le texte a changé entre-temps.
+- **L'importance n'est affirmée que si l'offre l'écrit** : « obligatoire », « souhaité », « un plus »… ou le titre de la rubrique. Sinon « à confirmer ». Deux indications contraires donnent aussi « à confirmer ».
+- **« Vous maîtrisez », « vous justifiez de », « au moins » comptent comme obligatoires** : choix d'interprétation, affiché à côté de la phrase.
+- **« Souhaité / apprécié / idéalement » = souhaitée ; « un plus / un atout / facultatif / non obligatoire » = complémentaire.**
+- **Un terme inconnu n'est pas deviné** : la phrase est montrée dans « Phrases à relire ».
+- **Les outils cités dans la présentation de l'entreprise, les avantages ou le processus de recrutement sont ignorés.**
+- **Un libellé corrigé ou ajouté devient un terme de l'utilisateur**, reconnu ensuite dans les autres offres (60 caractères au plus).
+- **Nouvelle analyse** : ajouts et importances corrigées conservés ; une exigence automatique disparue du texte est retirée ; une exigence retirée à la main mais toujours écrite dans le texte réapparaît.
+- **Longueur bornée** : une phrase de plus de 600 caractères est découpée. Un texte répétitif bloquait l'analyse pendant le développement ; un test l'interdit désormais.

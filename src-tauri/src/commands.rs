@@ -12,6 +12,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::db::job_offer::{self, JobOffer, JobOfferInput};
+use crate::db::job_requirement::{self, OfferReview, ReviewInput, UserTerm};
 use crate::db::job_target::{self, JobTarget, JobTargetInput};
 use crate::db::education::{self, Education, EducationInput};
 use crate::db::experience::{self, Experience, ExperienceInput};
@@ -117,6 +118,24 @@ pub fn job_offer_update(db: State<'_, Db>, id: String, input: JobOfferInput) -> 
 #[tauri::command]
 pub fn job_offer_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     db.with(|conn| job_offer::delete(conn, &id))
+}
+
+/// Offre et exigences déjà vérifiées (liste vide si aucune vérification).
+#[tauri::command]
+pub fn job_offer_review_get(db: State<'_, Db>, id: String) -> Result<OfferReview, AppError> {
+    db.with(|conn| job_requirement::get_review(conn, &id))
+}
+
+/// Enregistre ce que l'utilisateur a vérifié ; remplace la vérification précédente.
+#[tauri::command]
+pub fn job_offer_review_save(db: State<'_, Db>, id: String, input: ReviewInput) -> Result<OfferReview, AppError> {
+    db.with(|conn| job_requirement::save_review(conn, &id, input))
+}
+
+/// Termes ajoutés à la main dans d'autres offres, pour les reconnaître dans celle-ci.
+#[tauri::command]
+pub fn job_requirement_terms(db: State<'_, Db>) -> Result<Vec<UserTerm>, AppError> {
+    db.with(|conn| job_requirement::user_terms(conn))
 }
 
 /// Profil maître (vide si rien n'a encore été enregistré).

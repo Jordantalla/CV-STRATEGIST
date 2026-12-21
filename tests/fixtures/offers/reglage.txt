@@ -1,0 +1,268 @@
+=== grc-cdi
+company: Société fictive Rhô
+location: Lille
+contract: permanent
+level: intermediate
+missions: 4
+M degree Bac+5
+M experience 3 ans
+M skill ISO 27001
+M skill EBIOS RM
+M language Anglais courant
+D tool Power BI
+C certification ISO 27001 Lead Implementer
+M tool Excel
+? quality Rigueur
+? quality Esprit de synthèse
+---
+Analyste GRC (H/F)
+Entreprise : Société fictive Rhô
+Lieu : Lille
+Contrat : CDI
+
+À propos de nous
+Créée il y a 20 ans, la société édite des logiciels sous SAP et Salesforce pour les mairies.
+
+Vos missions
+• Tenir à jour la cartographie des risques
+• Préparer les audits internes
+• Suivre les plans d'action avec les métiers
+• Rédiger les politiques de sécurité
+
+Profil recherché
+• Bac+5 en cybersécurité exigé
+• Vous justifiez de 3 ans d'expérience minimum sur un poste similaire
+• Vous maîtrisez l'ISO 27001 et la méthode EBIOS RM
+• Anglais courant indispensable
+• Excel obligatoire, Power BI apprécié
+• La certification ISO 27001 Lead Implementer serait un plus
+• Rigueur et esprit de synthèse
+
+Nous offrons
+Télétravail deux jours par semaine, Teams et un ordinateur portable sous Windows.
+=== soc-alternance
+company: Groupe Vélanne
+location: Lyon
+contract: apprenticeship
+level: student
+missions: 3
+M degree Bac+3
+? tool Splunk
+? technology Linux
+? technology Windows Server
+D technology Python
+C tool Wireshark
+? skill SIEM
+? quality Curiosité
+? quality Travail en équipe
+D language Anglais technique
+---
+Alternance - Analyste SOC N1
+Groupe Vélanne recrute un alternant pour son centre de supervision, basé à Lyon.
+
+Missions :
+- Surveiller les alertes du SIEM
+- Qualifier les incidents dans Splunk
+- Documenter les procédures de réponse
+
+Votre profil :
+Vous préparez un diplôme Bac+3 minimum en informatique (requis).
+Connaissances de Linux et de Windows Server.
+Idéalement, vous savez écrire des scripts Python.
+Wireshark : un atout.
+Un anglais technique est souhaité.
+Curieux, vous aimez le travail en équipe.
+
+Une embauche en CDI est possible à l'issue du contrat.
+=== admin-sys-cdd
+company: Clinique des Tilleuls
+location: Nantes (44)
+contract: fixed_term
+level: senior
+missions: 3
+M experience 5 ans
+M technology VMware
+M technology Active Directory
+M technology PowerShell
+D technology Ansible
+C technology Docker
+? tool GLPI
+M certification Permis B
+? skill ITIL
+? degree BTS
+---
+Administrateur systèmes et réseaux
+Clinique des Tilleuls - Nantes (44) - CDD de 12 mois
+
+Description du poste
+Vous administrez les serveurs de l'établissement.
+Vous traitez les demandes dans GLPI.
+Vous assurez les sauvegardes quotidiennes.
+
+Compétences requises
+VMware, Active Directory, PowerShell
+Au moins 5 ans d'expérience en administration système
+Permis B obligatoire
+
+Compétences souhaitées
+Ansible
+
+Les plus
+Docker
+
+Formation
+BTS ou équivalent. Notions ITIL.
+=== dev-web-freelance
+company:
+location: Bordeaux
+contract: freelance
+level: senior
+missions: 3
+M technology TypeScript
+M technology React
+M technology Node.js
+? technology PostgreSQL
+? technology Docker
+C technology Kubernetes
+D technology GraphQL
+? tool Git
+? tool Jira
+M experience 6 ans
+? skill Méthodes agiles
+---
+Développeur full stack senior en freelance
+
+Notre client, un éditeur de logiciels, recherche un profil confirmé pour une mission de six mois. Le poste est situé à Bordeaux.
+
+Ce que vous ferez
+Concevoir les nouvelles pages de l'application.
+Maintenir les API existantes.
+Relire le code de l'équipe.
+
+Ce que nous attendons
+Maîtrise de TypeScript, React et Node.js. Minimum 6 ans d'expérience en développement web.
+Environnement technique : PostgreSQL, Docker, Git, Jira.
+La connaissance de Kubernetes n'est pas obligatoire.
+GraphQL serait apprécié.
+Vous avez déjà travaillé en agile.
+=== data-stage
+company: Atelier Mirabeau
+location: Paris
+contract: internship
+level: student
+missions: 3
+? degree Master
+M technology SQL
+M technology Python
+D tool Power BI
+D tool Tableau
+? tool Excel
+? language Anglais
+? quality Autonomie
+? quality Esprit d'analyse
+---
+Stage data analyst (6 mois)
+Entreprise : Atelier Mirabeau
+Localisation : Paris
+
+Au sein de l'équipe données, vos missions seront les suivantes :
+- Construire des tableaux de bord
+- Nettoyer les données de vente dans Excel
+- Présenter les résultats aux équipes
+
+Profil
+Étudiant en Master 2 statistiques ou informatique.
+La maîtrise de SQL et de Python est indispensable.
+Une première pratique de Power BI ou Tableau est souhaitée.
+Bon niveau d'anglais.
+Autonome, vous avez l'esprit d'analyse.
+
+Processus de recrutement
+Un entretien par Teams puis un test technique sur Python.
+=== rh-cdi
+company: Menuiseries Orvane
+location: Rennes
+contract: permanent
+level: junior
+missions: 4
+? degree Bac+2
+? experience Première expérience
+M tool Excel
+? tool Word
+D tool Sage
+M quality Discrétion
+? quality Sens de l'organisation
+? quality Aisance relationnelle
+---
+Assistant ressources humaines junior (F/H)
+
+Menuiseries Orvane recherche un assistant RH en CDI. Poste basé à Rennes.
+
+Vos principales missions :
+* Préparer les contrats de travail
+* Suivre les absences
+* Organiser les formations
+* Accueillir les nouveaux salariés
+
+Votre profil
+De formation Bac+2 en gestion, vous avez une première expérience en ressources humaines.
+Pack bureautique : Excel (impératif), Word.
+La pratique du logiciel Sage est appréciée.
+La discrétion est indispensable à ce poste.
+Sens de l'organisation, aisance relationnelle.
+=== vente-etudiant
+company:
+location: Toulouse
+contract: student_job
+level:
+missions: 2
+? quality Sens du service
+? quality Ponctualité
+C language Espagnol
+---
+Job étudiant : vendeur en boulangerie le week-end
+Lieu : Toulouse
+
+Missions
+Servir les clients.
+Encaisser les ventes.
+
+Profil
+Souriant, ponctuel et avec le sens du service.
+Parler espagnol est un plus.
+=== english-security
+company: Northfold Example Ltd
+location: Paris
+contract: permanent
+level: intermediate
+missions: 3
+M degree Bachelor
+M experience 3 years
+M skill ISO 27001
+M language Anglais
+C certification CISSP
+C certification CISA
+D technology Azure
+? skill RGPD
+---
+Information Security Officer
+Company: Northfold Example Ltd
+Location: Paris
+Contract: permanent
+
+Responsibilities
+- Maintain the risk register
+- Coordinate external audits
+- Train employees
+
+Requirements
+- Bachelor's degree required
+- At least 3 years of experience required
+- You must know ISO 27001
+- Fluent English is mandatory
+- Knowledge of GDPR
+
+Nice to have
+- CISSP or CISA
+
+Azure experience preferred.

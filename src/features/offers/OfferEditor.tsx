@@ -1,6 +1,8 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
+import { guessTitle } from "../../core/offers/analyze";
 import { OFFER_LIMITS, validateOffer, type OfferValues } from "../../core/offers/offer";
 import { CONTRACT_TYPES, EXPERIENCE_LEVELS, jobOffers, type JobOffer, type JobTarget } from "../../lib/ipc";
+import { Button } from "../../ui/Button";
 import { SelectField, TextAreaField, TextField } from "../../ui/Field";
 import { Notice } from "../../ui/Notice";
 import { EditorFooter, EditorFrame, useEntryForm, type EditorCallbacks } from "../profile/entries";
@@ -58,6 +60,8 @@ export function OfferEditor({
     },
   });
   const v = f.values;
+  // Proposé, jamais rempli d'office : l'intitulé reste le choix de l'utilisateur.
+  const suggested = useMemo(() => (v.title.trim() === "" ? guessTitle(v.text) : null), [v.title, v.text]);
 
   return (
     <EditorFrame title={initial ? `Modifier l'offre ${initial.title}` : "Nouvelle offre"}>
@@ -79,6 +83,19 @@ export function OfferEditor({
             onChange={(e) => f.set("title", e.currentTarget.value)}
             className="sm:col-span-2"
           />
+          {suggested && (
+            <Button
+              variant="tertiary"
+              size="sm"
+              className="-mt-2 w-fit max-w-full sm:col-span-2"
+              onClick={() => {
+                f.set("title", suggested);
+                formRef.current?.querySelector<HTMLInputElement>("[name=title]")?.focus();
+              }}
+            >
+              <span className="truncate">Utiliser « {suggested} »</span>
+            </Button>
+          )}
           <TextField
             label="Entreprise"
             optional

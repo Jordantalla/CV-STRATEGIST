@@ -31,13 +31,17 @@ export const hrefOf = (id: RouteId) => `#/${id}`;
 export type Resolved =
   | { kind: "page"; id: RouteId }
   | { kind: "cv"; id: string }
+  | { kind: "offer"; id: string }
   | { kind: "default" }
   | { kind: "not-found"; path: string };
 
 /** Adresse d'un CV : `#/cv/<identifiant>`. */
 export const cvHref = (id: string) => `#/cv/${id}`;
 
-const CV_PATH = /^cv\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+/** Exigences d'une offre : `#/offres/<identifiant>`. */
+export const offerHref = (id: string) => `#/offres/${id}`;
+
+const DETAIL_PATH = /^(cv|offres)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 /**
  * Interprète `location.hash`. Une adresse vide mène à la page par défaut ;
@@ -47,8 +51,8 @@ export function resolveHash(hash: string): Resolved {
   const path = hash.replace(/^#\/?/, "").replace(/\/+$/, "").toLowerCase();
   if (path === "") return { kind: "default" };
   if (isRouteId(path)) return { kind: "page", id: path };
-  const cv = CV_PATH.exec(path);
-  if (cv?.[1]) return { kind: "cv", id: cv[1] };
+  const detail = DETAIL_PATH.exec(path);
+  if (detail?.[2]) return { kind: detail[1] === "cv" ? "cv" : "offer", id: detail[2] };
   return { kind: "not-found", path: path.slice(0, 80) };
 }
 

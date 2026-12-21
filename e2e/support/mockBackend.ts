@@ -75,6 +75,7 @@ export class MockBackend {
   projects: Array<Record<string, unknown>> = [];
   languages: Array<Record<string, unknown>> = [];
   offers: Array<Record<string, unknown>> = [];
+  requirements = new Map<string, Array<Record<string, unknown>>>();
   /** Notes « à compléter » et entrées chargées depuis un profil de démonstration. */
   notes: Array<Record<string, unknown>> = [];
   demoItems = 0;
@@ -268,11 +269,41 @@ export class MockBackend {
         required(input, ["title", "text"]);
         if (input.targetId && !this.jobTargets.some((t) => t.id === input.targetId))
           throw new IpcError({ kind: "validation", field: "targetId", code: "not_found" });
-        const source = this.offers.find((o) => o.id === id)?.source ?? input.source;
-        return upsert(this.offers, id, { ...input, source, id: id ?? uuid(), createdAt: now, updatedAt: now });
+        const old = this.offers.find((o) => o.id === id);
+        const review = {
+          reviewedAt: old?.reviewedAt ?? null,
+          reviewStale: old ? old.reviewStale === true || (old.reviewedAt !== null && old.text !== input.text) : false,
+          requirementCount: old?.requirementCount ?? 0,
+          mandatoryCount: old?.mandatoryCount ?? 0,
+        };
+        return upsert(this.offers, id, { ...input, ...review, source: old?.source ?? input.source, id: id ?? uuid(), createdAt: now, updatedAt: now });
       },
     );
     this.on("offer_import_pick", () => ({ kind: "cancelled" }));
+    // Vérification des exigences (L16).
+    const offerOf = (id: unknown) => {
+      const offer = this.offers.find((o) => o.id === id);
+      if (!offer) throw new IpcError({ kind: "not_found" });
+      return offer;
+    };
+    const requirementsOf = (id: unknown) => this.requirements.get(String(id)) ?? [];
+    this.on("job_offer_review_get", ({ id }) => ({ offer: offerOf(id), requirements: requirementsOf(id) }));
+    this.on("job_offer_review_save", ({ id, input }) => {
+      const offer = offerOf(id);
+      const { requirements, text, ...info } = input as { requirements: Array<Record<string, unknown>>; text: string } & Record<string, unknown>;
+      if (text !== offer.text) throw new IpcError({ kind: "validation", field: "requirements", code: "text_changed" });
+      this.requirements.set(String(id), requirements);
+      Object.assign(offer, info, {
+        reviewedAt: now,
+        reviewStale: false,
+        requirementCount: requirements.filter((r) => r.importance !== null).length,
+        mandatoryCount: requirements.filter((r) => r.importance === "mandatory").length,
+      });
+      return { offer, requirements };
+    });
+    this.on("job_requirement_terms", () =>
+      [...this.requirements.values()].flat().filter((r) => r.origin === "user" && r.category !== "mission").map(({ category, label }) => ({ category, label })),
+    );
     // Profil de démonstration (L5) : le choix du fichier est simulé par chaque test.
     // Données (L13) : boîtes de dialogue annulées par défaut ; chaque test choisit la suite.
     this.on("backup_create", () => ({ saved: false, fileName: null }));

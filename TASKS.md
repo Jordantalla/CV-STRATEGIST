@@ -345,3 +345,17 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [ ] Offres réelles : non testées (textes fictifs seulement)
 - [ ] Fichier PDF ou texte choisi dans la vraie boîte de dialogue : couvert par les tests simulés et par le même code que l'import de CV, non refait à la main
 - [ ] Version installée sur le poste (0.2.0) : ne contient pas encore les offres ; prochain installateur en L23, ou avant sur demande
+### L16 — Exigences d'une offre
+- [x] Analyse par règles, sans IA ni réseau : entreprise, lieu, contrat, niveau, missions, compétences, outils, technologies, certifications, diplômes, expérience, langues, qualités
+- [x] Classement obligatoire / souhaitée / complémentaire / à confirmer, seulement d'après les mots de l'offre ; phrase d'origine et mot déclencheur affichés
+- [x] Écran de vérification : corriger, retirer (et rétablir), ajouter, ajouter depuis une phrase non reconnue ; rien n'est enregistré avant validation
+- [x] Texte modifié après la vérification : signalé, nouvelle analyse qui garde corrections et ajouts
+- [x] Termes ajoutés à la main reconnus dans les offres suivantes
+- [x] Intitulé du poste proposé dans le formulaire d'une offre (à accepter d'un clic)
+- [x] Table `job_requirement` (migration 0011), comprise dans la sauvegarde, l'export JSON et la suppression totale
+- [x] Mesure sur 15 offres fictives. **À l'aveugle** (7 offres, premier passage) : 53 exigences trouvées sur 56, 2 en trop, 47 importances justes sur 53 dont 5 affirmées à tort. **Après correction** (15 offres, dont ces 7) : 125 sur 125, 2 en trop, aucune importance affirmée à tort
+- [x] Tests : Rust 134 · Vitest 265 · e2e simulés **suite complète** 126/126 · e2e application réelle 17/17 · axe 0 violation à trois largeurs · Clippy, lint et types OK
+- [x] Vérifié dans l'application réelle isolée : base du schéma 10 mise à niveau, deux offres analysées, une vérification enregistrée
+- [ ] Offres réelles : non mesurées ; attendre des résultats plus proches de la mesure à l'aveugle que du score après correction
+- [ ] Vocabulaire limité à l'informatique, la cybersécurité, la GRC et la bureautique (choix P1)
+- [ ] Test `ats.spec.ts` « relecture du PDF » : un échec ponctuel sur une suite complète, non reproduit en 25 répétitions ; cause non établie

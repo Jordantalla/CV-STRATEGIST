@@ -9,6 +9,7 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   description: { label: "La description", feminine: true },
   company: { label: "Le nom de l'entreprise", feminine: false },
   text: { label: "Le texte de l'offre", feminine: false },
+  requirements: { label: "Une exigence", feminine: true },
   targetId: { label: "L'objectif choisi", feminine: false },
   id: { label: "L'identifiant", feminine: false },
   docx: { label: "Le document Word généré", feminine: false },
@@ -72,7 +73,10 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
   const { label, feminine } = FIELD_LABELS[field] ?? { label: "Un champ", feminine: false };
   const max = maxChars ?? (field in LIMITS ? LIMITS[field as ProfileField] : null);
   switch (code) {
+    case "text_changed":
+      return "Le texte de l'offre a changé entre-temps : rechargez la page pour l'analyser à nouveau.";
     case "required":
+      if (field === "requirements") return "Une exigence est vide : écrivez son texte ou retirez-la.";
       if (field === "status") return "Indiquez le statut de la formation : obtenue, en cours ou interrompue.";
       if (field === "kind") return "Choisissez le type d'expérience.";
       if (field === "items") return "Un élément détaillé est vide : écrivez son texte ou retirez-le.";
@@ -86,6 +90,7 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
     case "month_without_year":
       return `${label} a un mois sans année : indiquez l'année, ou retirez le mois.`;
     case "too_many":
+      if (field === "requirements") return "Trop d'exigences : 200 au plus par offre, missions comprises.";
       if (field === "evidence") return "Trop de justificatifs : 20 au plus par compétence.";
       return "Trop d'éléments détaillés : 30 au plus par expérience.";
     case "duplicate":

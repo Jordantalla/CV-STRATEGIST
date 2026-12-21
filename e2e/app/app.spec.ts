@@ -484,6 +484,28 @@ test("offre d'emploi : enregistrée dans SQLite, texte normalisé, détachée si
   // L'offre reste en base : le test suivant vérifie qu'elle est effacée avec le reste.
 });
 
+test("exigences d'une offre : analysées, corrigées, relues après rechargement, signalées si le texte change", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Offres");
+  await page.getByRole("link", { name: /Vérifier les exigences de l'offre Analyste fictif/ }).click();
+  await page.getByRole("button", { name: "Ajouter une exigence" }).click();
+  await page.keyboard.type("Outil fictif'); DROP TABLE job_requirement; --");
+  await page.getByRole("button", { name: "Enregistrer la vérification" }).click();
+  await expect(page.getByRole("status")).toContainText("Vérification enregistrée.");
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Outil fictif'); DROP TABLE job_requirement; --" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Toutes mes offres" }).click();
+  await expect(page.getByText("1 exigence vérifiée.")).toBeVisible();
+  await page.getByRole("button", { name: "Modifier l'offre Analyste fictif" }).click();
+  await page.getByLabel("Texte de l'offre").fill("Profil\nExcel obligatoire.");
+  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  await expect(page.getByText("Le texte a changé depuis la vérification des exigences.")).toBeVisible();
+  await page.getByRole("link", { name: /Vérifier les exigences/ }).click();
+  await expect(page.getByRole("group", { name: "Excel" }).getByLabel("Importance")).toHaveValue("mandatory");
+  await expect(page.getByRole("group", { name: /^Outil fictif/ })).toBeVisible();
+});
+
 test("suppression totale : refusée sans le mot exact, puis base vide et clé effacée du coffre", async ({ app }) => {
   const { page } = app;
   const invoke = (command: string, args?: unknown) =>

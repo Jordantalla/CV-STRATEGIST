@@ -1,5 +1,6 @@
 import { FileUp } from "lucide-react";
 import { useEffect, useState } from "react";
+import { offerHref } from "../../app/routing";
 import { assessText } from "../../core/import/assess";
 import { textFromParagraphs, wordCount } from "../../core/offers/offer";
 import { userMessage } from "../../lib/errors";
@@ -26,6 +27,15 @@ const NO_TEXT =
 const API = { list: jobOffers.list, remove: jobOffers.remove };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+function reviewStatus(o: JobOffer): string {
+  if (o.reviewedAt === null) return "Exigences à vérifier.";
+  if (o.reviewStale) return "Le texte a changé depuis la vérification des exigences.";
+  if (o.requirementCount === 0) return "Aucune exigence retenue.";
+  const many = o.requirementCount > 1 ? "s" : "";
+  const total = `${o.requirementCount} exigence${many} vérifiée${many}`;
+  return o.mandatoryCount > 0 ? `${total}, dont ${o.mandatoryCount} obligatoire${o.mandatoryCount > 1 ? "s" : ""}.` : `${total}.`;
+}
 
 /** Page « Offres » (§4.4) : ajout par collage, saisie ou fichier, lecture, modification, suppression. */
 export function OffersPage() {
@@ -141,13 +151,22 @@ export function OffersPage() {
         );
       }}
       renderBody={(o) => (
-        <details className="mt-1">
-          <summary className="w-fit cursor-pointer text-accent underline underline-offset-2">
-            Lire le texte ({wordCount(o.text)} mots)<span className="sr-only"> de l'offre {o.title}</span>
-          </summary>
-          {/* Texte venu de l'extérieur : affiché comme du texte, jamais interprété. */}
-          <p className="mt-2 border-l-2 border-rule pl-4 break-words whitespace-pre-wrap text-ink">{o.text}</p>
-        </details>
+        <>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+            <a href={offerHref(o.id)} className="text-accent underline underline-offset-2">
+              {o.reviewedAt !== null && !o.reviewStale ? "Voir les exigences" : "Vérifier les exigences"}
+              <span className="sr-only"> de l'offre {o.title}</span>
+            </a>
+            <span className="text-sm text-ink-muted">{reviewStatus(o)}</span>
+          </p>
+          <details className="mt-1">
+            <summary className="w-fit cursor-pointer text-accent underline underline-offset-2">
+              Lire le texte ({wordCount(o.text)} mots)<span className="sr-only"> de l'offre {o.title}</span>
+            </summary>
+            {/* Texte venu de l'extérieur : affiché comme du texte, jamais interprété. */}
+            <p className="mt-2 border-l-2 border-rule pl-4 break-words whitespace-pre-wrap text-ink">{o.text}</p>
+          </details>
+        </>
       )}
       renderEditor={(initial, callbacks) => (
         <OfferEditor

@@ -658,16 +658,53 @@ const jobOfferSchema = z.object({
   source: z.enum(OFFER_SOURCES),
   /** Texte venu de l'extérieur : toujours affiché comme du texte. */
   text: z.string(),
+  /** Dernière vérification des exigences ; `reviewStale` : le texte a changé depuis. */
+  reviewedAt: z.string().nullable(),
+  reviewStale: z.boolean(),
+  requirementCount: z.number(),
+  mandatoryCount: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type JobOffer = z.infer<typeof jobOfferSchema>;
-export type JobOfferInput = Omit<JobOffer, "id" | "createdAt" | "updatedAt">;
+export type JobOfferInput = Omit<
+  JobOffer,
+  "id" | "createdAt" | "updatedAt" | "reviewedAt" | "reviewStale" | "requirementCount" | "mandatoryCount"
+>;
+
+export const REQUIREMENT_CATEGORIES = [
+  "skill", "tool", "technology", "certification", "degree", "experience", "language", "quality", "mission",
+] as const;
+export type RequirementCategory = (typeof REQUIREMENT_CATEGORIES)[number];
+export const IMPORTANCES = ["mandatory", "desired", "complementary", "to_confirm"] as const;
+export type Importance = (typeof IMPORTANCES)[number];
+
+const requirementSchema = z.object({
+  category: z.enum(REQUIREMENT_CATEGORIES),
+  label: z.string(),
+  /** Absente pour une mission seulement. */
+  importance: z.enum(IMPORTANCES).nullable(),
+  origin: z.enum(["rule", "user"]),
+  /** Phrase de l'offre ; absente si l'exigence a été ajoutée à la main. */
+  quote: z.string().nullable(),
+});
+export type Requirement = z.infer<typeof requirementSchema>;
+const offerReviewSchema = z.object({ offer: jobOfferSchema, requirements: z.array(requirementSchema) });
+export type OfferReview = z.infer<typeof offerReviewSchema>;
+export type OfferReviewInput = Pick<JobOffer, "company" | "location" | "contractType" | "experienceLevel" | "text"> & {
+  requirements: Requirement[];
+};
+const requirementTermSchema = z.object({ category: z.enum(REQUIREMENT_CATEGORIES), label: z.string() });
 
 export const jobOffers = {
   ...crud<JobOffer, JobOfferInput>("job_offer", jobOfferSchema),
   /** Choix et contrôle d'un fichier ; le texte d'un PDF se lit avec `cvImport.pdfBytes`. */
   pick: () => call("offer_import_pick", importPickSchema),
+  review: (id: string) => call("job_offer_review_get", offerReviewSchema, { id }),
+  /** Remplace la vérification précédente, en une seule fois. */
+  saveReview: (id: string, input: OfferReviewInput) => call("job_offer_review_save", offerReviewSchema, { id, input }),
+  /** Termes ajoutés à la main dans les offres, à reconnaître dans les suivantes. */
+  terms: () => call("job_requirement_terms", z.array(requirementTermSchema)),
 };
 
 // --- Import d'un CV ---------------------------------------------------------------

@@ -34,6 +34,13 @@ pub struct JobOffer {
     pub target_id: Option<String>,
     pub source: OfferSource,
     pub text: String,
+    /// Dernière vérification des exigences (L16) ; absente si jamais faite.
+    pub reviewed_at: Option<String>,
+    /// Le texte a changé depuis cette vérification.
+    pub review_stale: bool,
+    /// Exigences enregistrées, missions non comprises.
+    pub requirement_count: i64,
+    pub mandatory_count: i64,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -95,7 +102,9 @@ impl JobOfferInput {
 }
 
 const COLUMNS: &str = "id, title, company, location, contract_type, experience_level, \
-                       target_id, source, text, created_at, updated_at";
+                       target_id, source, text, created_at, updated_at, reviewed_at, review_stale, \
+                       (SELECT COUNT(*) FROM job_requirement r WHERE r.offer_id = job_offer.id AND r.importance IS NOT NULL), \
+                       (SELECT COUNT(*) FROM job_requirement r WHERE r.offer_id = job_offer.id AND r.importance = 'mandatory')";
 
 /// Valeur d'énumération lue en base ; une valeur inconnue est une erreur, pas un défaut.
 fn parse_col<T>(row: &Row<'_>, idx: usize, parse: fn(&str) -> Option<T>) -> rusqlite::Result<Option<T>> {
@@ -117,6 +126,10 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<JobOffer> {
         text: row.get(8)?,
         created_at: row.get(9)?,
         updated_at: row.get(10)?,
+        reviewed_at: row.get(11)?,
+        review_stale: row.get(12)?,
+        requirement_count: row.get(13)?,
+        mandatory_count: row.get(14)?,
     })
 }
 
@@ -126,7 +139,7 @@ pub fn list(conn: &Connection) -> Result<Vec<JobOffer>, AppError> {
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
-fn get(conn: &Connection, id: &str) -> Result<JobOffer, AppError> {
+pub(crate) fn get(conn: &Connection, id: &str) -> Result<JobOffer, AppError> {
     conn.query_row(&format!("SELECT {COLUMNS} FROM job_offer WHERE id = ?1"), [id], from_row)
         .optional()?
         .ok_or(AppError::NotFound)
@@ -170,7 +183,9 @@ pub fn update(conn: &mut Connection, id: &str, input: ValidJobOffer) -> Result<J
     let changed = tx.execute(
         "UPDATE job_offer
             SET title = ?2, company = ?3, location = ?4, contract_type = ?5, experience_level = ?6,
-                target_id = ?7, text = ?8, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                target_id = ?7, text = ?8,
+                review_stale = review_stale OR (reviewed_at IS NOT NULL AND text <> ?8),
+                updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
           WHERE id = ?1",
         params![
             id,
