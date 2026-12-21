@@ -207,6 +207,41 @@ function withoutOverlap(hits: Hit[]): Hit[] {
   return kept.sort((a, b) => a.start - b.start);
 }
 
+// --- Pour la correspondance avec le profil (L17) ---------------------------------------------
+
+export type TermMatcher = Matcher;
+/** Au-delà, une exigence est une phrase : la chercher telle quelle n'aurait pas de sens. */
+const LITERAL_MAX_WORDS = 4;
+
+/** Vocabulaire, plus les exigences courtes qu'il ne connaît pas (cherchées telles quelles). */
+export function termMatcher(requirements: readonly { category: RequirementCategory; label: string }[]): TermMatcher {
+  const literal = requirements
+    .filter((r) => ["skill", "tool", "technology", "certification", "quality"].includes(r.category))
+    .map((r) => ({ category: r.category, label: r.label.trim().normalize("NFC") }))
+    .filter((r) => r.label.length >= 2 && r.label.split(/\s+/).length <= LITERAL_MAX_WORDS && termsIn(r.label, BASE_MATCHER).length === 0);
+  return literal.length === 0 ? BASE_MATCHER : buildMatcher([...literal.map((r) => ({ ...r, alias: r.label, exact: false })), ...BASE_ALIASES]);
+}
+
+/** Libellés des termes reconnus dans un texte du profil ou d'une exigence. */
+export function termsIn(text: string, matcher: TermMatcher): string[] {
+  const clean = text.normalize("NFC");
+  return [...new Set(scanTerms(clean, foldSame(clean), matcher).map((h) => h.label))];
+}
+
+/** Années demandées ; pour « 3 à 5 ans », le minimum. */
+export function yearsIn(label: string): number | null {
+  const first = [...foldSame(label).matchAll(YEARS)][0]?.[1];
+  if (first === undefined) return null;
+  const n = NUMBER_VALUE[first] ?? Number(first);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Langue reconnue dans un libellé (« Anglais courant » → « Anglais »). */
+export function languageOf(label: string): string | null {
+  const m = [...foldSame(label.normalize("NFC")).matchAll(LANGUAGE)][0];
+  return LANGUAGES[m?.[1] ?? ""] ?? null;
+}
+
 // --- Diplômes, expérience, langues ---------------------------------------------------------
 
 const DEGREE =

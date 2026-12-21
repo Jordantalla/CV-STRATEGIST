@@ -1,6 +1,6 @@
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { hrefOf } from "../../app/routing";
+import { hrefOf, matchHref } from "../../app/routing";
 import { useLeaveGuard } from "../../app/useRoute";
 import { analyzeOffer, LABEL_MAX, QUOTE_MAX, REQUIREMENTS_MAX, type KnownTerm } from "../../core/offers/analyze";
 import { OFFER_LIMITS } from "../../core/offers/offer";
@@ -226,6 +226,11 @@ function Review({ id, loaded, terms, back }: { id: string; loaded: OfferReview; 
                 <Button variant="tertiary" icon={<RotateCcw aria-hidden="true" className="size-4" />} onClick={reanalyze}>
                   Analyser à nouveau
                 </Button>
+              )}
+              {reviewed && offer.requirementCount > 0 && (
+                <a href={matchHref(id)} className="self-center text-accent underline underline-offset-2">
+                  Comparer à mon profil
+                </a>
               )}
             </div>
             {full && <Notice tone="warning">Une offre compte au plus {REQUIREMENTS_MAX} exigences et missions. Retirez-en pour en ajouter.</Notice>}

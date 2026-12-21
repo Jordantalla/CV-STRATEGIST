@@ -1,4 +1,5 @@
 /** Libellés des exigences d'une offre (§4.4). */
+import type { MatchStatus } from "../../core/offers/match";
 import type { Importance, RequirementCategory } from "../../lib/ipc";
 
 export const IMPORTANCE_LABEL: Record<Importance, string> = {
@@ -44,6 +45,27 @@ export function requirementSummary(c: Record<Importance, number>): string {
     c.desired > 0 && plural(c.desired, "souhaitée", "souhaitées"),
     c.complementary > 0 && plural(c.complementary, "complémentaire", "complémentaires"),
     c.to_confirm > 0 && `${c.to_confirm} à confirmer`,
+  ].filter(Boolean);
+  return `${plural(total, "exigence", "exigences")} : ${parts.join(", ")}`;
+}
+
+export const MATCH_LABEL: Record<MatchStatus, string> = {
+  direct: "Correspondance directe",
+  transferable: "Transférable",
+  partial: "Partielle",
+  absent: "Absente du profil",
+  to_confirm: "À confirmer",
+};
+
+/** « 5 exigences : 2 directes, 1 transférable, 2 absentes ». */
+export function matchSummary(c: Record<MatchStatus, number>): string {
+  const total = Object.values(c).reduce((a, b) => a + b, 0);
+  const parts = [
+    c.direct > 0 && plural(c.direct, "directe", "directes"),
+    c.transferable > 0 && plural(c.transferable, "transférable", "transférables"),
+    c.partial > 0 && plural(c.partial, "partielle", "partielles"),
+    c.to_confirm > 0 && `${c.to_confirm} à confirmer`,
+    c.absent > 0 && plural(c.absent, "absente", "absentes"),
   ].filter(Boolean);
   return `${plural(total, "exigence", "exigences")} : ${parts.join(", ")}`;
 }

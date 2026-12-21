@@ -506,6 +506,29 @@ test("exigences d'une offre : analysées, corrigées, relues après rechargement
   await expect(page.getByRole("group", { name: /^Outil fictif/ })).toBeVisible();
 });
 
+test("correspondance : calculée sur le profil réel, mise à jour quand il change", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Offres");
+  await page.getByRole("link", { name: /Vérifier les exigences de l'offre Analyste fictif/ }).click();
+  await page.getByRole("button", { name: "Ajouter une exigence" }).click();
+  await page.keyboard.type("Zorglub");
+  await page.getByRole("button", { name: "Enregistrer la vérification" }).click();
+  await expect(page.getByRole("status")).toContainText("Vérification enregistrée.");
+  await page.getByRole("link", { name: "Comparer à mon profil" }).click();
+  await expect(page.getByRole("list", { name: "Autres absences" })).toContainText("Zorglub");
+  const url = page.url();
+
+  // Déclarée sans justificatif : le rapport passe à « à confirmer », jamais à « directe ».
+  await page.evaluate(() =>
+    (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a?: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke("skill_create", {
+      input: { name: "Zorglub", category: "it", declaredLevel: "expert", masteryStatus: "professional", usageContext: null, evidence: [] },
+    }),
+  );
+  await open(page, "Offres");
+  await page.goto(url);
+  await expect(page.getByRole("list", { name: "À renforcer ou à confirmer" })).toContainText("Compétence déclarée, sans justificatif valable");
+});
+
 test("suppression totale : refusée sans le mot exact, puis base vide et clé effacée du coffre", async ({ app }) => {
   const { page } = app;
   const invoke = (command: string, args?: unknown) =>

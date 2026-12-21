@@ -359,3 +359,14 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [ ] Offres réelles : non mesurées ; attendre des résultats plus proches de la mesure à l'aveugle que du score après correction
 - [ ] Vocabulaire limité à l'informatique, la cybersécurité, la GRC et la bureautique (choix P1)
 - [ ] Test `ats.spec.ts` « relecture du PDF » : un échec ponctuel sur une suite complète, non reproduit en 25 répétitions ; cause non établie
+### L17 — Correspondance avec le profil
+- [x] Rapport « Comparer à mon profil » pour une offre vérifiée : directe, transférable, partielle, absente, à confirmer
+- [x] Chaque résultat donne sa raison ; chaque preuve nomme l'entrée du profil, sa nature et son statut, avec un lien vers la rubrique
+- [x] Obligatoires absentes en tête ; points forts, à renforcer, autres absences, éléments à valoriser, éléments secondaires, conseils
+- [x] Règles de véracité testées : pas de « directe » sans preuve d'usage ; formation ou certification en cours jamais comptée comme obtenue, prévue jamais comptée ; projet jamais présenté comme un emploi ; durées minimales, sans double compte ; statut déclaré limité jamais relevé
+- [x] Rapport recalculé à chaque ouverture, rien n'est enregistré ni modifié
+- [x] Tests : Rust 134 · Vitest 311 · e2e simulés **suite complète** 129/129 · e2e application réelle 18/18 · axe 0 violation à trois largeurs · lint et types OK
+- [x] Vérifié dans l'application réelle isolée avec un profil et une offre fictifs ; défaut trouvé et corrigé : un emploi sans rapport était compté comme expérience similaire
+- [ ] Profil et offres réels : non testés
+- [ ] Le lien entre une expérience et un domaine repose sur des mots communs : un intitulé formulé autrement donne « à confirmer »
+- [ ] Missions de l'offre : affichées dans les exigences, pas encore comparées aux missions du profil

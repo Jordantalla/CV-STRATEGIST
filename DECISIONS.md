@@ -364,3 +364,18 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Un libellé corrigé ou ajouté devient un terme de l'utilisateur**, reconnu ensuite dans les autres offres (60 caractères au plus).
 - **Nouvelle analyse** : ajouts et importances corrigées conservés ; une exigence automatique disparue du texte est retirée ; une exigence retirée à la main mais toujours écrite dans le texte réapparaît.
 - **Longueur bornée** : une phrase de plus de 600 caractères est découpée. Un texte répétitif bloquait l'analyse pendant le développement ; un test l'interdit désormais.
+
+## D-032 — Correspondance : preuve d'usage, doute affiché, rien d'enregistré (21/12/2026)
+
+**Statut :** validée (L17).
+
+**Décision :**
+- **Calcul à la demande**, en TypeScript pur (`src/core/offers/match.ts`), à partir du profil actuel et des exigences vérifiées. Aucune table : le rapport ne peut pas être périmé.
+- **Directe** : utilisée dans une expérience ou un projet, ou compétence déclarée rattachée à l'un d'eux. Un projet compte, mais il est nommé comme projet.
+- **Partielle** : vue en formation ou certifiée sans utilisation décrite, projet abandonné, niveau débutant, compétence étudiée, en laboratoire ou en apprentissage. **Le statut déclaré par l'utilisateur l'emporte** sur une simple citation.
+- **Transférable** : outil ou méthode du même usage réellement utilisé, selon une liste courte et lisible (`related.ts`).
+- **À confirmer** : déclarée sans justificatif, qualité sans exemple, phrase que l'application ne sait pas comparer, durée ou niveau impossible à établir.
+- **Absente** : aucune trace. Un diplôme de niveau inférieur ou une certification prévue donnent aussi « absente », avec l'explication.
+- **Expérience** : seuls les emplois et missions indépendantes atteignent la durée demandée ; stages et alternances sont indiqués à part. Une année sans mois donne la durée minimale. Un emploi sans mot commun avec le domaine n'est ni compté ni cité.
+- **Langues** : « courant » = C1, « professionnel » = B2, « bilingue » = C2, « technique » = B1. Équivalences de ce projet, affichées dans la raison.
+- **Une exigence à plusieurs termes** prend le résultat du terme le moins couvert.

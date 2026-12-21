@@ -32,6 +32,7 @@ export type Resolved =
   | { kind: "page"; id: RouteId }
   | { kind: "cv"; id: string }
   | { kind: "offer"; id: string }
+  | { kind: "match"; id: string }
   | { kind: "default" }
   | { kind: "not-found"; path: string };
 
@@ -41,6 +42,10 @@ export const cvHref = (id: string) => `#/cv/${id}`;
 /** Exigences d'une offre : `#/offres/<identifiant>`. */
 export const offerHref = (id: string) => `#/offres/${id}`;
 
+/** Correspondance d'une offre avec le profil. */
+export const matchHref = (id: string) => `#/offres/${id}/correspondance`;
+
+const MATCH_SUFFIX = "/correspondance";
 const DETAIL_PATH = /^(cv|offres)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 /**
@@ -51,8 +56,10 @@ export function resolveHash(hash: string): Resolved {
   const path = hash.replace(/^#\/?/, "").replace(/\/+$/, "").toLowerCase();
   if (path === "") return { kind: "default" };
   if (isRouteId(path)) return { kind: "page", id: path };
-  const detail = DETAIL_PATH.exec(path);
-  if (detail?.[2]) return { kind: detail[1] === "cv" ? "cv" : "offer", id: detail[2] };
+  const match = path.endsWith(MATCH_SUFFIX);
+  const detail = DETAIL_PATH.exec(match ? path.slice(0, -MATCH_SUFFIX.length) : path);
+  if (match && detail?.[1] === "offres" && detail[2]) return { kind: "match", id: detail[2] };
+  if (!match && detail?.[2]) return { kind: detail[1] === "cv" ? "cv" : "offer", id: detail[2] };
   return { kind: "not-found", path: path.slice(0, 80) };
 }
 

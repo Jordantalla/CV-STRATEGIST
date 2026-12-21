@@ -1,6 +1,6 @@
 import { FileUp } from "lucide-react";
 import { useEffect, useState } from "react";
-import { offerHref } from "../../app/routing";
+import { matchHref, offerHref } from "../../app/routing";
 import { assessText } from "../../core/import/assess";
 import { textFromParagraphs, wordCount } from "../../core/offers/offer";
 import { userMessage } from "../../lib/errors";
@@ -157,6 +157,11 @@ export function OffersPage() {
               {o.reviewedAt !== null && !o.reviewStale ? "Voir les exigences" : "Vérifier les exigences"}
               <span className="sr-only"> de l'offre {o.title}</span>
             </a>
+            {o.reviewedAt !== null && o.requirementCount > 0 && (
+              <a href={matchHref(o.id)} className="text-accent underline underline-offset-2">
+                Comparer à mon profil<span className="sr-only"> l'offre {o.title}</span>
+              </a>
+            )}
             <span className="text-sm text-ink-muted">{reviewStatus(o)}</span>
           </p>
           <details className="mt-1">
