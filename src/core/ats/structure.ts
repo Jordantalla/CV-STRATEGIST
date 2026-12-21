@@ -7,46 +7,18 @@
  * règles explicites : jamais une probabilité d'embauche, ni le score d'un
  * logiciel de recrutement réel (§4.5, §7.5).
  */
-import type { CvRenderData, CvSaveInput, CvSection, CvSectionKind } from "../../lib/ipc";
+import type { AtsFinding, AtsReport, CvRenderData, CvSaveInput, CvSection, CvSectionKind } from "../../lib/ipc";
 import { SECTION_LABEL } from "../cv/resolve";
 import { templateInfo } from "../cv/templates";
 import { before, findDates, thisMonth } from "../import/dates";
 import { headingOf, type Rubric } from "../import/parse";
 import { isEmail, isPhone, type ExtractionReport } from "./extraction";
 
-export type Severity = "blocking" | "warning" | "suggestion";
-export type Category = "contacts" | "sections" | "titles" | "dates" | "layout" | "text";
-
-export interface Finding {
-  /** Identifiant stable de la règle (tests, regroupement). */
-  rule: string;
-  severity: Severity;
-  category: Category;
-  /** Ce qui ne va pas, en clair. */
-  message: string;
-  /** Ce que l'utilisateur peut faire. */
-  action: string;
-  /** Rubrique concernée, pour y mener l'utilisateur. */
-  section?: CvSectionKind;
-}
-
-export interface DetectedSection {
-  kind: CvSectionKind;
-  title: string;
-  /** Présente sur le CV (cochée et non vide). */
-  shown: boolean;
-  /** Titre reconnu par le dictionnaire des titres usuels. */
-  conventional: boolean;
-}
-
-export interface AtsAudit {
-  /** 0 à 100 : qualité structurelle, selon les règles ci-dessous. */
-  score: number;
-  findings: Finding[];
-  sections: DetectedSection[];
-  /** Le texte extrait du PDF a été contrôlé (relecture faite). */
-  textChecked: boolean;
-}
+/** Formes enregistrées avec chaque version : définies une seule fois, dans `ipc.ts`. */
+export type Finding = AtsFinding;
+export type Severity = Finding["severity"];
+export type AtsAudit = AtsReport["structure"];
+type DetectedSection = AtsAudit["sections"][number];
 
 export interface AuditInput {
   draft: Pick<CvSaveInput, "template" | "sections">;

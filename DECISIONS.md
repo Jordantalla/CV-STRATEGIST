@@ -432,3 +432,17 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Intitulé** : le poste visé, nettoyé de « H/F », avec un avertissement si aucune expérience ne porte ce titre. **Pas de proposition si l'offre annonce un niveau absent du parcours** (senior, responsable, chef…).
 - **Textes** : aucune rédaction (D-033). La présentation et les missions s'adaptent à la main dans l'éditeur (D-035).
 - **Comparaison** initial, proposé, retenu : avant la création, sur l'écran. Les réponses ne sont pas enregistrées ; comparer après coup relève de L22.
+
+## D-037 — Contrôle ATS face à une offre : trois notes, et un manque reste un manque (21/12/2026)
+
+**Statut :** validée (L21).
+
+**Décision :**
+- **Trois notes séparées** (structure, mots-clés, rédaction), jamais additionnées ni moyennées (§7.5). Une note sans matière est « non évaluée », pas nulle.
+- **Quatre états pour un terme de l'offre absent ou fragile** : à ajouter si le profil le prouve (la preuve est citée) ; à justifier d'abord s'il est déclaré sans preuve ; manque réel sinon, avec la consigne de ne pas l'écrire ; et, pour un terme déjà écrit mais non prouvé, un signalement. La preuve vient du même calcul que la correspondance (L17), pas d'une seconde règle.
+- **Note des mots-clés** : part des termes écrits, pondérée comme le score de compatibilité (3, 2, 2, 1), arrondie vers le bas. Un terme écrit sans preuve compte comme écrit, car c'est ce que lit un ATS ; il est signalé à côté.
+- **Hors mots-clés** : diplôme, durée d'expérience, qualités et missions. Le niveau d'une langue n'est pas jugé ici ; la correspondance le fait.
+- **Rédaction par règles sûres** : répétitions, mots doublés, phrases de plus de 35 mots, formules vagues, ponctuation, majuscules, présentation trop courte ou longue, expérience sans mission. Une règle ne pèse qu'une fois par rubrique. **Orthographe et grammaire non vérifiées, et c'est écrit** (P2).
+- **Les seuils sont des choix de l'application**, pas des normes d'ATS.
+- **Rapport figé avec la version** (migration 15) : calculé par l'interface, forme et taille vérifiées par Rust, contenu vérifié à la lecture. Un rapport illisible est traité comme absent : le CV figé s'ouvre toujours. Une version plus ancienne affiche un rapport calculé sur le moment, et le dit.
+- **Offre comparée** : celle du CV ciblé, ou une autre au choix. Ce choix n'est pas enregistré avec le CV.

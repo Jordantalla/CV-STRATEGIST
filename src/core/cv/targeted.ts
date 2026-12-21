@@ -10,7 +10,7 @@
  * - ce qui manque pour l'offre est dit, jamais comblé.
  */
 import type { CvSectionKind, CvSourceType, CvTemplate } from "../../lib/ipc";
-import { foldSame } from "../offers/analyze";
+import { citesLiterally, foldSame } from "../offers/analyze";
 import type { MatchReport, MatchResult, MatchStatus, Proof } from "../offers/match";
 import type { ProfileData } from "../profile/gaps";
 import { LIMITS } from "../profile/validate";
@@ -235,14 +235,13 @@ export function planTargetedCv(base: CvDraft, d: ProfileData, report: MatchRepor
   }
 
   const remove: Proposal[] = [];
-  const cited = foldSame(offer.text);
   for (const kind of ["projects", "certifications", "skills"] as const) {
     const s = base.sections.find((x) => x.kind === kind);
     // Rien de reconnu dans la rubrique : la règle ne sait pas trier, elle se tait.
     if (!s?.included || !s.entries.some((e) => (links.get(key(e))?.proven.length ?? 0) > 0)) continue;
     for (const e of s.entries) {
       const name = label(e);
-      if (!name || links.has(key(e)) || (kind !== "projects" && mentions(cited, name))) continue;
+      if (!name || links.has(key(e)) || (kind !== "projects" && citesLiterally(offer.text, name))) continue;
       remove.push({
         id: `remove:${key(e)}`,
         group: "remove",
@@ -270,14 +269,6 @@ export function planTargetedCv(base: CvDraft, d: ProfileData, report: MatchRepor
       ),
     ],
   };
-}
-
-/** Le nom figure tel quel dans le texte, pas à l'intérieur d'un autre mot. */
-function mentions(foldedText: string, name: string): boolean {
-  const n = foldSame(name).trim();
-  const isWord = (c: string | undefined) => c !== undefined && /[a-z0-9]/.test(c);
-  for (let i = foldedText.indexOf(n); n !== "" && i >= 0; i = foldedText.indexOf(n, i + 1)) if (!isWord(foldedText[i - 1]) && !isWord(foldedText[i + n.length])) return true;
-  return false;
 }
 
 /** Éléments masqués d'une expérience qui citent justement une exigence. */

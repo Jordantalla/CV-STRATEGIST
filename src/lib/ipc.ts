@@ -548,14 +548,64 @@ const cvStateSchema: z.ZodType<CvSaveInput> = z.object({
   ),
 });
 
-const versionSchema = versionSummarySchema.extend({ state: cvStateSchema, render: renderDataSchema });
+/** Importance d'une exigence dans l'offre. */
+export const IMPORTANCES = ["mandatory", "desired", "complementary", "to_confirm"] as const;
+
+/** Rapport ATS (§7.5), recalculé dans l'éditeur et figé avec chaque version (L21). */
+const atsFindingSchema = z.object({
+  /** Identifiant stable de la règle (tests, regroupement). */
+  rule: z.string(),
+  severity: z.enum(["blocking", "warning", "suggestion"]),
+  category: z.enum(["contacts", "sections", "titles", "dates", "layout", "text", "writing"]),
+  /** Ce qui ne va pas, en clair, puis ce que l'utilisateur peut faire. */
+  message: z.string(),
+  action: z.string(),
+  /** Rubrique concernée, pour y mener l'utilisateur. */
+  section: z.enum(CV_SECTION_KINDS).optional(),
+});
+export type AtsFinding = z.infer<typeof atsFindingSchema>;
+const atsKeywordSchema = z.object({
+  term: z.string(),
+  importance: z.enum(IMPORTANCES),
+  /** Écrit sur le CV ; sinon : prouvé par le profil, déclaré sans preuve, ou manque réel. */
+  state: z.enum(["present", "justified", "unproven", "absent"]),
+  /** Pour un terme écrit : vide si le profil le prouve, sinon ce qui manque. */
+  reason: z.string(),
+  proofs: z.array(z.string()),
+});
+export type AtsKeyword = z.infer<typeof atsKeywordSchema>;
+const atsReportSchema = z.object({
+  structure: z.object({
+    score: z.number(),
+    findings: z.array(atsFindingSchema),
+    /** `shown` : cochée et non vide ; `conventional` : titre reconnu. */
+    sections: z.array(z.object({ kind: z.enum(CV_SECTION_KINDS), title: z.string(), shown: z.boolean(), conventional: z.boolean() })),
+    /** Le texte extrait du PDF a été contrôlé (relecture faite). */
+    textChecked: z.boolean(),
+  }),
+  /** `null` : pas d'offre, ou aucun terme comparable. `reachable` : avec les termes que le profil prouve. */
+  keywords: z.object({ score: z.number(), reachable: z.number(), terms: z.array(atsKeywordSchema), skipped: z.array(z.string()) }).nullable(),
+  /** Score `null` : aucun texte à lire. */
+  writing: z.object({ score: z.number().nullable(), findings: z.array(atsFindingSchema) }),
+  offer: z.object({ title: z.string(), stale: z.boolean() }).nullable(),
+});
+export type AtsReport = z.infer<typeof atsReportSchema>;
+
+const versionSchema = versionSummarySchema.extend({
+  state: cvStateSchema,
+  render: renderDataSchema,
+  /** `null` : version enregistrée avant L21. */
+  // Un rapport que cette version de l'application ne sait pas lire ne doit pas
+  // empêcher d'ouvrir le CV figé : il est traité comme absent.
+  report: atsReportSchema.nullable().catch(null),
+});
 export type CvVersion = z.infer<typeof versionSchema>;
 
 export const cvVersions = {
   list: (cvId: string) => call("cv_version_list", z.array(versionSummarySchema), { cvId }),
   /** Fige le CV tel qu'il est enregistré, avec son contenu résolu `render`. */
-  create: (cvId: string, label: string, render: CvRenderData) =>
-    call("cv_version_create", versionSummarySchema, { cvId, input: { label, render } }),
+  create: (cvId: string, label: string, render: CvRenderData, report: AtsReport) =>
+    call("cv_version_create", versionSummarySchema, { cvId, input: { label, render, report } }),
   get: (id: string) => call("cv_version_get", versionSchema, { id }),
   remove: (id: string) => call("cv_version_delete", z.null(), { id }),
 };
@@ -691,7 +741,6 @@ export const REQUIREMENT_CATEGORIES = [
   "skill", "tool", "technology", "certification", "degree", "experience", "language", "quality", "mission",
 ] as const;
 export type RequirementCategory = (typeof REQUIREMENT_CATEGORIES)[number];
-export const IMPORTANCES = ["mandatory", "desired", "complementary", "to_confirm"] as const;
 export type Importance = (typeof IMPORTANCES)[number];
 
 const requirementSchema = z.object({

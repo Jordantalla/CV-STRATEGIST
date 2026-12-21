@@ -2,7 +2,7 @@ import { Eye, History, RotateCcw, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
-import { cvVersions, VERSION_LABEL_MAX, VERSIONS_MAX, type CvRenderData, type CvVersion, type CvVersionSummary } from "../../lib/ipc";
+import { cvVersions, VERSION_LABEL_MAX, VERSIONS_MAX, type AtsReport, type CvRenderData, type CvVersion, type CvVersionSummary } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { TextField } from "../../ui/Field";
 import { Section } from "../../ui/Layout";
@@ -19,6 +19,7 @@ type List = { kind: "loading" } | { kind: "ready"; items: CvVersionSummary[] } |
 export function CvVersions({
   cvId,
   render,
+  report,
   saved,
   suggestion,
   viewingId,
@@ -29,6 +30,8 @@ export function CvVersions({
   cvId: string;
   /** Contenu résolu actuel : figé dans la version. */
   render: CvRenderData | null;
+  /** Contrôle ATS de ce contenu, gardé avec la version. */
+  report: () => AtsReport;
   /** Le CV affiché est entièrement enregistré (sinon la version ne refléterait pas l'écran). */
   saved: boolean;
   suggestion: string;
@@ -82,7 +85,7 @@ export function CvVersions({
     setLabelError(null);
     setCreating(true);
     try {
-      const v = await cvVersions.create(cvId, label, render);
+      const v = await cvVersions.create(cvId, label, render, report());
       setLabel("");
       await refresh();
       announce(`Version « ${v.label} » enregistrée.`);
@@ -130,7 +133,7 @@ export function CvVersions({
       id="cv-versions"
       title="Versions enregistrées"
       description={
-        "Une version fige ce CV tel qu'il est : contenu, ordre et mise en page. Elle ne change plus, même si vous modifiez le profil ou le CV. Gardez-en une pour chaque candidature envoyée."
+        "Une version fige ce CV tel qu'il est : contenu, ordre, mise en page et contrôle ATS. Elle ne change plus, même si vous modifiez le profil ou le CV. Gardez-en une pour chaque candidature envoyée."
       }
     >
       <div className="flex flex-col gap-4">

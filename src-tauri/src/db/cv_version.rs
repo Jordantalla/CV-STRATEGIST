@@ -19,6 +19,7 @@ pub const VERSIONS_MAX: i64 = 100;
 /// Taille maximale du contenu résolu sérialisé (mêmes limites que la migration 0009).
 const RENDER_BYTES_MAX: usize = 1_048_576;
 const STATE_BYTES_MAX: usize = 262_144;
+const REPORT_BYTES_MAX: usize = 262_144;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -41,6 +42,8 @@ pub struct CvVersion {
     /// Contenu figé, rendu tel quel (aperçu, export, relecture ATS) : le JSON
     /// reçu à l'enregistrement, validé contre `CvRenderData`, rendu à l'identique.
     pub render: serde_json::Value,
+    /// Rapport ATS de ce moment-là (L21) ; `None` pour une version plus ancienne.
+    pub report: Option<serde_json::Value>,
 }
 
 /// Demande d'enregistrement : non fiable tant que `validate` n'a pas réussi.
@@ -50,12 +53,17 @@ pub struct CvVersionInput {
     pub label: String,
     /// Forme de `CvRenderData` ; gardé tel quel pour être rendu à l'identique.
     pub render: serde_json::Value,
+    /// Affiché tel quel, jamais interprété ici : seules sa forme (un objet) et
+    /// sa taille sont vérifiées. L'interface contrôle le détail à la lecture.
+    #[serde(default)]
+    pub report: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone)]
 pub struct ValidVersion {
     label: String,
     render: String,
+    report: Option<String>,
 }
 
 impl CvVersionInput {
@@ -68,7 +76,14 @@ impl CvVersionInput {
         if render.len() > RENDER_BYTES_MAX {
             return Err(AppError::Validation { field: "render", code: "too_long" });
         }
-        Ok(ValidVersion { label, render })
+        if self.report.as_ref().is_some_and(|r| !r.is_object()) {
+            return Err(AppError::Validation { field: "report", code: "invalid" });
+        }
+        let report = self.report.map(|r| r.to_string());
+        if report.as_ref().is_some_and(|r| r.len() > REPORT_BYTES_MAX) {
+            return Err(AppError::Validation { field: "report", code: "too_long" });
+        }
+        Ok(ValidVersion { label, render, report })
     }
 }
 
@@ -102,8 +117,8 @@ pub fn create(conn: &mut Connection, cv_id: &Uuid, input: ValidVersion) -> Resul
     }
     let id = Uuid::now_v7().to_string();
     tx.execute(
-        "INSERT INTO cv_version (id, cv_id, label, state, render) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![id, cv.id, input.label, state, input.render],
+        "INSERT INTO cv_version (id, cv_id, label, state, render, report) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![id, cv.id, input.label, state, input.render, input.report],
     )?;
     let summary = tx.query_row("SELECT id, cv_id, label, created_at FROM cv_version WHERE id = ?1", [&id], |r| {
         Ok(CvVersionSummary { id: r.get(0)?, cv_id: r.get(1)?, label: r.get(2)?, created_at: r.get(3)? })
@@ -113,14 +128,15 @@ pub fn create(conn: &mut Connection, cv_id: &Uuid, input: ValidVersion) -> Resul
 }
 
 pub fn get(conn: &Connection, id: &Uuid) -> Result<CvVersion, AppError> {
-    let row: Option<(String, String, String, String, String, String)> = conn
+    type Row = (String, String, String, String, String, String, Option<String>);
+    let row: Option<Row> = conn
         .query_row(
-            "SELECT id, cv_id, label, created_at, state, render FROM cv_version WHERE id = ?1",
+            "SELECT id, cv_id, label, created_at, state, render, report FROM cv_version WHERE id = ?1",
             [id.to_string()],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
         )
         .optional()?;
-    let (id, cv_id, label, created_at, state, render) = row.ok_or(AppError::NotFound)?;
+    let (id, cv_id, label, created_at, state, render, report) = row.ok_or(AppError::NotFound)?;
     let parse_err = |what: &str| {
         log::error!("version de CV illisible ({what})");
         AppError::Storage
@@ -135,6 +151,7 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<CvVersion, AppError> {
             .ok()
             .filter(|v| serde_json::from_value::<CvRenderData>(v.clone()).is_ok())
             .ok_or_else(|| parse_err("rendu"))?,
+        report: report.map(|r| serde_json::from_str(&r)).transpose().map_err(|_| parse_err("rapport"))?,
     })
 }
 
@@ -167,7 +184,7 @@ mod tests {
     }
 
     fn version(label: &str, name: &str) -> ValidVersion {
-        CvVersionInput { label: label.into(), render: render(name) }.validate().unwrap()
+        CvVersionInput { label: label.into(), render: render(name), report: None }.validate().unwrap()
     }
 
     #[test]
@@ -196,6 +213,25 @@ mod tests {
     }
 
     #[test]
+    fn rapport_ats_fige_avec_la_version_ou_absent() {
+        let mut conn = open_in_memory();
+        let id = new_cv(&mut conn, "CV");
+        let input = |report| CvVersionInput { label: "v".into(), render: render("Camille Exemple"), report };
+        let report = json!({ "structure": { "score": 92 }, "offer": null });
+        let saved = create(&mut conn, &id, input(Some(report.clone())).validate().unwrap()).unwrap();
+        let read = |conn: &Connection, id: &str| get(conn, &parse_id(id).unwrap()).unwrap().report;
+        assert_eq!(read(&conn, &saved.id), Some(report));
+        assert!(conn.execute("UPDATE cv_version SET report = NULL", []).is_err(), "figé comme le reste");
+        // Demande sans rapport (nom absent) et version d'avant L21.
+        let without = create(&mut conn, &id, version("sans", "Camille Exemple")).unwrap();
+        assert_eq!(read(&conn, &without.id), None);
+
+        let refused = |r| input(Some(r)).validate().unwrap_err();
+        assert_eq!(refused(json!([1])), AppError::Validation { field: "report", code: "invalid" });
+        assert_eq!(refused(json!({ "x": "y".repeat(REPORT_BYTES_MAX) })), AppError::Validation { field: "report", code: "too_long" });
+    }
+
+    #[test]
     fn liste_supprime_et_disparait_avec_le_cv() {
         let mut conn = open_in_memory();
         let id = new_cv(&mut conn, "CV A");
@@ -221,16 +257,16 @@ mod tests {
 
     #[test]
     fn refuse_un_nom_ou_un_contenu_invalide_et_borne_le_nombre() {
-        let label = |l: &str| CvVersionInput { label: l.into(), render: render("Camille Exemple") }.validate().unwrap_err();
+        let label = |l: &str| CvVersionInput { label: l.into(), render: render("Camille Exemple"), report: None }.validate().unwrap_err();
         assert_eq!(label("   "), AppError::Validation { field: "label", code: "required" });
         assert_eq!(label(&"x".repeat(LABEL_MAX + 1)), AppError::Validation { field: "label", code: "too_long" });
         // Contenu de rendu vérifié comme pour l'aperçu (ici : nom absent).
-        assert!(CvVersionInput { label: "v".into(), render: render("") }.validate().is_err());
+        assert!(CvVersionInput { label: "v".into(), render: render(""), report: None }.validate().is_err());
         // Forme invalide (champ inconnu dans le rendu) et champ inconnu dans la demande : refusés.
         let mut odd = render("Camille Exemple");
         odd["layout"]["lineHeight"] = json!(2);
         assert_eq!(
-            CvVersionInput { label: "v".into(), render: odd }.validate().unwrap_err(),
+            CvVersionInput { label: "v".into(), render: odd, report: None }.validate().unwrap_err(),
             AppError::Validation { field: "render", code: "invalid" }
         );
         assert!(serde_json::from_value::<CvVersionInput>(json!({ "label": "v", "render": render("a"), "state": {} })).is_err());

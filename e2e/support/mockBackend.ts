@@ -85,7 +85,7 @@ export class MockBackend {
   /** Format du dernier fichier exporté (L10). */
   lastExport: "pdf" | "docx" | null = null;
   /** Versions figées (L9) : jamais modifiées, supprimées avec leur CV. */
-  versions: Array<{ id: string; cvId: string; label: string; createdAt: string; state: Record<string, unknown>; render: unknown }> = [];
+  versions: Array<{ id: string; cvId: string; label: string; createdAt: string; state: Record<string, unknown>; render: unknown; report: unknown }> = [];
 
   static emptyProfile(): Record<string, unknown> {
     const contacts = Object.fromEntries(
@@ -497,7 +497,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
     });
     this.on("cv_version_create", (args) => {
       const cv = findCv(args.cvId);
-      const input = args.input as { label: string; render: unknown };
+      const input = args.input as { label: string; render: unknown; report?: unknown };
       if (!input.label.trim()) throw new IpcError({ kind: "validation", field: "label", code: "required" });
       if (input.label.trim().length > 80) throw new IpcError({ kind: "validation", field: "label", code: "too_long" });
       const v = {
@@ -507,6 +507,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         createdAt: `2026-12-19T0${Math.min(9, this.versions.length)}:30:00.000Z`,
         state: structuredClone(stateOf(cv)),
         render: structuredClone(input.render),
+        report: structuredClone(input.report) ?? null,
       };
       this.versions.push(v);
       return summary(v);

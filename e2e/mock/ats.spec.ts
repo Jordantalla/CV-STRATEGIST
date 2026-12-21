@@ -14,14 +14,14 @@ async function openReport(page: Page, backend: MockBackend) {
 test("contrôle ATS : score de structure, problèmes classés, rubriques détectées, mention", async ({ page, backend }) => {
   const report = await openReport(page, backend);
   await expect(report.getByText(/ne peut pas garantir le passage de tous les ATS/)).toBeVisible();
-  await expect(report.getByText("Mots-clés")).toBeVisible();
+  await expect(report.getByText("Non évalués : aucune offre choisie.")).toBeVisible();
   // Profil fictif : pas de téléphone, pas de formation, expérience sans date ; rien de bloquant.
   await expect(report.getByRole("heading", { name: /Problèmes bloquants/ })).toHaveCount(0);
   await expect(report.getByText("Aucun numéro de téléphone n'est affiché.")).toBeVisible();
   await expect(report.getByText(/Sans date dans « Expérience professionnelle » : « Technicien support »/)).toBeVisible();
   await expect(report.getByText(/La rubrique « Formation » est cochée mais vide/)).toHaveCount(0);
   await expect(report.getByText("Aucune formation n'apparaît sur le CV.")).toBeVisible();
-  await expect(report.getByText(/^\d+ \/ 100$/)).toBeVisible();
+  await expect(report.getByText(/^\d+ \/ 100$/)).toHaveCount(2);
   await expect(report.getByText(/Le texte extrait du PDF n'est pas encore contrôlé/)).toBeVisible();
   await report.getByText(/Rubriques détectées/).click();
   await expect(report.getByText("« Expérience professionnelle » — titre usuel, reconnu")).toBeVisible();

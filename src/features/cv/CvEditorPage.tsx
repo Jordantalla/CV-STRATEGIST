@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Check, Copy, GripVertical, Plus, Redo2, Undo2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { cvHref, goTo, hrefOf, matchHref } from "../../app/routing";
 import { useLeaveGuard } from "../../app/useRoute";
 import {
@@ -37,14 +37,17 @@ import { exportStem } from "../../core/cv/exportName";
 import { hasEmptyText, OWN_TEXT_MAX, setItemText, setOwnText, staleTexts } from "../../core/cv/ownTexts";
 import { restoreVersion, suggestedLabel, versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
-import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type CvDocument, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
+import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type AtsReport, type CvDocument, type CvRenderData, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { CheckboxField, SelectField, TextField } from "../../ui/Field";
 import { PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { PreviewPages, PreviewStatus, useCvPreview } from "../preview/CvPreview";
+import { buildReport } from "../../core/ats/report";
+import { thisMonth } from "../../core/import/dates";
 import { CvExport } from "../preview/CvChecks";
+import { useOfferCheck } from "../preview/useOfferCheck";
 import { loadProfileData } from "../profile/profileData";
 import { CV_TITLE_MAX } from "./CvListPage";
 import { CvVersions } from "./CvVersions";
@@ -200,6 +203,14 @@ function Editor({
   const [viewing, setViewing] = useState<CvVersion | null>(null);
   const shown = viewing ? viewing.render : name ? render : null;
   const preview = useCvPreview(shown);
+  const offers = useOfferCheck(offer?.id ?? null);
+  // Dernier contrôle affiché : enregistré avec la version s'il porte bien sur ce contenu (il tient alors compte du PDF relu).
+  const checked = useRef<{ data: CvRenderData; report: AtsReport } | null>(null);
+  const onReport = useCallback((data: CvRenderData, report: AtsReport) => {
+    checked.current = { data, report };
+  }, []);
+  const reportNow = () =>
+    checked.current?.data === render ? checked.current.report : buildReport({ draft, render, profile: data, review: offers.review, now: thisMonth() });
   const [restored, setRestored] = useState<{ message: string; draft: CvDraft } | null>(null);
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
@@ -420,6 +431,7 @@ function Editor({
             <CvVersions
               cvId={id}
               render={name ? render : null}
+              report={reportNow}
               saved={autosave.status.kind === "saved"}
               suggestion={suggestedLabel(target?.title)}
               viewingId={viewing?.id ?? null}
@@ -565,6 +577,10 @@ function Editor({
                     pageCount={preview.kind === "ready" ? preview.preview.stats.pageCount : null}
                     fileStem={exportStem(shown.person.name, viewing ? viewing.state.title : draft.title, viewing?.label)}
                     editable={!viewing}
+                    profile={data}
+                    offers={offers}
+                    frozen={viewing?.report ?? null}
+                    onReport={onReport}
                   >
                     <PreviewPages state={preview} />
                   </CvExport>

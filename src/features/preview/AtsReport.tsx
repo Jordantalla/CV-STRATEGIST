@@ -1,10 +1,14 @@
 import { CircleAlert, Lightbulb, OctagonX } from "lucide-react";
 import type { ReactNode } from "react";
-import type { AtsAudit, Finding, Severity } from "../../core/ats/structure";
+import { allFindings } from "../../core/ats/report";
+import type { Finding, Severity } from "../../core/ats/structure";
 import { SECTION_LABEL } from "../../core/cv/resolve";
+import type { AtsReport as Report } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
 import { AtsReadback, type Readback } from "./AtsReadback";
+import { KeywordReport, OfferPicker } from "./KeywordReport";
+import type { OfferCheck } from "./useOfferCheck";
 
 const GROUPS: { severity: Severity; title: string; icon: ReactNode }[] = [
   { severity: "blocking", title: "Problèmes bloquants", icon: <OctagonX aria-hidden="true" className="size-4 shrink-0 text-danger" /> },
@@ -32,24 +36,31 @@ function goTo(id: string) {
 }
 
 /**
- * Contrôle ATS de base (L12, D-027) : score de structure, problèmes classés
- * par gravité avec l'action à mener, rubriques détectées, et relecture du PDF
+ * Contrôle ATS (L12, L21, D-027, D-037) : trois scores séparés, mots-clés de
+ * l'offre, problèmes classés par gravité avec l'action à mener, rubriques détectées, et relecture du PDF
  * comme un ATS. Diagnostic de qualité, jamais une garantie (§7.5).
  */
 export function AtsReport({
-  audit,
+  report,
+  frozen,
+  offers,
   readback,
   stale,
   editable,
 }: {
-  audit: AtsAudit;
+  report: Report;
+  /** Rapport gardé avec une version : il ne se recalcule pas. */
+  frozen: boolean;
+  offers: OfferCheck;
   readback: Readback;
   /** Le CV a changé depuis la dernière relecture : son résultat n'est plus compté. */
   stale: boolean;
   /** Les liens « Aller à » ne servent que sur le CV en cours (pas sur une version figée). */
   editable: boolean;
 }) {
-  const count = (s: Severity) => audit.findings.filter((f) => f.severity === s).length;
+  const { structure: audit, keywords, writing, offer } = report;
+  const findings = allFindings(report);
+  const count = (s: Severity) => findings.filter((f) => f.severity === s).length;
   const counts = [
     count("blocking") && plural(count("blocking"), "problème bloquant", "problèmes bloquants"),
     count("warning") && plural(count("warning"), "avertissement", "avertissements"),
@@ -66,6 +77,8 @@ export function AtsReport({
         prédit pas une embauche.
       </p>
 
+      {frozen && <Notice tone="info">Rapport enregistré avec cette version : il ne change plus, même si vous modifiez votre profil ou l'offre.</Notice>}
+      {!frozen && !editable && <Notice tone="info">Version enregistrée sans rapport : il est calculé maintenant, avec votre profil actuel.</Notice>}
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="font-semibold">Structure</dt>
         <dd>
@@ -73,23 +86,44 @@ export function AtsReport({
           <span className="text-ink-muted"> — coordonnées, rubriques, titres, dates, mise en page{audit.textChecked ? ", texte extrait" : ""}</span>
         </dd>
         <dt className="font-semibold">Mots-clés</dt>
-        <dd className="text-ink-muted">Non évalués : ils demandent une offre d'emploi analysée (phase suivante).</dd>
+        <dd>
+          {keywords ? (
+            <>
+              <span className="font-semibold tabular-nums">{keywords.score} / 100</span>
+              <span className="text-ink-muted"> — termes de l'offre écrits sur le CV</span>
+            </>
+          ) : (
+            <span className="text-ink-muted">{offer ? "Non évalués : aucun terme comparable dans l'offre." : "Non évalués : aucune offre choisie."}</span>
+          )}
+        </dd>
         <dt className="font-semibold">Rédaction</dt>
-        <dd className="text-ink-muted">Non évaluée pour l'instant (orthographe et formulations : lot ultérieur).</dd>
+        <dd>
+          {writing.score === null ? (
+            <span className="text-ink-muted">Non évaluée : aucune phrase à relire sur ce CV.</span>
+          ) : (
+            <>
+              <span className="font-semibold tabular-nums">{writing.score} / 100</span>
+              <span className="text-ink-muted"> — répétitions, longueurs, ponctuation. L'orthographe et la grammaire ne sont pas vérifiées : relisez-vous.</span>
+            </>
+          )}
+        </dd>
       </dl>
 
+      {!frozen && <OfferPicker check={offers} />}
+      {offer && <KeywordReport keywords={keywords} offer={offer} />}
+
       <p role="status" className="font-semibold">
-        {counts.length > 0 ? `${counts.join(", ")}.` : "Aucun problème de structure détecté."}
+        {counts.length > 0 ? `${counts.join(", ")}.` : "Aucun problème de structure ni de rédaction détecté."}
       </p>
       {!audit.textChecked && (
         <Notice tone="info">
-          {stale ? "Le CV a changé depuis la dernière relecture : " : "Le texte extrait du PDF n'est pas encore contrôlé : "}
-          relisez le PDF comme un ATS pour compléter le diagnostic.
+          {frozen ? "Le texte extrait du PDF n'avait pas été contrôlé à l'enregistrement : " : stale ? "Le CV a changé depuis la dernière relecture : " : "Le texte extrait du PDF n'est pas encore contrôlé : "}
+          relisez le PDF comme un ATS pour {frozen ? "le vérifier maintenant" : "compléter le diagnostic"}.
         </Notice>
       )}
 
       {GROUPS.map(({ severity, title, icon }) => {
-        const list = audit.findings.filter((f) => f.severity === severity);
+        const list = findings.filter((f) => f.severity === severity);
         if (list.length === 0) return null;
         return (
           <div key={severity} className="flex flex-col gap-2">

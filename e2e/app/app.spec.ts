@@ -283,7 +283,7 @@ test("rendu Typst réel dans l'éditeur : saut de page, débordement et page peu
   await expect(render.getByText(/Texte lisible : \d+ éléments retrouvés dans l'ordre, accents et liens intacts\./)).toBeVisible();
   // Contrôle ATS (L12) : la relecture du vrai PDF Typst complète le diagnostic, sans problème de texte.
   const ats = page.getByRole("region", { name: "Contrôle ATS" });
-  await expect(ats.getByText(/\d+ \/ 100/)).toBeVisible();
+  await expect(ats.getByText(/\d+ \/ 100/).first()).toBeVisible();
   await expect(ats.getByText(/mise en page, texte extrait/)).toBeVisible();
   await expect(ats.getByText(/mal lus dans le PDF|lus dans le désordre|pas lisibles en première page/)).toHaveCount(0);
 
@@ -580,6 +580,21 @@ test("CV ciblé : créé depuis l'offre dans SQLite avec le contenu retenu", asy
   const cv = (await invoke("cv_get", { id })) as Cv;
   expect(cv.offer?.id).toBe(offer?.id);
   expect(cv.sections.filter((s) => s.entries.length > 0).map((s) => [s.kind, s.entries.length])).toEqual([["experience", 1]]);
+
+  // Contrôle face à l'offre (L21), puis rapport figé avec la version dans SQLite.
+  const ats = page.getByRole("region", { name: "Contrôle ATS" });
+  await expect(ats.getByLabel("Comparer à l'offre")).toHaveValue(offer?.id ?? "");
+  await expect(ats.getByRole("list", { name: "À justifier d'abord" })).toContainText("Zorglub");
+  const versions = section(page, "Versions enregistrées");
+  await versions.getByLabel("Nom de la version").fill("Version contrôlée");
+  await versions.getByRole("button", { name: "Enregistrer une version" }).click();
+  await expect(versions.getByRole("listitem")).toHaveCount(1);
+  const [version] = (await invoke("cv_version_list", { cvId: id })) as Array<{ id: string }>;
+  const { report } = (await invoke("cv_version_get", { id: version?.id })) as { report: { offer: { title: string }; keywords: { score: number; terms: Array<{ term: string; state: string }> } } };
+  expect(report.offer.title).toBe(offer?.title);
+  expect(report.keywords.terms.find((t) => t.term === "Zorglub")?.state).toBe("unproven");
+  await versions.getByRole("button", { name: "Afficher la version Version contrôlée" }).click();
+  await expect(ats.getByText(/Rapport enregistré avec cette version/)).toBeVisible();
 });
 
 test("suppression totale : refusée sans le mot exact, puis base vide et clé effacée du coffre", async ({ app }) => {

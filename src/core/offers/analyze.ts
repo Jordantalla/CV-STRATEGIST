@@ -228,6 +228,23 @@ export function termsIn(text: string, matcher: TermMatcher): string[] {
   return [...new Set(scanTerms(clean, foldSame(clean), matcher).map((h) => h.label))];
 }
 
+/** Nombre de mentions de chaque terme dans un texte. */
+export function countTerms(text: string, matcher: TermMatcher): Map<string, number> {
+  const clean = text.normalize("NFC");
+  const counts = new Map<string, number>();
+  for (const h of scanTerms(clean, foldSame(clean), matcher)) counts.set(h.label, (counts.get(h.label) ?? 0) + 1);
+  return counts;
+}
+
+/** `term` est écrit tel quel dans `text`, pas à l'intérieur d'un autre mot (casse et accents ignorés). */
+export function citesLiterally(text: string, term: string): boolean {
+  const folded = foldSame(text.normalize("NFC"));
+  const t = foldSame(term.normalize("NFC")).trim();
+  const isWord = (c: string | undefined) => c !== undefined && /[a-z0-9]/.test(c);
+  for (let i = folded.indexOf(t); t !== "" && i >= 0; i = folded.indexOf(t, i + 1)) if (!isWord(folded[i - 1]) && !isWord(folded[i + t.length])) return true;
+  return false;
+}
+
 /** Années demandées ; pour « 3 à 5 ans », le minimum. */
 export function yearsIn(label: string): number | null {
   const first = [...foldSame(label).matchAll(YEARS)][0]?.[1];

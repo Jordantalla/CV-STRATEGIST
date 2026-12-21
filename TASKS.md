@@ -412,6 +412,17 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [ ] Réponses aux propositions non conservées si l'on quitte l'écran (une confirmation est demandée) ; pas de comparaison après la création (L22)
 - [ ] Pas encore dans l'application installée (0.2.1)
 
+### L21 — Contrôle ATS avancé
+- [x] Trois notes séparées : structure, mots-clés de l'offre, rédaction
+- [x] Terme absent suggéré seulement si le profil le prouve, avec la preuve ; sinon « à justifier » ou « manque réel » ; terme écrit sans preuve signalé
+- [x] Rédaction par règles : répétitions, longueurs, formules vagues, ponctuation ; orthographe et grammaire annoncées comme non vérifiées
+- [x] Rapport enregistré et figé avec chaque version (migration 15) ; versions plus anciennes toujours lisibles
+- [x] Calcul différé après la saisie : environ 48 ms mesurés sur un CV de 80 missions comparé à 15 termes
+- [x] Tests : Rust 142 · Vitest 366 · e2e simulés 141/141 · e2e application réelle 19/19 · axe 0 violation à trois largeurs · lint, types et Clippy OK
+- [ ] Vraies offres et vrai profil : non testés ; seuils de rédaction à ajuster à l'usage
+- [ ] Offre choisie dans le contrôle non enregistrée avec le CV (sauf CV créé depuis une offre)
+- [ ] Pas encore dans l'application installée (0.2.1)
+
 ### Périmètre après la phase 2 (D-033)
 - [ ] Suivi des candidatures et tableau de bord, sans IA ni Internet : à découper
 - [ ] CV en anglais, textes saisis par l'utilisateur : à découper
