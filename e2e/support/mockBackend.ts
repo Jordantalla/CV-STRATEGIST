@@ -96,7 +96,7 @@ export class MockBackend {
 
   constructor() {
     const now = "2026-12-16T10:00:00Z";
-    this.on("app_info", () => ({ name: "CV Strategist", version: "0.2.0" }));
+    this.on("app_info", () => ({ name: "CV Strategist", version: "0.2.1" }));
     this.on("app_close", () => null);
     this.on("plugin:event|listen", () => 1);
     this.on("job_target_list", () => this.jobTargets);

@@ -9,7 +9,7 @@ base("sans processus natif, l'interface explique comment lancer l'application", 
 test("le canal natif est signalé comme connecté", async ({ page, backend }) => {
   await page.goto("/#/parametres");
   await expect(page.getByText("Connecté")).toBeVisible();
-  await expect(page.getByText("CV Strategist 0.2.0")).toBeVisible();
+  await expect(page.getByText("CV Strategist 0.2.1")).toBeVisible();
   // En développement, React (StrictMode) exécute deux fois les effets.
   expect(backend.callsOf("app_info").length).toBeGreaterThanOrEqual(1);
 });

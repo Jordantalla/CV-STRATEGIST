@@ -6,7 +6,7 @@ CV Strategist sert à préparer plusieurs CV à partir d'un seul profil. Vous sa
 
 Il faut Windows 10 ou 11, 64 bits.
 
-1. Lancez `CV Strategist_0.2.0_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
+1. Lancez `CV Strategist_0.2.1_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
 2. Windows peut afficher « Windows a protégé votre ordinateur » : l'installateur n'est pas signé. Vérifiez que le fichier vient bien de la source prévue, puis cliquez sur **Informations complémentaires** et **Exécuter quand même**. Sur un ordinateur d'entreprise, l'installation peut être bloquée.
 3. Ouvrez **CV Strategist** depuis le menu Démarrer.
 
@@ -38,13 +38,31 @@ Les CV s'enregistrent automatiquement. Le profil, lui, s'enregistre avec son bou
 
 Dans l'écran du CV, **Enregistrer une version** fige son contenu et sa mise en page. Une version ne change plus, même si vous modifiez votre profil. Pour décliner un CV, utilisez plutôt **Dupliquer ce CV**.
 
+## Comparer une offre à votre profil
+
+1. **Ajoutez l'offre** (menu **Offres**) : collez le texte de l'annonce, ou importez un fichier PDF, Word ou texte.
+2. **Vérifiez les exigences** : l'application propose ce que l'offre demande, avec la phrase d'où vient chaque exigence. Corrigez, retirez, ajoutez, puis cliquez sur **Enregistrer la vérification**. L'analyse peut oublier des exigences ou se tromper, surtout hors de l'informatique et de la cybersécurité.
+3. **Comparer à mon profil** montre ce que votre profil couvre :
+
+| Résultat | Signification |
+|---|---|
+| Directe | Votre profil montre où vous l'avez utilisée ou obtenue |
+| Transférable | Vous utilisez un outil ou une méthode proche |
+| Partielle | Connaissance ou niveau limité, formation en cours |
+| À confirmer | Votre profil n'en dit pas assez pour juger |
+| Absente | Aucune trace dans votre profil |
+
+Une compétence sans justificatif reste « à confirmer » : rattachez-la à une expérience ou à un projet dans **Profil → Compétences**. Le rapport ne dit rien de vos chances d'être retenu, et il ne modifie ni votre profil ni vos CV.
+
+Si vous modifiez le texte d'une offre, l'application vous demande de vérifier à nouveau ses exigences.
+
 ## Comprendre le contrôle ATS
 
 Un ATS est un logiciel qui lit et trie les candidatures. Le contrôle vérifie que votre CV est facile à lire pour ce type de logiciel : coordonnées, rubriques, titres, dates, texte du PDF.
 
 - Le **score de structure** part de 100 et baisse à chaque problème trouvé. Ce n'est ni le score d'un ATS réel, ni une chance d'être embauché.
 - **Le logiciel ne peut pas garantir le passage de tous les ATS.** Chaque recruteur utilise ses propres outils et réglages.
-- Les mots-clés d'une offre et la qualité de la rédaction ne sont pas encore évalués.
+- Dans ce contrôle, les mots-clés d'une offre et la qualité de la rédaction ne sont pas encore évalués.
 
 ## Sauvegarder
 
@@ -80,5 +98,6 @@ La restauration **remplace toutes les données actuelles** : elle ne les mélang
 | L'export échoue | Fermez le fichier s'il est ouvert dans Word ou un lecteur PDF, puis réessayez. |
 | Le CV déborde d'une page | Retirez des éléments, ou réduisez les marges, l'espacement ou la taille du texte dans **Mise en page**. |
 | L'import ne trouve pas une information | Regardez dans **Non repris**, puis complétez à la main. |
+| Une exigence de l'offre n'est pas trouvée | Regardez dans **Phrases à relire**, ou cliquez sur **Ajouter une exigence**. Vos ajouts sont reconnus dans les offres suivantes. |
 
 Les licences des composants utilisés sont dans `LICENCES-TIERS.txt`, dans le dossier d'installation.

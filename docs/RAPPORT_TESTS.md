@@ -1,19 +1,19 @@
-# Rapport de tests — version 0.2.0
+# Rapport de tests — version 0.2.1
 
 Exécuté le 21/12/2026 sous Windows 11 Pro (10.0.26300), sur le code livré. Toutes les données de test sont fictives.
 
 ## Conclusion
 
-Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test.** Windows 10 n'a pas été testé.
+Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.2.1 n'est pas signée non plus). La 0.2.1 n'a pas encore été installée. Windows 10 n'a pas été testé.
 
 ## Tests automatisés
 
 | Suite | Commande | Résultat |
 |---|---|---|
-| Règles métier et lecture des fichiers | `npx vitest run` | 240 réussis, 1 ignoré |
-| Processus natif (base, migrations, import, rendu, sauvegarde) | `cargo test --lib` | 125 réussis, 5 ignorés |
-| Parcours dans l'interface, processus natif simulé | `npm run e2e` | 114 réussis |
-| Application réelle, données isolées | `npm run e2e:app` | 15 réussis |
+| Règles métier et lecture des fichiers | `npx vitest run` | 311 réussis, 1 ignoré |
+| Processus natif (base, migrations, import, rendu, sauvegarde) | `cargo test --lib` | 134 réussis, 5 ignorés |
+| Parcours dans l'interface, processus natif simulé | `npm run e2e` | 129 réussis |
+| Application réelle, données isolées | `npm run e2e:app` | 18 réussis |
 | Accessibilité automatique (axe, WCAG A/AA) | comprise dans `npm run e2e` | 0 violation |
 | Lint, types, Clippy | `npm run lint`, `npm run typecheck`, `cargo clippy` | 0 erreur |
 
@@ -23,8 +23,19 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 
 | Fichier | Taille | SHA-256 |
 |---|---|---|
-| `CV Strategist_0.2.0_x64-setup.exe` | 13,3 Mio | `5C7760798446CE68590267429ACFACCC74ADD5B95AE2C46F8B75F0125108A59F` |
-| `CV Strategist_0.2.0_x64_fr-FR.msi` | 18,2 Mio | `77A63FC8FD3597DE6F11D8F7C92F5DBBD4DAC757BBF3C031605D6D61CF724E06` |
+| `CV Strategist_0.2.1_x64-setup.exe` | 13,4 Mio | `52DEB9D634F702078D86BA5F01297BDA667843737DAA4D2BF2AFA41F58F38578` |
+| `CV Strategist_0.2.1_x64_fr-FR.msi` | 18,3 Mio | `16A16719AE1DB94BE29DD44C762B92E23A4D6737D41BDFEDD2678FCAFD077E5E` |
+
+### Version 0.2.1
+
+| Vérification | Résultat |
+|---|---|
+| Contenu du MSI, extrait sans installation | ✅ exécutable 0.2.1 et licences ; variables d'isolement des tests absentes |
+| Même code et interface intégrée, exécutable de développement, données isolées | ✅ base au format de la 0.2.0 : copie automatique, puis migrations 10 et 11 ; objectif conservé |
+| Ajout d'une offre, vérification des exigences, correspondance | ✅ dans ce même exécutable |
+| Installation, lancement de l'exécutable livrable, contenu du NSIS | ⏳ non faits |
+
+### Version 0.2.0
 
 Windows 11 vierge (Windows Sandbox 10.0.26100, sans réseau) :
 
@@ -50,7 +61,7 @@ Ce poste accepte l'application non signée ; cela ne dit rien des autres. La con
 
 ## Vulnérabilités connues des dépendances
 
-Recherche du 21/12/2026. Elle ne couvre que les failles publiées à cette date.
+Recherche du 21/12/2026, faite pour la 0.2.0 ; les dépendances de la 0.2.1 sont identiques. Elle ne couvre que les failles publiées à cette date.
 
 | Outil | Résultat |
 |---|---|
@@ -77,7 +88,7 @@ Recherche du 21/12/2026. Elle ne couvre que les failles publiées à cette date.
 | 8 | Aperçu fidèle à l'export | ✅ même moteur pour le PDF ; le Word est proche, pas identique |
 | 9, 10 | PDF sélectionnable, Word modifiable | ✅ |
 | 11 | Problèmes de mise en page détectés | ✅ |
-| 12, 13 | Analyse des offres, correspondance | ⏳ phase 2 |
+| 12, 13 | Analyse des offres, correspondance | ✅ par règles, textes fictifs seulement ; score à venir |
 | 14 | Propositions de l'IA à valider | ⏳ phase IA |
 | 15, 16 | Sans IA, données locales | ✅ |
 | 17 | Pas de perte de données en cas d'erreur | ✅ cas testés : échec d'enregistrement, fermeture immédiate, restauration en échec ou interrompue, base illisible |
@@ -85,6 +96,8 @@ Recherche du 21/12/2026. Elle ne couvre que les failles publiées à cette date.
 
 ## Non vérifié
 
+- **Installation de la 0.2.1 par-dessus la 0.2.0** : non faite ; la mise à niveau de la base a été vérifiée avec une base fictive presque vide.
+- **Analyse et correspondance avec de vraies offres** : seulement des textes fictifs, surtout en informatique et cybersécurité.
 - **Installation de la 0.2.0 par-dessus une 0.1.0 encore installée** : seule la mise à niveau de sa base a été vérifiée, avec une base vide ; les tests Rust couvrent une base remplie.
 - Lecteur d'écran réel, zoom du texte à 200 % : l'accessibilité n'est vérifiée qu'automatiquement et au clavier.
 - Ouverture des fichiers Word dans LibreOffice et Google Docs.

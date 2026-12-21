@@ -2,7 +2,7 @@
 
 Application de bureau Windows pour concevoir, adapter et optimiser ses CV à partir d'un **profil maître**, sans jamais inventer d'information. Local-first, IA facultative.
 
-> **État :** version 0.2.0, Phase 1 (MVP) terminée : profil, CV, import, export, contrôle ATS de base et sauvegarde. L'analyse des offres et l'IA (phases suivantes) ne sont pas encore là.
+> **État :** version 0.2.1. Phase 1 (MVP) terminée : profil, CV, import, export, contrôle ATS de base et sauvegarde. Phase 2 en cours : offres, exigences et correspondance avec le profil sont là ; le score, le CV ciblé et l'IA viendront ensuite.
 
 ## Documents
 
