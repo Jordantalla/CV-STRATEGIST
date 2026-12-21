@@ -328,7 +328,7 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 
 ## D-029 — Livraison 0.2.0 : fermeture sans perte, démarrage expliqué, licences tierces installées (21/12/2026)
 
-**Statut :** validée (L14), sauf l'exception MPL-2.0, **à confirmer par le porteur du projet**.
+**Statut :** validée (L14) ; exception MPL-2.0 acceptée par le porteur du projet le 21/12/2026.
 
 **Décision :**
 - **Fermeture de la fenêtre** (`src/app/closing.ts`) : la modification en attente est enregistrée avant de fermer (3 s au plus) ; si c'est impossible, ou si un formulaire n'est pas enregistré, l'application demande confirmation. La fermeture passe par la commande `app_close` plutôt que par une permission générale accordée au frontend.
