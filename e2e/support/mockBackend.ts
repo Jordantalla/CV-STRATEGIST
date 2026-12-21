@@ -388,6 +388,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         title,
         targetId: input.targetId,
         template,
+        texts: { headline: null, summary: null },
         layout: { fontSize: 10.5, marginMm: 18, accent: "#1f4e79", bodyFont: "sans", spacing: "normal", maxPages: template === "junior" ? 1 : 2 },
         contacts: ["email", "phone", "city", "linkedin"],
         sections: [...SECTIONS].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)).map(([kind, sectionTitle]) => ({
@@ -397,7 +398,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
           pageBreakBefore: false,
           entries:
             input.start === "full"
-              ? entriesOf(kind).map(([sourceType, sourceId]) => ({ id: `entree-${++n}`, sourceType, sourceId, hiddenItems: [] }))
+              ? entriesOf(kind).map(([sourceType, sourceId]) => ({ id: `entree-${++n}`, sourceType, sourceId, hiddenItems: [], itemTexts: [] }))
               : [],
         })),
         createdAt: now,
@@ -428,6 +429,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         targetId: input.targetId,
         template: input.template,
         layout: { ...layout },
+        texts: input.texts,
         contacts: input.contacts,
         sections: input.sections.map((s) => ({ ...s, title: s.title.trim(), entries: s.entries.map((e) => ({ id: `entree-${++n}`, ...e })) })),
         updatedAt: "2026-12-18T09:30:00.000Z",
@@ -446,13 +448,14 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
       targetId: cv.targetId,
       template: cv.template,
       layout: cv.layout,
+      texts: cv.texts,
       contacts: cv.contacts,
       sections: cv.sections.map((s) => ({
         kind: s.kind,
         title: s.title,
         included: s.included,
         pageBreakBefore: s.pageBreakBefore,
-        entries: (s.entries as Array<Record<string, unknown>>).map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: e.hiddenItems })),
+        entries: (s.entries as Array<Record<string, unknown>>).map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: e.hiddenItems, itemTexts: e.itemTexts })),
       })),
     });
     this.on("cv_duplicate", (args) => {

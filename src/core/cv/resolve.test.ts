@@ -125,6 +125,7 @@ const draft = (sections: Partial<Record<CvDraft["sections"][number]["kind"], { i
   targetId: null,
   template: "ats_minimal",
   layout: defaultLayout("ats_minimal"),
+  texts: { headline: null, summary: null },
   contacts: ["email", "city", "country", "linkedin"],
   sections: (["summary", "experience", "education", "projects", "certifications", "skills", "languages"] as const).map((kind) => ({
     kind,
@@ -139,6 +140,7 @@ const e = (sourceType: CvDraft["sections"][number]["entries"][number]["sourceTyp
   sourceType,
   sourceId,
   hiddenItems,
+  itemTexts: [],
 });
 
 describe("sources proposées par rubrique", () => {

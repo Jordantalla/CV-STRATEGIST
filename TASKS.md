@@ -389,6 +389,18 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [ ] Vraies offres et vrai profil : non testés ; les coefficients 3/2/1 et la valeur 0,5 sont des choix à confirmer à l'usage
 - [ ] Pas encore dans l'application installée (0.2.1)
 
+### L19 — Textes propres à un CV
+- [x] Intitulé, présentation et éléments d'expérience adaptables pour un seul CV ; le profil n'est jamais modifié (vérifié par les tests Rust, simulés et sur l'application réelle)
+- [x] Aperçu, versions, duplication et relecture ATS du PDF utilisent le texte retenu ; retour au texte du profil et annulation possibles
+- [x] Profil modifié depuis : signalé en tête du CV et à côté du texte, avec l'ancien texte cité
+- [x] Migration 13 ; versions enregistrées avant L19 toujours lisibles
+- [x] Corrigé au passage : deuxième barre de défilement quand un avertissement est affiché ; bouton de relecture ATS qui débordait à 480 px
+- [x] Tests : Rust 140 · Vitest 325 · e2e simulés 133/133 · e2e application réelle 18/18 · axe 0 violation à trois largeurs · lint, types et Clippy OK
+- [ ] Test « fermeture de la fenêtre » de l'application réelle : un échec isolé, cause non établie ; non reproduit en 12 passages, dont 5 avec le processeur saturé. À surveiller
+- [ ] Export Word et sauvegarde : reçoivent les textes propres par construction (même contenu, copie de toute la base), sans test qui vise ce cas précis
+- [ ] Intitulés et descriptions de projets non adaptables (D-035)
+- [ ] Pas encore dans l'application installée (0.2.1)
+
 ### Périmètre après la phase 2 (D-033)
 - [ ] Suivi des candidatures et tableau de bord, sans IA ni Internet : à découper
 - [ ] CV en anglais, textes saisis par l'utilisateur : à découper

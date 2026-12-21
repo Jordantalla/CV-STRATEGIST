@@ -34,9 +34,10 @@ import type { ProfileData } from "../../core/profile/gaps";
 import { canRedo, canUndo, createHistory, record, redo, undo } from "../../core/cv/history";
 import { CAUTION_NOTICE, templateInfo } from "../../core/cv/templates";
 import { exportStem } from "../../core/cv/exportName";
+import { hasEmptyText, OWN_TEXT_MAX, setItemText, setOwnText, staleTexts } from "../../core/cv/ownTexts";
 import { restoreVersion, suggestedLabel, versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
-import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type CvVersion, type JobTarget } from "../../lib/ipc";
+import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { CheckboxField, SelectField, TextField } from "../../ui/Field";
@@ -49,6 +50,7 @@ import { CV_TITLE_MAX } from "./CvListPage";
 import { CvVersions } from "./CvVersions";
 import { LayoutSettings } from "./LayoutSettings";
 import { TemplatePicker } from "./TemplatePicker";
+import { OwnTextEditor } from "./OwnTextEditor";
 import { useCvAutosave, type SaveStatus } from "./useCvAutosave";
 import { useDragReorder } from "./useDragReorder";
 
@@ -182,7 +184,8 @@ function Editor({
 
   const titleError = draft.title.trim() === "" ? "Donnez un titre à ce CV." : null;
   const emptySectionTitle = draft.sections.some((s) => s.included && s.title.trim() === "");
-  const valid = titleError === null && !emptySectionTitle;
+  const valid = titleError === null && !emptySectionTitle && !hasEmptyText(draft);
+  const stale = staleTexts(draft, data);
 
   const autosave = useCvAutosave(id, initial, draft, valid);
   useLeaveGuard(autosave.unsafe);
@@ -253,7 +256,7 @@ function Editor({
       r.dropped > 0 ? `${r.dropped} élément${r.dropped > 1 ? "s" : ""} supprimé${r.dropped > 1 ? "s" : ""} du profil depuis n'${r.dropped > 1 ? "ont" : "a"} pas été repris` : "",
       r.targetDropped ? "l'objectif visé n'existe plus" : "",
     ].filter(Boolean);
-    const message = `Version « ${version.label} » restaurée : sélection, ordre et mise en page. Le texte est celui du profil actuel.${lost.length ? ` Attention : ${lost.join(" ; ")}.` : ""} Annuler (Ctrl+Z) revient à l'état précédent.`;
+    const message = `Version « ${version.label} » restaurée : sélection, ordre et mise en page. Le texte est celui du profil actuel, sauf les textes propres à ce CV.${lost.length ? ` Attention : ${lost.join(" ; ")}.` : ""} Annuler (Ctrl+Z) revient à l'état précédent.`;
     setRestored({ message, draft: r.draft });
     setAnnounce(message);
   }
@@ -287,7 +290,7 @@ function Editor({
             <a href={hrefOf("profil")} className={LINK}>
               dans le profil
             </a>
-            , ce CV suivra. Chaque modification est enregistrée automatiquement.
+            , ce CV suivra. Un texte adapté ici ne vaut que pour ce CV. Chaque modification est enregistrée automatiquement.
           </>
         }
         actions={
@@ -353,6 +356,12 @@ function Editor({
               )}
             </div>
 
+            {stale.length > 0 && (
+              <Notice tone="warning" variant="block">
+                Votre profil a changé depuis que vous avez écrit certains textes de ce CV : {stale.join(", ")}. Ce CV garde vos textes ; vérifiez-les ci-dessous.
+              </Notice>
+            )}
+
             <Section id="cv-infos" title="Informations générales">
               <div className="flex flex-col gap-4">
                 <TextField
@@ -385,6 +394,16 @@ function Editor({
                   {draft.targetId && !target && <option value={draft.targetId}>Objectif supprimé</option>}
                 </SelectField>
               </div>
+            </Section>
+
+            <Section id="cv-intitule" title="Intitulé sous votre nom" description="Le métier ou le poste annoncé en tête du CV. Restez fidèle à votre parcours : une offre ne change pas un titre obtenu.">
+              <OwnTextEditor
+                label="Intitulé"
+                profileText={data.profile.headline}
+                own={draft.texts.headline}
+                maxLength={OWN_TEXT_MAX.headline}
+                onChange={(own, typing) => update((d) => setOwnText(d, "headline", own), typing ? "intitule" : undefined)}
+              />
             </Section>
 
             <CvVersions
@@ -494,6 +513,11 @@ function Editor({
                     onRemoveEntry={(entry, label) => remove(section.kind, entry, label)}
                     onToggleItem={(entry, item) => update((d) => toggleItem(d, section.kind, entry, item))}
                     onAdd={(source) => add(section.kind, source)}
+                    summary={draft.texts.summary}
+                    onSummary={(own, typing) => update((d) => setOwnText(d, "summary", own), typing ? "presentation" : undefined)}
+                    onItemText={(entry, item, own, typing) =>
+                      update((d) => setItemText(d, section.kind, entry, item, own), typing ? `texte:${item}` : undefined)
+                    }
                   />
                 ))}
               </ol>
@@ -619,6 +643,9 @@ function SectionEditor({
   onRemoveEntry,
   onToggleItem,
   onAdd,
+  summary,
+  onSummary,
+  onItemText,
 }: {
   section: DraftSection;
   position: number;
@@ -635,6 +662,10 @@ function SectionEditor({
   onRemoveEntry: (entry: number, label: string) => void;
   onToggleItem: (entry: number, item: string) => void;
   onAdd: (source: Source) => void;
+  /** Présentation propre à ce CV. */
+  summary: OwnText | null;
+  onSummary: (own: OwnText | null, typing: boolean) => void;
+  onItemText: (entry: number, item: string, own: OwnText | null, typing: boolean) => void;
 }) {
   const label = SECTION_LABEL[section.kind];
   const headingId = `rubrique-${section.kind}`;
@@ -687,22 +718,22 @@ function SectionEditor({
           />
 
           {section.kind === "summary" ? (
-            data.profile.careerSummary ? (
-              <div className="flex flex-col gap-1">
-                <p className="line-clamp-3 max-w-[70ch] text-ink-muted">{data.profile.careerSummary}</p>
-                <a href={route} className={`${LINK} self-start text-sm`}>
-                  Modifier la présentation dans Identité
-                </a>
-              </div>
-            ) : (
-              <Notice tone="info">
-                Votre présentation est vide : rien ne s'affichera.{" "}
-                <a href={route} className={LINK}>
-                  Rédigez-la dans Identité
-                </a>
-                .
-              </Notice>
-            )
+            <div className="flex flex-col gap-2">
+              {!data.profile.careerSummary && !summary && (
+                <Notice tone="info">Votre présentation est vide : rien ne s'affichera. Rédigez-la dans Identité pour tous vos CV, ou ici pour celui-ci seulement.</Notice>
+              )}
+              <OwnTextEditor
+                label="Présentation"
+                profileText={data.profile.careerSummary}
+                own={summary}
+                maxLength={OWN_TEXT_MAX.summary}
+                multiline
+                onChange={onSummary}
+              />
+              <a href={route} className={`${LINK} self-start text-sm`}>
+                {data.profile.careerSummary ? "Modifier la présentation dans Identité" : "Rédiger la présentation dans Identité"}
+              </a>
+            </div>
           ) : (
             <>
               <div className="flex flex-col gap-2">
@@ -765,16 +796,30 @@ function SectionEditor({
                             <details className="rounded-md bg-sunken px-3 py-2">
                               <summary className="cursor-pointer text-sm font-semibold text-ink">
                                 Éléments affichés : {shown} sur {items.length}
+                                {entry.itemTexts.length > 0 && ` · ${entry.itemTexts.length} ${entry.itemTexts.length > 1 ? "textes propres" : "texte propre"} à ce CV`}
                               </summary>
                               <div className="mt-2 flex flex-col">
-                                {items.map((it) => (
-                                  <CheckboxField
-                                    key={it.id}
-                                    label={it.text}
-                                    checked={!entry.hiddenItems.includes(it.id)}
-                                    onChange={() => onToggleItem(i, it.id)}
-                                  />
-                                ))}
+                                {items.map((it) => {
+                                  const on = !entry.hiddenItems.includes(it.id);
+                                  return (
+                                    <div key={it.id} className="flex flex-col gap-1 pb-2">
+                                      <CheckboxField label={it.text} checked={on} onChange={() => onToggleItem(i, it.id)} />
+                                      {on && (
+                                        <div className="pl-6">
+                                          <OwnTextEditor
+                                            label={it.text}
+                                            profileText={it.text}
+                                            own={entry.itemTexts.find((t) => t.itemId === it.id) ?? null}
+                                            maxLength={OWN_TEXT_MAX.item}
+                                            multiline
+                                            showProfileText={false}
+                                            onChange={(own, typing) => onItemText(i, it.id, own, typing)}
+                                          />
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </details>
                           )}

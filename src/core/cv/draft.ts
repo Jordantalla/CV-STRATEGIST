@@ -13,13 +13,14 @@ export function toDraft(cv: CvDocument): CvDraft {
     targetId: cv.targetId,
     template: cv.template,
     layout: { ...cv.layout },
+    texts: { ...cv.texts },
     contacts: [...cv.contacts],
     sections: cv.sections.map((s) => ({
       kind: s.kind,
       title: s.title,
       included: s.included,
       pageBreakBefore: s.pageBreakBefore,
-      entries: s.entries.map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: [...e.hiddenItems] })),
+      entries: s.entries.map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: [...e.hiddenItems], itemTexts: [...e.itemTexts] })),
     })),
   };
 }
@@ -34,14 +35,24 @@ function move<T>(list: readonly T[], index: number, delta: number): T[] {
   return next;
 }
 
+const isWritten = (t: { text: string }) => t.text.trim() !== "";
+
 function withSection(d: CvDraft, kind: CvSectionKind, change: (s: DraftSection) => DraftSection): CvDraft {
   return { ...d, sections: d.sections.map((s) => (s.kind === kind ? change(s) : s)) };
 }
 
 export const moveSection = (d: CvDraft, index: number, delta: number): CvDraft => ({ ...d, sections: move(d.sections, index, delta) });
 
-export const updateSection = (d: CvDraft, kind: CvSectionKind, patch: Partial<Pick<DraftSection, "title" | "included" | "pageBreakBefore">>): CvDraft =>
-  withSection(d, kind, (s) => ({ ...s, ...patch }));
+export function updateSection(d: CvDraft, kind: CvSectionKind, patch: Partial<Pick<DraftSection, "title" | "included" | "pageBreakBefore">>): CvDraft {
+  const next = withSection(d, kind, (s) => ({ ...s, ...patch }));
+  if (patch.included !== false) return next;
+  // Un texte propre laissé vide n'est plus visible dans une rubrique décochée : il bloquerait l'enregistrement.
+  const summary = kind === "summary" && next.texts.summary && !isWritten(next.texts.summary) ? null : next.texts.summary;
+  return withSection({ ...next, texts: { ...next.texts, summary } }, kind, (s) => ({
+    ...s,
+    entries: s.entries.map((e) => ({ ...e, itemTexts: e.itemTexts.filter(isWritten) })),
+  }));
+}
 
 export const moveEntry = (d: CvDraft, kind: CvSectionKind, index: number, delta: number): CvDraft =>
   withSection(d, kind, (s) => ({ ...s, entries: move(s.entries, index, delta) }));
@@ -66,7 +77,7 @@ export const removeEntry = (d: CvDraft, kind: CvSectionKind, index: number): CvD
 /** Ajoute la source en fin de rubrique, si elle ne figure pas déjà sur le CV. */
 export function addEntry(d: CvDraft, kind: CvSectionKind, source: Pick<Source, "type" | "id">): CvDraft {
   if (usedSources(d).has(sourceKey(source.type, source.id))) return d;
-  return withSection(d, kind, (s) => ({ ...s, entries: [...s.entries, { sourceType: source.type, sourceId: source.id, hiddenItems: [] }] }));
+  return withSection(d, kind, (s) => ({ ...s, entries: [...s.entries, { sourceType: source.type, sourceId: source.id, hiddenItems: [], itemTexts: [] }] }));
 }
 
 /** Affiche ou masque un élément détaillé d'une expérience dans ce CV. */
@@ -76,7 +87,11 @@ export const toggleItem = (d: CvDraft, kind: CvSectionKind, index: number, itemI
     entries: s.entries.map((e, i) =>
       i !== index
         ? e
-        : { ...e, hiddenItems: e.hiddenItems.includes(itemId) ? e.hiddenItems.filter((x) => x !== itemId) : [...e.hiddenItems, itemId] },
+        : {
+            ...e,
+            hiddenItems: e.hiddenItems.includes(itemId) ? e.hiddenItems.filter((x) => x !== itemId) : [...e.hiddenItems, itemId],
+            itemTexts: e.itemTexts.filter((t) => t.itemId !== itemId || isWritten(t)),
+          },
     ),
   }));
 

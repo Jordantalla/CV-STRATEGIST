@@ -75,6 +75,8 @@ export function AtsReadback({ readback }: { readback: Readback }) {
           onClick={() => void run("preview")}
           loading={state.kind === "running"}
           loadingLabel="Relecture…"
+          // Sur une fenêtre étroite ou très agrandie, le libellé passe à la ligne au lieu de déborder.
+          className="h-auto! min-h-9 max-w-full whitespace-normal! py-1"
           icon={<ScanText aria-hidden="true" className="size-4" />}
         >
           Relire le PDF comme un ATS

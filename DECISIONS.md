@@ -404,3 +404,17 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Arrondi à l'entier inférieur.** Moins de cinq exigences : le score est annoncé comme peu significatif.
 - **Les obligatoires absentes** précèdent le score et sont rappelées à côté. Elles ne plafonnent pas le total : une règle cachée empêcherait de le refaire à la main.
 - **Seules les pondérations sont enregistrées** (table `score_weights`, une ligne), communes à toutes les offres ; comprises dans la sauvegarde et l'export JSON. Le score est recalculé, contrairement à la table `match_result` prévue au départ.
+
+## D-035 — Textes propres à un CV : une surcharge, jamais une copie du profil (21/12/2026)
+
+**Statut :** validée (L19).
+
+**Décision :**
+- **Trois textes adaptables** : l'intitulé sous le nom, la présentation, et chaque mission, réalisation ou résultat d'une expérience. Les **intitulés de poste, employeurs, dates, diplômes et niveaux ne le sont pas** : ce sont des faits, ils se corrigent dans le profil. Les descriptions de projets ne le sont pas non plus pour l'instant.
+- **Sans adaptation, le CV suit toujours le profil.** Rien n'est copié d'avance.
+- **Chaque texte adapté garde le texte du profil au moment de l'écriture** (`base`). S'il diffère du profil actuel, le CV le signale ; il garde le texte de l'utilisateur jusqu'à sa décision : « Garder mon texte » ou « Revenir au texte du profil ». Rien n'est remplacé en silence.
+- **Texte vide refusé** : pour ne pas afficher un élément, on le décoche.
+- **Un seul point de remplacement** (`resolveCv`) : aperçu, PDF, Word, contrôles ATS et versions reçoivent le même contenu.
+- **Versions et copies** : elles emportent les textes propres. Une version antérieure à L19 reste lisible. Un élément supprimé du profil supprime son texte adapté, ce qui est compté dans le message de restauration.
+
+**Limite :** l'application ne vérifie pas que le texte adapté reste fidèle au parcours ; elle affiche le texte du profil à côté et le rappelle.

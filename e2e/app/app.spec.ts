@@ -347,10 +347,25 @@ test("versions et duplication : instantané figé dans SQLite, rendu Typst de la
   await page.reload();
   await expect(layout.getByLabel("Police du texte")).toHaveValue("sans");
 
+  // Texte propre à ce CV : dans SQLite et dans le PDF relu, sans toucher au profil.
+  const invoke = (cmd: string) =>
+    page.evaluate((c) => (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string) => Promise<{ headline: string | null }> } }).__TAURI_INTERNALS__.invoke(c), cmd);
+  const before = (await invoke("profile_get")).headline;
+  const headline = section(page, "Intitulé sous votre nom");
+  await headline.getByRole("button", { name: /pour ce CV : Intitulé/ }).click();
+  await headline.getByRole("textbox").fill("Intitulé propre fictif");
+  await expect(page.getByText(/^Enregistré à /)).toBeVisible();
+  await page.reload();
+  await expect(headline.getByRole("textbox")).toHaveValue("Intitulé propre fictif");
+  await render.getByRole("button", { name: "Relire le PDF comme un ATS" }).click();
+  await expect(render.getByText(/Texte lisible : \d+ éléments retrouvés dans l'ordre/)).toBeVisible();
+  expect((await invoke("profile_get")).headline).toBe(before);
+
   // Dupliquer : la copie s'ouvre, sans les versions de l'original.
   await page.getByRole("button", { name: "Dupliquer ce CV" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Copie de CV fictif versionné" })).toBeVisible();
   await expect(versions.getByText("Aucune version enregistrée pour ce CV.")).toBeVisible();
+  await expect(headline.getByRole("textbox")).toHaveValue("Intitulé propre fictif");
 
   // Nettoyage : supprimer les deux CV supprime aussi la version (cascade).
   await page.getByRole("link", { name: "Tous mes CV" }).click();

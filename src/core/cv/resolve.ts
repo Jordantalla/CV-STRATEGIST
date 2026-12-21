@@ -58,9 +58,6 @@ export const CONTACT_LABEL: Record<ContactKind, string> = {
   website: "Site personnel",
 };
 
-/** Mise en page par défaut, en attendant les réglages de l'éditeur (lot L8). */
-
-
 const LINE_MAX = 300;
 
 /** Les types « projet » d'expérience sont proposés dans la rubrique Projets (D-021). */
@@ -209,13 +206,14 @@ export function contactLines(shown: readonly ContactKind[], values: Record<Conta
 
 export const fullName = (p: ProfileData["profile"]) => join([p.firstName, p.lastName], " ");
 
-function experienceEntry(e: Experience, hidden: readonly string[]): RenderEntry {
+function experienceEntry(e: Experience, { hiddenItems: hidden, itemTexts }: DraftEntry): RenderEntry {
+  const own = new Map(itemTexts.map((t) => [t.itemId, t.text.trim()]));
   return {
     title: e.title,
     org: e.organization,
     place: e.location,
     period: experiencePeriod(e),
-    bullets: [...e.items.filter((i) => !hidden.includes(i.id)).map((i) => i.text), ...(e.tools ? [`Outils : ${e.tools}`] : [])],
+    bullets: [...e.items.filter((i) => !hidden.includes(i.id)).map((i) => own.get(i.id) || i.text), ...(e.tools ? [`Outils : ${e.tools}`] : [])],
   };
 }
 
@@ -245,7 +243,7 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
     switch (e.sourceType) {
       case "experience": {
         const x = exp.get(e.sourceId);
-        return x ? experienceEntry(x, e.hiddenItems) : null;
+        return x ? experienceEntry(x, e) : null;
       }
       case "project": {
         const x = proj.get(e.sourceId);
@@ -292,7 +290,8 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
     const title = s.title.trim() || SECTION_LABEL[s.kind];
     const brk = s.pageBreakBefore ? { breakBefore: true } : {};
     if (s.kind === "summary") {
-      if (d.profile.careerSummary) sections.push({ kind: "text", title, text: d.profile.careerSummary, ...brk });
+      const text = draft.texts.summary?.text.trim() || d.profile.careerSummary;
+      if (text) sections.push({ kind: "text", title, text, ...brk });
     } else if (s.kind === "skills" || s.kind === "languages") {
       const items = s.entries.map(listItem).filter((x): x is string => x !== null);
       if (items.length > 0) sections.push({ kind: "list", title, items, ...brk });
@@ -304,7 +303,7 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
 
   return {
     lang: "fr",
-    person: { name: fullName(d.profile), headline: d.profile.headline, contacts: contactLines(draft.contacts, d.profile.contacts) },
+    person: { name: fullName(d.profile), headline: draft.texts.headline?.text.trim() || d.profile.headline, contacts: contactLines(draft.contacts, d.profile.contacts) },
     template: draft.template,
     layout: { ...draft.layout },
     sections,

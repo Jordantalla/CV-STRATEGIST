@@ -10,6 +10,7 @@ const cv: CvDocument = {
   targetId: null,
   template: "ats_minimal",
   layout: defaultLayout("ats_minimal"),
+  texts: { headline: null, summary: null },
   contacts: ["email", "phone"],
   sections: [
     { kind: "summary", title: "Profil", included: true, pageBreakBefore: false, entries: [] },
@@ -19,8 +20,8 @@ const cv: CvDocument = {
       included: true,
       pageBreakBefore: false,
       entries: [
-        { id: "a", sourceType: "experience", sourceId: "x1", hiddenItems: [] },
-        { id: "b", sourceType: "experience", sourceId: "x2", hiddenItems: ["i9"] },
+        { id: "a", sourceType: "experience", sourceId: "x1", hiddenItems: [], itemTexts: [] },
+        { id: "b", sourceType: "experience", sourceId: "x2", hiddenItems: ["i9"], itemTexts: [] },
       ],
     },
     { kind: "projects", title: "Projets", included: true, pageBreakBefore: false, entries: [] },
@@ -35,7 +36,7 @@ const ids = (d: ReturnType<typeof toDraft>, i = 1) => d.sections[i]?.entries.map
 describe("brouillon d'un CV", () => {
   it("reprend l'état enregistré sans les identifiants internes", () => {
     const d = toDraft(cv);
-    expect(d.sections[1]?.entries[1]).toEqual({ sourceType: "experience", sourceId: "x2", hiddenItems: ["i9"] });
+    expect(d.sections[1]?.entries[1]).toEqual({ sourceType: "experience", sourceId: "x2", hiddenItems: ["i9"], itemTexts: [] });
     expect(sameDraft(d, toDraft(cv))).toBe(true);
   });
 
@@ -53,7 +54,7 @@ describe("brouillon d'un CV", () => {
     const d = toDraft(cv);
     expect(addEntry(d, "projects", { type: "experience", id: "x1" })).toBe(d);
     const added = addEntry(d, "projects", { type: "project", id: "p1" });
-    expect(added.sections[2]?.entries).toEqual([{ sourceType: "project", sourceId: "p1", hiddenItems: [] }]);
+    expect(added.sections[2]?.entries).toEqual([{ sourceType: "project", sourceId: "p1", hiddenItems: [], itemTexts: [] }]);
     expect(usedSources(added)).toEqual(new Set(["experience:x1", "experience:x2", "project:p1"]));
     expect(ids(removeEntry(added, "experience", 0))).toEqual(["x2"]);
   });

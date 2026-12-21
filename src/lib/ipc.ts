@@ -410,12 +410,20 @@ const cvListItemSchema = z.object({
 });
 export type CvListItem = z.infer<typeof cvListItemSchema>;
 
+/** Texte propre à un CV ; `base` : texte du profil au moment de l'écriture (D-035). */
+const ownTextSchema = z.object({ text: z.string(), base: z.string() });
+export type OwnText = z.infer<typeof ownTextSchema>;
+const itemTextSchema = ownTextSchema.extend({ itemId: z.string() });
+export type ItemText = z.infer<typeof itemTextSchema>;
+const cvTextsSchema = z.object({ headline: ownTextSchema.nullable(), summary: ownTextSchema.nullable() });
+
 const cvDocumentSchema = z.object({
   id: z.string(),
   title: z.string(),
   targetId: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
   layout: cvLayoutSchema,
+  texts: cvTextsSchema,
   contacts: z.array(z.enum(CONTACT_KINDS)),
   sections: z.array(
     z.object({
@@ -424,7 +432,7 @@ const cvDocumentSchema = z.object({
       included: z.boolean(),
       pageBreakBefore: z.boolean(),
       entries: z.array(
-        z.object({ id: z.string(), sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()) }),
+        z.object({ id: z.string(), sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()), itemTexts: z.array(itemTextSchema) }),
       ),
     }),
   ),
@@ -439,13 +447,14 @@ export interface CvSaveInput {
   targetId: string | null;
   template: CvTemplate;
   layout: CvLayout;
+  texts: z.infer<typeof cvTextsSchema>;
   contacts: ContactKind[];
   sections: {
     kind: CvSectionKind;
     title: string;
     included: boolean;
     pageBreakBefore: boolean;
-    entries: { sourceType: CvSourceType; sourceId: string; hiddenItems: string[] }[];
+    entries: { sourceType: CvSourceType; sourceId: string; hiddenItems: string[]; itemTexts: ItemText[] }[];
   }[];
 }
 
@@ -521,6 +530,7 @@ const cvStateSchema: z.ZodType<CvSaveInput> = z.object({
   targetId: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
   layout: cvLayoutSchema,
+  texts: cvTextsSchema,
   contacts: z.array(z.enum(CONTACT_KINDS)),
   sections: z.array(
     z.object({
@@ -528,7 +538,7 @@ const cvStateSchema: z.ZodType<CvSaveInput> = z.object({
       title: z.string(),
       included: z.boolean(),
       pageBreakBefore: z.boolean(),
-      entries: z.array(z.object({ sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()) })),
+      entries: z.array(z.object({ sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()), itemTexts: z.array(itemTextSchema) })),
     }),
   ),
 });

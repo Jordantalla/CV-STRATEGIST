@@ -3,6 +3,7 @@
 //! Un CV est une **sélection ordonnée** du profil, jamais une copie : chaque
 //! entrée pointe vers sa source. Le CV comporte toujours les sept rubriques
 //! (incluses ou non), dans l'ordre choisi, et la liste des coordonnées affichées.
+//! Il peut avoir ses propres textes (D-035) : ils ne modifient jamais le profil.
 
 use std::collections::{HashMap, HashSet};
 
@@ -13,7 +14,7 @@ use uuid::Uuid;
 use super::experience::{self, ExperienceKind};
 use super::job_target::parse_id;
 use super::text::{delete_row, optional_text, required_text};
-use super::{certification, education, language, project, skill};
+use super::{certification, education, language, profile, project, skill};
 use crate::error::AppError;
 use crate::render::model::{BodyFont, Spacing, Template};
 
@@ -208,6 +209,43 @@ fn is_project_kind(kind: ExperienceKind) -> bool {
     matches!(kind, ExperienceKind::AcademicProject | ExperienceKind::PersonalProject)
 }
 
+/// Texte propre à un CV, avec le texte du profil au moment de l'écriture (vide
+/// s'il n'y en avait pas) : sert à signaler que le profil a changé depuis.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnText {
+    pub text: String,
+    pub base: String,
+}
+
+impl OwnText {
+    fn validate(self, field: &'static str, max: usize) -> Result<Self, AppError> {
+        if self.base.chars().count() > max {
+            return Err(invalid(field, "invalid"));
+        }
+        Ok(Self { text: required_text(self.text, field, max)?, base: self.base })
+    }
+}
+
+/// Intitulé sous le nom et présentation ; absents : ceux du profil.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CvTexts {
+    #[serde(default)]
+    pub headline: Option<OwnText>,
+    #[serde(default)]
+    pub summary: Option<OwnText>,
+}
+
+/// Mission, réalisation ou résultat reformulé pour ce CV.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ItemText {
+    pub item_id: String,
+    pub text: String,
+    pub base: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CvSummary {
@@ -228,6 +266,7 @@ pub struct Cv {
     pub target_id: Option<String>,
     pub template: Template,
     pub layout: CvLayout,
+    pub texts: CvTexts,
     pub contacts: Vec<ContactKind>,
     pub sections: Vec<CvSection>,
     pub created_at: String,
@@ -252,6 +291,7 @@ pub struct CvEntry {
     pub source_id: String,
     /// Éléments détaillés de l'expérience masqués dans ce CV.
     pub hidden_items: Vec<String>,
+    pub item_texts: Vec<ItemText>,
 }
 
 /// Création : non fiable tant que `validate` n'a pas réussi.
@@ -276,6 +316,9 @@ pub struct CvInput {
     pub target_id: Option<String>,
     pub template: Template,
     pub layout: CvLayout,
+    /// Absents d'une version enregistrée avant L19.
+    #[serde(default)]
+    pub texts: CvTexts,
     pub contacts: Vec<ContactKind>,
     pub sections: Vec<SectionInput>,
 }
@@ -298,6 +341,8 @@ pub struct EntryInput {
     pub source_id: String,
     #[serde(default)]
     pub hidden_items: Vec<String>,
+    #[serde(default)]
+    pub item_texts: Vec<ItemText>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -314,6 +359,7 @@ pub struct ValidCv {
     target_id: Option<Uuid>,
     template: Template,
     layout: CvLayout,
+    texts: CvTexts,
     contacts: Vec<ContactKind>,
     sections: Vec<ValidSection>,
 }
@@ -332,6 +378,7 @@ struct ValidEntry {
     source_type: SourceType,
     source_id: Uuid,
     hidden_items: Vec<Uuid>,
+    item_texts: Vec<(Uuid, OwnText)>,
 }
 
 const fn invalid(field: &'static str, code: &'static str) -> AppError {
@@ -402,13 +449,31 @@ impl CvInput {
                         hidden.push(item);
                     }
                 }
-                entries.push(ValidEntry { source_type: e.source_type, source_id, hidden_items: hidden });
+                if e.source_type != SourceType::Experience && !e.item_texts.is_empty() {
+                    return Err(invalid("itemTexts", "invalid"));
+                }
+                if e.item_texts.len() > experience::ITEMS_MAX {
+                    return Err(invalid("itemTexts", "too_many"));
+                }
+                let mut item_texts: Vec<(Uuid, OwnText)> = Vec::with_capacity(e.item_texts.len());
+                for t in e.item_texts {
+                    let item = parse_id(&t.item_id).map_err(|_| invalid("itemTexts", "invalid"))?;
+                    if t.base.is_empty() || item_texts.iter().any(|(id, _)| *id == item) {
+                        return Err(invalid("itemTexts", "invalid"));
+                    }
+                    item_texts.push((item, OwnText { text: t.text, base: t.base }.validate("itemTexts", experience::ITEM_TEXT_MAX)?));
+                }
+                entries.push(ValidEntry { source_type: e.source_type, source_id, hidden_items: hidden, item_texts });
             }
             sections.push(ValidSection { kind: s.kind, title, included: s.included, page_break_before: s.page_break_before, entries });
         }
 
         self.layout.validate()?;
-        Ok(ValidCv { title, target_id, template: self.template, layout: self.layout, contacts: self.contacts, sections })
+        let texts = CvTexts {
+            headline: self.texts.headline.map(|t| t.validate("headline", profile::SHORT_MAX)).transpose()?,
+            summary: self.texts.summary.map(|t| t.validate("careerSummary", profile::SUMMARY_MAX)).transpose()?,
+        };
+        Ok(ValidCv { title, target_id, template: self.template, layout: self.layout, texts, contacts: self.contacts, sections })
     }
 }
 
@@ -499,6 +564,17 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         .optional()?
         .ok_or(AppError::NotFound)?;
 
+    let texts = conn.query_row(
+        "SELECT headline_text, headline_base, summary_text, summary_base FROM cv_document WHERE id = ?1",
+        [&id],
+        |r| {
+            let own = |i: usize| -> rusqlite::Result<Option<OwnText>> {
+                Ok(r.get::<_, Option<String>>(i)?.zip(r.get(i + 1)?).map(|(text, base)| OwnText { text, base }))
+            };
+            Ok(CvTexts { headline: own(0)?, summary: own(2)? })
+        },
+    )?;
+
     let mut stmt = conn.prepare("SELECT kind FROM cv_contact WHERE cv_id = ?1")?;
     let shown = stmt
         .query_map([&id], |r| r.get::<_, String>(0))?
@@ -513,6 +589,7 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let mut hidden_stmt = conn.prepare("SELECT item_id FROM cv_hidden_item WHERE entry_id = ?1 ORDER BY item_id")?;
+    let mut text_stmt = conn.prepare("SELECT item_id, text, base_text FROM cv_item_text WHERE entry_id = ?1 ORDER BY item_id")?;
     let mut sections = Vec::with_capacity(rows.len());
     for (section_id, kind, title, included, page_break_before) in rows {
         let mut entries = Vec::new();
@@ -520,7 +597,10 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
             let hidden_items = hidden_stmt
                 .query_map([&entry_id], |r| r.get(0))?
                 .collect::<rusqlite::Result<Vec<String>>>()?;
-            entries.push(CvEntry { id: entry_id, source_type, source_id, hidden_items });
+            let item_texts = text_stmt
+                .query_map([&entry_id], |r| Ok(ItemText { item_id: r.get(0)?, text: r.get(1)?, base: r.get(2)? }))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            entries.push(CvEntry { id: entry_id, source_type, source_id, hidden_items, item_texts });
         }
         sections.push(CvSection { kind: stored(SectionKind::parse(&kind))?, title, included, page_break_before, entries });
     }
@@ -535,7 +615,7 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         spacing: stored(Spacing::parse(&spacing))?,
         max_pages,
     };
-    Ok(Cv { id, title, target_id, template, layout, contacts, sections, created_at, updated_at })
+    Ok(Cv { id, title, target_id, template, layout, texts, contacts, sections, created_at, updated_at })
 }
 
 /// Réglages lus tels qu'enregistrés (taille, marge, couleur, police, espacement, pages).
@@ -631,6 +711,7 @@ impl From<&Cv> for CvInput {
             target_id: cv.target_id.clone(),
             template: cv.template,
             layout: cv.layout.clone(),
+            texts: cv.texts.clone(),
             contacts: cv.contacts.clone(),
             sections: cv
                 .sections
@@ -647,6 +728,7 @@ impl From<&Cv> for CvInput {
                             source_type: e.source_type,
                             source_id: e.source_id.clone(),
                             hidden_items: e.hidden_items.clone(),
+                            item_texts: e.item_texts.clone(),
                         })
                         .collect(),
                 })
@@ -711,6 +793,11 @@ fn write(tx: &Connection, id: &Uuid, input: &ValidCv) -> Result<(), AppError> {
         return Err(AppError::NotFound);
     }
     write_layout(tx, &cv_id, &input.layout)?;
+    let (headline, summary) = (input.texts.headline.as_ref(), input.texts.summary.as_ref());
+    tx.execute(
+        "UPDATE cv_document SET headline_text = ?2, headline_base = ?3, summary_text = ?4, summary_base = ?5 WHERE id = ?1",
+        params![cv_id, headline.map(|t| &t.text), headline.map(|t| &t.base), summary.map(|t| &t.text), summary.map(|t| &t.base)],
+    )?;
 
     // Les sources et les éléments masqués doivent exister (et l'élément
     // appartenir à l'expérience) : sinon rien n'est enregistré.
@@ -719,14 +806,15 @@ fn write(tx: &Connection, id: &Uuid, input: &ValidCv) -> Result<(), AppError> {
             if !exists(tx, e.source_type.table(), &e.source_id)? {
                 return Err(invalid("entries", "unknown_source"));
             }
-            for item in &e.hidden_items {
+            let items = e.hidden_items.iter().map(|i| (i, "hiddenItems")).chain(e.item_texts.iter().map(|(i, _)| (i, "itemTexts")));
+            for (item, field) in items {
                 let belongs: bool = tx.query_row(
                     "SELECT EXISTS (SELECT 1 FROM experience_item WHERE id = ?1 AND experience_id = ?2)",
                     params![item.to_string(), e.source_id.to_string()],
                     |r| r.get(0),
                 )?;
                 if !belongs {
-                    return Err(invalid("hiddenItems", "unknown_item"));
+                    return Err(invalid(field, "unknown_item"));
                 }
             }
         }
@@ -770,6 +858,13 @@ fn write(tx: &Connection, id: &Uuid, input: &ValidCv) -> Result<(), AppError> {
             tx.execute("DELETE FROM cv_hidden_item WHERE entry_id = ?1", [&entry_id])?;
             for item in &e.hidden_items {
                 tx.execute("INSERT INTO cv_hidden_item (entry_id, item_id) VALUES (?1, ?2)", params![entry_id, item.to_string()])?;
+            }
+            tx.execute("DELETE FROM cv_item_text WHERE entry_id = ?1", [&entry_id])?;
+            for (item, own) in &e.item_texts {
+                tx.execute(
+                    "INSERT INTO cv_item_text (entry_id, item_id, text, base_text) VALUES (?1, ?2, ?3, ?4)",
+                    params![entry_id, item.to_string(), own.text, own.base],
+                )?;
             }
         }
     }
@@ -849,11 +944,12 @@ mod tests {
             "targetId": cv.target_id,
             "template": cv.template,
             "layout": cv.layout,
+            "texts": cv.texts,
             "contacts": cv.contacts,
             "sections": cv.sections.iter().map(|s| json!({
                 "kind": s.kind, "title": s.title, "included": s.included, "pageBreakBefore": s.page_break_before,
                 "entries": s.entries.iter().map(|e| json!({
-                    "sourceType": e.source_type, "sourceId": e.source_id, "hiddenItems": e.hidden_items
+                    "sourceType": e.source_type, "sourceId": e.source_id, "hiddenItems": e.hidden_items, "itemTexts": e.item_texts
                 })).collect::<Vec<_>>()
             })).collect::<Vec<_>>()
         })
@@ -870,6 +966,97 @@ mod tests {
 
     fn sources(cv: &Cv, kind: SectionKind) -> Vec<String> {
         section(cv, kind).entries.iter().map(|e| e.source_id.clone()).collect()
+    }
+
+    /// CV avec un intitulé, une présentation et une mission qui lui sont propres.
+    fn with_own_texts(conn: &mut Connection, p: &Profile) -> Cv {
+        let cv = create_cv(conn, "full");
+        let mut v = as_input(&cv);
+        v["texts"] = json!({ "headline": { "text": " Analyste GRC ", "base": "" }, "summary": { "text": "Pour ce poste", "base": "Avant" } });
+        v["sections"][1]["entries"][0]["itemTexts"] = json!([{ "itemId": p.job.items[0].id, "text": "Mission reformulée", "base": "Mission A" }]);
+        save_json(conn, &cv, v).unwrap()
+    }
+
+    #[test]
+    fn textes_propres_enregistres_copies_et_retires_sans_toucher_au_profil() {
+        let mut conn = open_in_memory();
+        let p = profile(&mut conn);
+        let cv = with_own_texts(&mut conn, &p);
+        assert_eq!(cv.texts.headline, Some(OwnText { text: "Analyste GRC".into(), base: String::new() }));
+        assert_eq!(cv.texts.summary.as_ref().unwrap().text, "Pour ce poste");
+        let texts = &section(&cv, SectionKind::Experience).entries[0].item_texts;
+        assert_eq!(texts, &[ItemText { item_id: p.job.items[0].id.clone(), text: "Mission reformulée".into(), base: "Mission A".into() }]);
+
+        // Le profil est intact ; un autre CV aussi ; une copie les reprend.
+        assert_eq!(experience::list(&conn).unwrap().iter().find(|e| e.id == p.job.id).unwrap().items, p.job.items);
+        assert_eq!(profile::get(&conn).unwrap().headline, None);
+        assert_eq!(create_cv(&mut conn, "full").texts, CvTexts::default());
+        let copy = duplicate(&mut conn, &parse_id(&cv.id).unwrap()).unwrap();
+        assert_eq!(copy.texts, cv.texts);
+        assert_eq!(&section(&copy, SectionKind::Experience).entries[0].item_texts, texts);
+
+        let mut v = as_input(&cv);
+        v["texts"] = json!({});
+        v["sections"][1]["entries"][0]["itemTexts"] = json!([]);
+        let back = save_json(&mut conn, &cv, v).unwrap();
+        assert_eq!(back.texts, CvTexts::default());
+        assert!(section(&back, SectionKind::Experience).entries[0].item_texts.is_empty());
+        assert_eq!(get(&conn, &parse_id(&copy.id).unwrap()).unwrap().texts, cv.texts, "la copie est indépendante");
+    }
+
+    #[test]
+    fn textes_propres_invalides_refuses_sans_rien_changer() {
+        let mut conn = open_in_memory();
+        let p = profile(&mut conn);
+        let cv = with_own_texts(&mut conn, &p);
+        let item = |id: &str, text: &str, base: &str| json!([{ "itemId": id, "text": text, "base": base }]);
+        let ok = p.job.items[0].id.as_str();
+        let twice = json!([{ "itemId": ok, "text": "a", "base": "b" }, { "itemId": ok, "text": "c", "base": "b" }]);
+        let other = experience::list(&conn).unwrap().into_iter().find(|e| e.id == p.side_project).unwrap().items[0].id.clone();
+        for (value, code) in [
+            (item(ok, "  ", "Mission A"), "required"),
+            (item(ok, &"x".repeat(501), "Mission A"), "too_long"),
+            (item(ok, "Texte", ""), "invalid"),
+            (item("pas-un-id", "Texte", "Mission A"), "invalid"),
+            (twice, "invalid"),
+            (item(&other, "Texte", "Mission A"), "unknown_item"),
+        ] {
+            let mut v = as_input(&cv);
+            v["sections"][1]["entries"][0]["itemTexts"] = value;
+            assert_eq!(save_json(&mut conn, &cv, v), Err(invalid("itemTexts", code)));
+        }
+        let mut v = as_input(&cv);
+        v["texts"]["headline"]["text"] = json!("");
+        assert_eq!(save_json(&mut conn, &cv, v), Err(invalid("headline", "required")));
+        let mut v = as_input(&cv);
+        v["texts"]["summary"]["text"] = json!("x".repeat(2001));
+        assert_eq!(save_json(&mut conn, &cv, v), Err(invalid("careerSummary", "too_long")));
+        assert_eq!(get(&conn, &parse_id(&cv.id).unwrap()).unwrap(), cv);
+    }
+
+    #[test]
+    fn supprimer_un_element_du_profil_retire_son_texte_propre() {
+        let mut conn = open_in_memory();
+        let p = profile(&mut conn);
+        let cv = with_own_texts(&mut conn, &p);
+        conn.execute("DELETE FROM experience_item WHERE id = ?1", [&p.job.items[0].id]).unwrap();
+        let after = get(&conn, &parse_id(&cv.id).unwrap()).unwrap();
+        assert!(section(&after, SectionKind::Experience).entries[0].item_texts.is_empty());
+    }
+
+    #[test]
+    fn etat_enregistre_avant_l19_toujours_lisible() {
+        let mut conn = open_in_memory();
+        profile(&mut conn);
+        let cv = create_cv(&mut conn, "full");
+        let mut old = as_input(&cv);
+        old.as_object_mut().unwrap().remove("texts");
+        for s in old["sections"].as_array_mut().unwrap() {
+            for e in s["entries"].as_array_mut().unwrap() {
+                e.as_object_mut().unwrap().remove("itemTexts");
+            }
+        }
+        assert_eq!(input::<CvInput>(old), CvInput::from(&cv));
     }
 
     #[test]

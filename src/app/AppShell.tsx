@@ -71,7 +71,8 @@ export function AppShell({ current, children }: { current: string | null; childr
       </nav>
 
       <main id="contenu" tabIndex={-1} className="min-h-0 overflow-y-auto focus:outline-none">
-        <div className="flex max-w-[90rem] flex-col gap-6 px-8 py-7 xl:px-10">{children}</div>
+        {/* `relative` : les textes masqués (sr-only) restent dans la zone qui défile, sinon la page a deux barres. */}
+        <div className="relative flex max-w-[90rem] flex-col gap-6 px-8 py-7 xl:px-10">{children}</div>
       </main>
     </div>
   );

@@ -178,7 +178,7 @@ export function demoMessage(code: string): string {
 }
 
 /** Refus d'enregistrement d'un CV (champs propres aux CV, voir src-tauri/src/db/cv.rs). */
-const CV_FIELDS = new Set(["sections", "sectionTitle", "entries", "hiddenItems", "contacts", "targetId"]);
+const CV_FIELDS = new Set(["sections", "sectionTitle", "entries", "hiddenItems", "itemTexts", "contacts", "targetId"]);
 
 export function cvMessage(field: string, code: string): string {
   const reload = "Le CV n'a pas été enregistré : rechargez la page pour repartir de l'état enregistré.";
@@ -192,7 +192,9 @@ export function cvMessage(field: string, code: string): string {
     if (code === "too_many") return "Trop d'entrées dans une rubrique : 60 au plus (80 pour les compétences et les langues).";
     if (code === "duplicate") return "Une même entrée figure deux fois sur le CV : retirez-la de l'une des rubriques.";
   }
-  if (field === "hiddenItems" && code === "unknown_item") return `Un élément détaillé a été modifié dans le profil entre-temps. ${reload}`;
+  if (field === "itemTexts" && code === "required") return "Un texte propre à ce CV est vide : écrivez-le, ou revenez au texte du profil.";
+  if (field === "itemTexts" && code === "too_long") return "Un texte propre à ce CV est trop long : 500 caractères au plus par élément.";
+  if ((field === "hiddenItems" || field === "itemTexts") && code === "unknown_item") return `Un élément détaillé a été modifié dans le profil entre-temps. ${reload}`;
   return `La structure du CV est incohérente. ${reload}`;
 }
 
