@@ -37,14 +37,23 @@ Windows 11 vierge (Windows Sandbox 10.0.26100, sans réseau) :
 
 L'installateur 0.1.0, accepté dans ce même environnement le 16/12/2026, y est maintenant refusé aussi : le blocage vient de l'absence de signature, pas de cette version. La protection n'a pas été désactivée pour contourner le problème.
 
-La version livrable a été compilée, mais **jamais lancée** : le Sandbox la bloque, et sur ce poste elle ouvrirait la vraie base de l'utilisateur. Les parcours ont été vérifiés avec l'exécutable de développement, issu du même code. Les variables d'isolement des tests sont absentes de l'exécutable livrable.
+Poste de développement (Windows 11 Pro 10.0.26300), avec l'accord de l'utilisateur, après copie de sa base :
+
+| Étape | Résultat |
+|---|---|
+| Installation NSIS silencieuse | ✅ code 0, 3,3 s ; version 0.2.0, licences et raccourci présents |
+| Lancement de la version livrable | ✅ fenêtre et interface affichées, passage du Profil aux Paramètres |
+| Base laissée par la 0.1.0 (schéma 1, vide) | ✅ copie automatique faite, puis 8 migrations appliquées ; intégrité vérifiée |
+| Fermeture par la croix | ✅ processus terminé |
+
+Ce poste accepte l'application non signée ; cela ne dit rien des autres. La consultation s'est limitée à ces deux pages : les parcours complets ont été vérifiés avec l'exécutable de développement, issu du même code. Les variables d'isolement des tests sont absentes de l'exécutable livrable.
 
 ## Critères d'acceptation (cahier des charges, §18)
 
 | # | Critère | État |
 |---|---|---|
-| 1 | Installation sous Windows 10/11 | ⚠️ **Non atteint** : bloquée sans signature sur Windows 11 vierge ; Windows 10 non testé |
-| 2 | Démarrage sans erreur | ✅ version de développement ; ⚠️ version livrable non lancée |
+| 1 | Installation sous Windows 10/11 | ⚠️ **Partiel** : réussie sur le poste de développement, bloquée sans signature sur Windows 11 vierge ; Windows 10 non testé |
+| 2 | Démarrage sans erreur | ✅ version livrable, sur le poste de développement |
 | 3, 4 | Profil maître, enregistrement | ✅ |
 | 5 | Import avec validation humaine | ✅ corpus fictif seulement |
 | 6, 7 | Plusieurs CV, modèles | ✅ |
@@ -59,7 +68,7 @@ La version livrable a été compilée, mais **jamais lancée** : le Sandbox la b
 
 ## Non vérifié
 
-- **Mise à jour 0.1.0 → 0.2.0 par l'installateur** : bloquée elle aussi. La mise à niveau d'une ancienne base est couverte par les tests Rust.
+- **Installation de la 0.2.0 par-dessus une 0.1.0 encore installée** : seule la mise à niveau de sa base a été vérifiée, avec une base vide ; les tests Rust couvrent une base remplie.
 - Vulnérabilités connues des dépendances (`npm audit`, `cargo audit`) : non recherchées.
 - Lecteur d'écran réel, zoom du texte à 200 % : l'accessibilité n'est vérifiée qu'automatiquement et au clavier.
 - Ouverture des fichiers Word dans LibreOffice et Google Docs.

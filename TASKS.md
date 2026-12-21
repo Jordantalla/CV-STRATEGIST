@@ -324,7 +324,8 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Tests : Rust 125 · Vitest 240 · e2e simulés **suite complète** 114/114 · e2e application réelle 15/15 · Clippy, lint et types OK
 - [x] MSI installé puis désinstallé proprement dans un Windows 11 vierge (Sandbox)
 - [ ] **Lancement sur Windows 11 vierge : bloqué** par le contrôle d'application, faute de signature (A11). NSIS refusé dès l'installation
-- [ ] Version livrable jamais lancée ; mise à jour 0.1.0 → 0.2.0 par l'installateur non vérifiée
+- [x] Version livrable installée et lancée sur le poste de développement : interface affichée, base du schéma 1 copiée puis mise à niveau, fermeture normale
+- [ ] Installation par-dessus une 0.1.0 encore installée : non vérifiée
 - [ ] Windows 10 : non testé
 - [ ] Exception MPL-2.0 pour cinq paquets imposés par Tauri (D-029) : à confirmer
 - [ ] Vulnérabilités connues des dépendances : non recherchées (outil à installer, accord nécessaire)
