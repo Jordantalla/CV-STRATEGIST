@@ -33,7 +33,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Vérifié dans l'application réelle : saisie vide refusée avec message ; création de 2 objectifs ; ordre du plus récent ; **arrêt forcé puis redémarrage : données conservées** ; suppression
 - [x] Journaux techniques : aucune donnée saisie (vérifié par recherche dans le fichier)
 - [x] Copie de sauvegarde automatique avant migration : faite en L13
-- [ ] Écran d'erreur si la base ne s'ouvre pas (aujourd'hui l'application s'arrête en journalisant l'erreur) — lot L1
+- [x] Message d'erreur si la base ne s'ouvre pas : fait en L14
 
 ### P0.3 — Rendu Typst (aperçu et export)
 - [x] Typst 0.15.1 embarqué via `typst-as-lib` 0.18 (MIT) ; moteur construit une seule fois, cache incrémental
@@ -103,7 +103,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Clé fictive absente de tous les journaux (vérifié)
 - [x] `cargo test` 44/44 · clippy OK · Vitest 44/44 · lint, types, build OK · `npm audit` 0 vulnérabilité
 - [ ] Bouton « Tester la clé » (clé invalide, quota, réseau) : avec l'intégration de l'IA (lot IA)
-- [ ] Effacement de la clé lors de la « suppression totale des données » : avec le lot correspondant
+- [x] Effacement de la clé lors de la « suppression totale des données » : fait en L13
 
 ### P0.8 — Tests de bout en bout (Playwright)
 - [x] Playwright 1.66 avec Edge installé (aucun téléchargement) ; contrôles d'accessibilité axe-core (D-014)
@@ -251,7 +251,7 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [x] Tests : Rust 106 réussis · Vitest 192 réussis (1 ignoré) · e2e simulés **suite complète** 90/90 · e2e application réelle 10/10 (réglages relus depuis SQLite après rechargement, saut de page Typst réel → 2 pages, débordement et page peu remplie signalés, Ctrl+Z, relecture ATS) · Clippy, lint et types OK ; axe 0 violation sur l'écran d'un CV, état invalide compris
 - [x] Vérifié dans l'application réelle, instance isolée et profil fictif : réglages et aperçu, glisser-déposer natif de WebView2 (souris pilotée par le protocole de débogage, glissement natif intercepté), ordre et réglages relus depuis SQLite après rechargement ; 1366 et 1024 px
 - [ ] Glisser-déposer avec la vraie souris de Windows : non fait (seul le pipeline de glissement de WebView2 a été piloté)
-- [ ] Fermer la fenêtre dans les 0,8 s qui suivent une modification peut perdre cette dernière modification (le départ vers une autre page, lui, l'envoie)
+- [x] Fermer la fenêtre dans les 0,8 s qui suivent une modification ne la perd plus : corrigé en L14
 - [ ] Alerte « incohérence » de §5.2 (styles incohérents entre entrées) : non couverte, les modèles imposent un style unique
 - [x] Duplication et historique des versions : faits en L9
 
@@ -314,3 +314,17 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Coupure de courant pendant le remplacement : simulée par l'état des fichiers, pas par une vraie coupure
 - [ ] Rappel ou sauvegarde périodique automatique : non prévu ; effacement sécurisé du disque : hors périmètre (les fichiers sont supprimés, pas réécrits)
 - [ ] Audit de vulnérabilités des dépendances Rust (`cargo audit`) : outil non installé
+
+### L14 — Installateur, documentation, rapport de tests
+- [x] Fermeture de la fenêtre sans perte : modification en attente enregistrée d'abord ; confirmation si un enregistrement échoue ou si un formulaire est en cours (test réel : WM_CLOSE, puis lecture de la base)
+- [x] Base illisible ou trop récente au démarrage : message natif avec la marche à suivre, fichier intact (vérifié avec une base factice)
+- [x] Licences tierces : `npm run licences` (534 composants livrés), textes installés avec l'application, échec sur licence non admise
+- [x] Installateurs 0.2.0 en français : NSIS 13,3 Mio, MSI 18,2 Mio ; variables d'isolement des tests absentes de l'exécutable
+- [x] [Guide d'utilisation](docs/GUIDE_UTILISATEUR.md), [documentation technique](docs/TECHNIQUE.md), [rapport de tests](docs/RAPPORT_TESTS.md), README à jour
+- [x] Tests : Rust 125 · Vitest 240 · e2e simulés **suite complète** 114/114 · e2e application réelle 15/15 · Clippy, lint et types OK
+- [x] MSI installé puis désinstallé proprement dans un Windows 11 vierge (Sandbox)
+- [ ] **Lancement sur Windows 11 vierge : bloqué** par le contrôle d'application, faute de signature (A11). NSIS refusé dès l'installation
+- [ ] Version livrable jamais lancée ; mise à jour 0.1.0 → 0.2.0 par l'installateur non vérifiée
+- [ ] Windows 10 : non testé
+- [ ] Exception MPL-2.0 pour cinq paquets imposés par Tauri (D-029) : à confirmer
+- [ ] Vulnérabilités connues des dépendances : non recherchées (outil à installer, accord nécessaire)

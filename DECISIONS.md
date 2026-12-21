@@ -325,3 +325,15 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Copie avant mise à niveau** du schéma, au même format, la dernière seulement. Son échec est journalisé sans bloquer le démarrage : les migrations sont transactionnelles.
 - **Suppression totale par une base neuve** plutôt que table par table : rien ne peut être oublié et les pages libérées ne subsistent pas dans le fichier. Mot vérifié côté Rust. Les fichiers enregistrés par l'utilisateur ne sont pas touchés.
 - **Export JSON distinct** de la sauvegarde : portabilité, non réimportable.
+
+## D-029 — Livraison 0.2.0 : fermeture sans perte, démarrage expliqué, licences tierces installées (21/12/2026)
+
+**Statut :** validée (L14), sauf l'exception MPL-2.0, **à confirmer par le porteur du projet**.
+
+**Décision :**
+- **Fermeture de la fenêtre** (`src/app/closing.ts`) : la modification en attente est enregistrée avant de fermer (3 s au plus) ; si c'est impossible, ou si un formulaire n'est pas enregistré, l'application demande confirmation. La fermeture passe par la commande `app_close` plutôt que par une permission générale accordée au frontend.
+- **Base illisible au démarrage** : message natif qui explique quoi faire, puis arrêt. Aucune réparation ni suppression automatique.
+- **Licences tierces** : `npm run licences` parcourt les dépendances réellement livrées, écrit la liste (`docs/LICENCES_TIERS.md`) et les textes (`LICENCES-TIERS.txt`, installé avec l'application), et échoue sur toute licence non admise (D-007).
+- **Exception MPL-2.0** : cinq paquets (`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`) sont imposés par Tauri. La MPL-2.0 ne s'applique qu'à leurs propres fichiers, utilisés sans modification, et leur code source est indiqué. Ils sont admis nommément, pas la licence en général.
+- **Version 0.2.0** : numéro distinct de la preuve technique (0.1.0), pour que Windows traite l'installation comme une mise à jour. Pas de 1.0 tant que l'installateur n'est pas signé et que Windows 10 n'est pas testé.
+- **Pas de `.env.example`** (§19) : l'application livrée ne lit aucune variable d'environnement ni fichier `.env`.

@@ -28,6 +28,31 @@ fn test_override(_name: &str) -> Option<String> {
     None
 }
 
+/// Base illisible au démarrage : on l'explique dans une boîte de dialogue
+/// native plutôt que de se fermer sans un mot. Rien n'est modifié ni supprimé.
+fn explain_open_failure(error: &db::MigrationError, dir: &std::path::Path) {
+    let text = match error {
+        db::MigrationError::DatabaseTooNew { .. } => {
+            "Vos données ont été enregistrées par une version plus récente de CV Strategist. \
+             Elles n'ont pas été modifiées.\n\nInstallez la dernière version de l'application pour les ouvrir."
+                .to_owned()
+        }
+        db::MigrationError::Sqlite(_) => format!(
+            "Vos données n'ont pas pu être ouvertes : le fichier est endommagé, protégé ou utilisé par un autre programme. \
+             Il n'a pas été supprimé.\n\n\
+             1. Fermez les autres fenêtres de CV Strategist, puis réessayez.\n\
+             2. Si le problème persiste et que vous avez une sauvegarde : déplacez le fichier {DB_FILE} hors du dossier ci-dessous, \
+             relancez l'application, puis restaurez la sauvegarde dans Paramètres.\n\n{}",
+            dir.display()
+        ),
+    };
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("CV Strategist ne peut pas démarrer")
+        .set_description(text)
+        .show();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -52,10 +77,15 @@ pub fn run() {
             // Un remplacement de base interrompu (coupure) est terminé avant l'ouverture.
             backup::recover(&dir, DB_FILE);
             backup::before_migration(&dir, DB_FILE);
-            let conn = db::open(&dir.join(DB_FILE)).map_err(|e| {
-                log::error!("ouverture de la base impossible : {e}");
-                e
-            })?;
+            let conn = match db::open(&dir.join(DB_FILE)) {
+                Ok(conn) => conn,
+                Err(e) => {
+                    log::error!("ouverture de la base impossible : {e}");
+                    log::logger().flush();
+                    explain_open_failure(&e, &dir);
+                    std::process::exit(1);
+                }
+            };
             app.manage(commands::Db(Mutex::new(conn)));
             app.manage(commands::DbPath(dir.join(DB_FILE)));
             app.manage(commands::PendingBackup::default());
@@ -72,6 +102,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
+            commands::app_close,
             commands::backup_create,
             commands::backup_pick,
             commands::backup_check,

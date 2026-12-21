@@ -17,6 +17,7 @@ export interface RealApp {
   page: Page;
   dataDir: string;
   secretNamespace: string;
+  pid: number;
 }
 
 async function waitForCdp(timeoutMs: number): Promise<void> {
@@ -57,7 +58,7 @@ export const test = base.extend<{}, { app: RealApp }>({
         browser = await chromium.connectOverCDP(`http://127.0.0.1:${CDP_PORT}`);
         const page = browser.contexts().flatMap((c) => c.pages()).find((p) => p.url().startsWith("http://localhost:1420"));
         if (!page) throw new Error("Page de l'application introuvable.");
-        await use({ page, dataDir, secretNamespace });
+        await use({ page, dataDir, secretNamespace, pid: child.pid ?? 0 });
       } finally {
         await browser?.close().catch(() => undefined);
         if (child.pid) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });

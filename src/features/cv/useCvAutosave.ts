@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { registerFlush } from "../../app/closing";
 import { sameDraft } from "../../core/cv/draft";
 import type { CvDraft } from "../../core/cv/resolve";
 import { userMessage } from "../../lib/errors";
@@ -20,7 +21,8 @@ export type SaveStatus =
  *   (une saisie faite pendant l'envoi n'est pas perdue) ;
  * - en cas d'échec, pas de nouvelle tentative automatique en boucle : la prochaine
  *   modification ou le bouton « Réessayer » relance ;
- * - en quittant l'écran, une modification valide encore en attente est envoyée.
+ * - en quittant l'écran ou en fermant la fenêtre, une modification valide encore
+ *   en attente est envoyée.
  */
 export function useCvAutosave(id: string, initial: CvDraft, draft: CvDraft, valid: boolean) {
   const [saved, setSaved] = useState(initial);
@@ -69,6 +71,25 @@ export function useCvAutosave(id: string, initial: CvDraft, draft: CvDraft, vali
       const send = () => cvs.save(id, last).catch((error: unknown) => console.error("Enregistrement du CV en quittant échoué", error));
       void (inFlight.current ? inFlight.current.finally(send) : send());
     },
+    [id],
+  );
+
+  // Fermeture de la fenêtre : on attend l'enregistrement avant de fermer.
+  useEffect(
+    () =>
+      registerFlush(async () => {
+        await inFlight.current?.catch(() => undefined);
+        const { draft: last, valid: ok, saved: done } = latest.current;
+        if (sameDraft(last, done)) return true;
+        if (!ok) return false;
+        try {
+          await cvs.save(id, last);
+          return true;
+        } catch (error) {
+          setFailure({ message: userMessage(error), draft: last });
+          return false;
+        }
+      }),
     [id],
   );
 

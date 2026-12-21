@@ -1,4 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { statSync, existsSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { credentialTargets, expect, test } from "./realApp";
 
@@ -496,4 +498,23 @@ test("suppression totale : refusée sans le mot exact, puis base vide et clé ef
 test("les données réelles de l'utilisateur n'ont pas été touchées", () => {
   const after = existsSync(userDb) ? statSync(userDb).mtimeMs : null;
   expect(after).toBe(userDbBefore);
+});
+
+test("fermeture de la fenêtre : la dernière modification d'un CV est enregistrée avant de quitter", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Mes CV");
+  await page.getByLabel("Titre du CV").fill("CV fictif à fermer");
+  await page.getByRole("button", { name: "Créer le CV" }).click();
+  await expect(section(page, "Aperçu")).toBeVisible();
+  // Vraie demande de fermeture de Windows (WM_CLOSE), sans attendre le délai de 0,8 s.
+  await section(page, "Informations générales").getByLabel("Titre du CV").fill("Modifié juste avant la fermeture");
+  spawnSync("taskkill", ["/PID", String(app.pid)], { stdio: "ignore" });
+  const running = () => spawnSync("tasklist", ["/FI", `PID eq ${app.pid}`], { encoding: "utf8" }).stdout.includes("cv-strategist");
+  await expect.poll(running, { timeout: 10_000 }).toBe(false);
+  const db = new DatabaseSync(join(app.dataDir, "cv-strategist.db"), { readOnly: true });
+  const titles = db.prepare("SELECT title FROM cv_document").all().map((r) => r.title);
+  db.close();
+  expect(titles).toContain("Modifié juste avant la fermeture");
+  // Dernier test de la série : l'application est fermée. La base réelle est contrôlée une dernière fois.
+  expect(existsSync(userDb) ? statSync(userDb).mtimeMs : null).toBe(userDbBefore);
 });

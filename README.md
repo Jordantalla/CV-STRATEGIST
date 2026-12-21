@@ -2,7 +2,7 @@
 
 Application de bureau Windows pour concevoir, adapter et optimiser ses CV à partir d'un **profil maître**, sans jamais inventer d'information. Local-first, IA facultative.
 
-> **État :** Phase 1 (MVP) en cours. Phase 0 (preuve technique) terminée. L'application n'est pas encore utilisable.
+> **État :** version 0.2.0, Phase 1 (MVP) terminée : profil, CV, import, export, contrôle ATS de base et sauvegarde. L'analyse des offres et l'IA (phases suivantes) ne sont pas encore là.
 
 ## Documents
 
@@ -12,6 +12,10 @@ Application de bureau Windows pour concevoir, adapter et optimiser ses CV à par
 | [`PROPOSITION_TECHNIQUE.md`](PROPOSITION_TECHNIQUE.md) | Architecture, modèle de données, stratégies, plan de tests |
 | [`DECISIONS.md`](DECISIONS.md) | Journal des décisions |
 | [`TASKS.md`](TASKS.md) | Avancement vérifié |
+| [`docs/GUIDE_UTILISATEUR.md`](docs/GUIDE_UTILISATEUR.md) | Guide d'utilisation : installation, CV, sauvegarde, confidentialité, limites ATS |
+| [`docs/TECHNIQUE.md`](docs/TECHNIQUE.md) | Documentation technique : architecture, données, sécurité, livraison |
+| [`docs/RAPPORT_TESTS.md`](docs/RAPPORT_TESTS.md) | Tests exécutés et résultats, points non vérifiés |
+| [`docs/LICENCES_TIERS.md`](docs/LICENCES_TIERS.md) | Dépendances livrées et licences |
 | [`docs/POC_REPORT.md`](docs/POC_REPORT.md) | Rapport de la preuve technique (Phase 0) |
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Design system : jetons, composants, structure, accessibilité |
 | [`CLAUDE.md`](CLAUDE.md) | Politique de design du projet |
@@ -36,6 +40,7 @@ npm run e2e          # tests de bout en bout, IPC simulé (Playwright + Edge)
 npm run e2e:app      # tests de bout en bout sur l'application réelle (compile d'abord)
 npm run lint         # ESLint
 npm run typecheck    # vérification de types
+npm run licences     # liste et textes des licences des dépendances livrées
 npm run tauri build  # installateurs NSIS (recommandé) et MSI, en français
 ```
 
@@ -54,22 +59,18 @@ src/
   styles.css   jetons du design system
   lib/ipc.ts   seul point d'accès au processus natif
 src-tauri/
-  src/         processus natif (commandes IPC ; base, rendu, import… à venir)
+  src/         processus natif : commandes IPC, base, rendu Typst, import, export, sauvegarde, secrets
+  migrations/  schéma de la base, une migration par fichier
+  templates/   modèles de CV (Typst)
   capabilities permissions minimales
+docs/          guide, documentation technique, rapport de tests
 ```
 
 ## Confidentialité
 
 Les données restent sur le poste. Aucun compte, aucune télémétrie. Les données personnelles réelles (profil de démonstration, bases, sauvegardes) sont exclues du dépôt par `.gitignore`.
 
-## Sauvegarder et restaurer
-
-Dans **Paramètres → Vos données** :
-
-- **Sauvegarder** crée un fichier `.cvsbackup` (profil, objectifs, CV, versions), chiffré si vous choisissez une phrase de passe. Une phrase perdue ne peut pas être retrouvée. La clé d'API n'est pas incluse.
-- **Restaurer** vérifie le fichier, montre son contenu, puis remplace toutes les données actuelles après confirmation.
-- **Exporter en JSON** produit une copie lisible, non chiffrée, qui ne peut pas être restaurée.
-- **Supprimer toutes mes données** efface la base et la clé d'API, pas les fichiers enregistrés ailleurs.
+Sauvegarde, restauration, export JSON et suppression des données : voir le [guide](docs/GUIDE_UTILISATEUR.md#sauvegarder).
 
 ## Licence
 

@@ -57,6 +57,15 @@ async function call<T>(
 
 // --- Application ------------------------------------------------------------
 
+export const app = {
+  /** Lève `NativeUnavailableError` hors de l'application de bureau. */
+  assertNative: () => {
+    if (!isTauri()) throw new NativeUnavailableError();
+  },
+  /** Ferme la fenêtre sans nouvelle demande. */
+  close: () => call("app_close", z.null()),
+};
+
 const appInfoSchema = z.object({ name: z.string(), version: z.string() });
 export type AppInfo = z.infer<typeof appInfoSchema>;
 

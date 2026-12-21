@@ -16,10 +16,11 @@ let navigations = 0;
 let blocker: (() => boolean) | null = null;
 let allowNext = false;
 
-/** Navigation en attente de confirmation (adresse visée), ou `null`. */
-let pending: string | null = null;
+/** Départ en attente de confirmation : adresse visée ou fermeture de la fenêtre ; `null` sinon. */
+export type Pending = { kind: "page"; hash: string } | { kind: "close"; close: () => void };
+let pending: Pending | null = null;
 const pendingListeners = new Set<() => void>();
-const setPending = (value: string | null) => {
+const setPending = (value: Pending | null) => {
   pending = value;
   pendingListeners.forEach((l) => l());
 };
@@ -28,7 +29,7 @@ window.addEventListener("hashchange", () => {
   const target = window.location.hash;
   if (!allowNext && blocker?.()) {
     window.history.replaceState(null, "", current);
-    setPending(target);
+    setPending({ kind: "page", hash: target });
     return;
   }
   allowNext = false;
@@ -75,8 +76,14 @@ export function useLeaveGuard(dirty: boolean) {
   }, [dirty]);
 }
 
-/** Adresse que l'utilisateur essaie d'atteindre, en attente de confirmation. */
-export function usePendingNavigation(): string | null {
+/** La page affichée a des modifications non enregistrées. */
+export const hasBlocker = () => blocker?.() ?? false;
+
+/** Demande confirmation avant de fermer la fenêtre ; `close` est appelé si l'utilisateur confirme. */
+export const askBeforeClosing = (close: () => void) => setPending({ kind: "close", close });
+
+/** Départ demandé par l'utilisateur, en attente de confirmation. */
+export function usePendingNavigation(): Pending | null {
   return useSyncExternalStore(
     (l) => {
       pendingListeners.add(l);
@@ -86,13 +93,17 @@ export function usePendingNavigation(): string | null {
   );
 }
 
-/** Confirme : quitte la page sans enregistrer. */
+/** Confirme : quitte la page (ou l'application) sans enregistrer. */
 export function confirmNavigation() {
   const target = pending;
   setPending(null);
   if (target === null) return;
+  if (target.kind === "close") {
+    target.close();
+    return;
+  }
   allowNext = true;
-  window.location.hash = target;
+  window.location.hash = target.hash;
 }
 
 /** Annule : reste sur la page. */

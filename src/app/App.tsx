@@ -74,9 +74,10 @@ export function App() {
 function LeaveDialog() {
   const pending = usePendingNavigation();
   if (pending === null) return null;
+  const closing = pending.kind === "close";
   return (
     <Dialog
-      title="Quitter sans enregistrer ?"
+      title={closing ? "Fermer sans enregistrer ?" : "Quitter sans enregistrer ?"}
       onCancel={cancelNavigation}
       actions={
         <>
@@ -84,12 +85,12 @@ function LeaveDialog() {
             Rester sur la page
           </Button>
           <Button variant="danger-secondary" onClick={confirmNavigation}>
-            Quitter sans enregistrer
+            {closing ? "Fermer sans enregistrer" : "Quitter sans enregistrer"}
           </Button>
         </>
       }
     >
-      Vos modifications n'ont pas été enregistrées. Si vous quittez cette page, elles seront perdues.
+      Vos modifications n'ont pas été enregistrées. {closing ? "Si vous fermez l'application" : "Si vous quittez cette page"}, elles seront perdues.
     </Dialog>
   );
 }

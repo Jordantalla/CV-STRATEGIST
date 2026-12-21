@@ -94,7 +94,9 @@ export class MockBackend {
 
   constructor() {
     const now = "2026-12-16T10:00:00Z";
-    this.on("app_info", () => ({ name: "CV Strategist", version: "0.1.0" }));
+    this.on("app_info", () => ({ name: "CV Strategist", version: "0.2.0" }));
+    this.on("app_close", () => null);
+    this.on("plugin:event|listen", () => 1);
     this.on("job_target_list", () => this.jobTargets);
     this.on("job_target_create", (args) => {
       const input = args.input as Record<string, unknown>;
@@ -604,6 +606,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         __cvIpc: (cmd: string, args: unknown) => Promise<Reply>;
       };
       w.isTauri = true;
+      w.__callbacks = [];
       w.__TAURI_INTERNALS__ = {
         invoke: async (cmd: string, args: unknown, options?: { headers?: Record<string, string> }) => {
           const sent =
@@ -618,10 +621,19 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
           }
           return value;
         },
-        transformCallback: () => 0,
+        // Écouteurs d'événements natifs, déclenchés par `requestWindowClose`.
+        transformCallback: (callback: (event: unknown) => void) => (w.__callbacks as unknown[]).push(callback),
+        metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
         unregisterCallback: () => undefined,
         convertFileSrc: (path: string) => path,
       };
     });
   }
 }
+
+/** Simule un clic sur la croix de la fenêtre (événement natif `close-requested`). */
+export const requestWindowClose = (page: Page) =>
+  page.evaluate(() => {
+    const callbacks = (window as unknown as { __callbacks: ((event: unknown) => void)[] }).__callbacks;
+    callbacks.forEach((callback) => callback({ event: "tauri://close-requested", id: 1, payload: null }));
+  });

@@ -57,6 +57,16 @@ pub fn app_info() -> AppInfo {
     AppInfo { name: "CV Strategist", version: env!("CARGO_PKG_VERSION") }
 }
 
+/// Ferme la fenêtre une fois les modifications enregistrées (ou abandonnées
+/// par l'utilisateur) : évite d'accorder au frontend la permission générale.
+#[tauri::command]
+pub fn app_close(window: tauri::WebviewWindow) -> Result<(), AppError> {
+    window.destroy().map_err(|e| {
+        log::error!("fermeture de la fenêtre impossible : {e}");
+        AppError::Storage
+    })
+}
+
 #[tauri::command]
 pub fn job_target_list(db: State<'_, Db>) -> Result<Vec<JobTarget>, AppError> {
     db.with(|conn| job_target::list(conn))

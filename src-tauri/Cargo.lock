@@ -963,12 +963,13 @@ dependencies = [
 
 [[package]]
 name = "cv-strategist"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "age",
  "keyring-core",
  "log",
  "quick-xml 0.42.0",
+ "rfd",
  "rusqlite",
  "serde",
  "serde_json",

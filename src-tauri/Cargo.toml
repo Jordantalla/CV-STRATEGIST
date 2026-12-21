@@ -1,6 +1,6 @@
 [package]
 name = "cv-strategist"
-version = "0.1.0"
+version = "0.2.0"
 description = "CV Strategist — conception, adaptation et optimisation de CV"
 authors = ["Jordantalla"]
 edition = "2024"
@@ -36,6 +36,8 @@ keyring-core = "1.1.0"
 zeroize = { version = "1.9.2", features = ["serde"] }
 age = { version = "0.13", default-features = false }
 sha2 = "0.11"
+# Déjà utilisé par tauri-plugin-dialog : message d'erreur avant l'ouverture de la fenêtre.
+rfd = { version = "0.18", default-features = false }
 
 # https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
