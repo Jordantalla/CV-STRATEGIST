@@ -344,7 +344,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Vérifié dans l'application réelle isolée : base du schéma 9 copiée puis mise à niveau, vrai fichier Word choisi dans la boîte de dialogue Windows, titres et puces conservés
 - [ ] Offres réelles : non testées (textes fictifs seulement)
 - [ ] Fichier PDF ou texte choisi dans la vraie boîte de dialogue : couvert par les tests simulés et par le même code que l'import de CV, non refait à la main
-- [ ] Version installée sur le poste (0.2.0) : ne contient pas encore les offres ; installateur 0.2.1 prêt, à installer
+- [x] Version installée sur le poste (0.2.0) : remplacée par la 0.2.1
 ### L16 — Exigences d'une offre
 - [x] Analyse par règles, sans IA ni réseau : entreprise, lieu, contrat, niveau, missions, compétences, outils, technologies, certifications, diplômes, expérience, langues, qualités
 - [x] Classement obligatoire / souhaitée / complémentaire / à confirmer, seulement d'après les mots de l'offre ; phrase d'origine et mot déclencheur affichés
@@ -376,5 +376,5 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Tests : Rust 134 · Vitest 311 · e2e simulés 129/129 · e2e application réelle 18/18 · lint, types et Clippy OK
 - [x] Installateurs construits : NSIS 13,4 Mio, MSI 18,3 Mio ; contenu du MSI contrôlé sans installation
 - [x] Base au format 0.2.0 (fictive) : copie automatique puis mise à niveau, objectif conservé
-- [ ] Installation par-dessus la 0.2.0 et lancement de l'exécutable livrable : non faits
+- [x] Installée par-dessus la 0.2.0 sur le poste, avec accord et copie préalable ; démarre, tables existantes inchangées
 - [ ] Installateur non signé ; Windows 10 non testé

@@ -4,7 +4,7 @@ Exécuté le 21/12/2026 sous Windows 11 Pro (10.0.26300), sur le code livré. To
 
 ## Conclusion
 
-Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.2.1 n'est pas signée non plus). La 0.2.1 n'a pas encore été installée. Windows 10 n'a pas été testé.
+Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.2.1 n'est pas signée non plus). Sur le poste de développement, la 0.2.1 est installée et démarre. Windows 10 n'a pas été testé.
 
 ## Tests automatisés
 
@@ -33,7 +33,10 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 | Contenu du MSI, extrait sans installation | ✅ exécutable 0.2.1 et licences ; variables d'isolement des tests absentes |
 | Même code et interface intégrée, exécutable de développement, données isolées | ✅ base au format de la 0.2.0 : copie automatique, puis migrations 10 et 11 ; objectif conservé |
 | Ajout d'une offre, vérification des exigences, correspondance | ✅ dans ce même exécutable |
-| Installation, lancement de l'exécutable livrable, contenu du NSIS | ⏳ non faits |
+| Installation NSIS silencieuse par-dessus la 0.2.0, poste de développement, avec accord et après copie de la base | ✅ code 0 ; version 0.2.1, licences et raccourci présents |
+| Lancement de l'exécutable livrable | ✅ Profil et Offres affichés ; les parcours complets ont été vérifiés avec l'exécutable de développement |
+| Base réelle, schéma 9 vers 11 | ✅ copie automatique ; intégrité vérifiée ; contenu des tables existantes identique (empreintes comparées) |
+| Installation du MSI, Windows vierge | ⏳ non faits |
 
 ### Version 0.2.0
 
@@ -96,7 +99,7 @@ Recherche du 21/12/2026, faite pour la 0.2.0 ; les dépendances de la 0.2.1 sont
 
 ## Non vérifié
 
-- **Installation de la 0.2.1 par-dessus la 0.2.0** : non faite ; la mise à niveau de la base a été vérifiée avec une base fictive presque vide.
+- **Mise à niveau vers la 0.2.1 d'une base bien remplie** : la base du poste ne contient ni expérience, ni formation, ni compétence.
 - **Analyse et correspondance avec de vraies offres** : seulement des textes fictifs, surtout en informatique et cybersécurité.
 - **Installation de la 0.2.0 par-dessus une 0.1.0 encore installée** : seule la mise à niveau de sa base a été vérifiée, avec une base vide ; les tests Rust couvrent une base remplie.
 - Lecteur d'écran réel, zoom du texte à 200 % : l'accessibilité n'est vérifiée qu'automatiquement et au clavier.
