@@ -328,4 +328,5 @@ Règle : une case n'est cochée que lorsque le comportement est **réellement v�
 - [ ] Installation par-dessus une 0.1.0 encore installée : non vérifiée
 - [ ] Windows 10 : non testé
 - [ ] Exception MPL-2.0 pour cinq paquets imposés par Tauri (D-029) : à confirmer
-- [ ] Vulnérabilités connues des dépendances : non recherchées (outil à installer, accord nécessaire)
+- [x] Vulnérabilités connues des dépendances recherchées : npm 0 ; Rust 2, dans `quick-xml` 0.38.4 imposé par Typst, non atteignables (voir le rapport de tests)
+- [ ] Passer à une version de Typst qui utilise `quick-xml` 0.41 ou plus, dès qu'elle existe

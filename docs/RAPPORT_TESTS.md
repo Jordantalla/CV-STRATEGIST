@@ -48,6 +48,23 @@ Poste de développement (Windows 11 Pro 10.0.26300), avec l'accord de l'utilisat
 
 Ce poste accepte l'application non signée ; cela ne dit rien des autres. La consultation s'est limitée à ces deux pages : les parcours complets ont été vérifiés avec l'exécutable de développement, issu du même code. Les variables d'isolement des tests sont absentes de l'exécutable livrable.
 
+## Vulnérabilités connues des dépendances
+
+Recherche du 21/12/2026. Elle ne couvre que les failles publiées à cette date.
+
+| Outil | Résultat |
+|---|---|
+| `npm audit` | 0 vulnérabilité |
+| `cargo audit` 0.23.0 (694 paquets) | 2 vulnérabilités, 7 paquets signalés comme non maintenus |
+
+**Les deux vulnérabilités** (RUSTSEC-2026-0194 et RUSTSEC-2026-0195, gravité 7,5) touchent `quick-xml` 0.38.4 : un fichier XML piégé peut bloquer l'application ou saturer la mémoire. Ce paquet est imposé par Typst, pour lire les styles de bibliographie.
+
+- **Non atteignables dans l'application, d'après la lecture du code** : les modèles n'utilisent aucune bibliographie, et les textes de l'utilisateur sont transmis à Typst comme données, jamais comme code.
+- L'import de CV Word lit du XML venu de l'extérieur, mais avec `quick-xml` 0.42.0, qui n'est pas concerné.
+- **Pas de correctif possible pour l'instant** : `citationberg` 0.7.0, utilisé par Typst 0.15.1, exige la version 0.38. À revoir à chaque mise à jour de Typst, et avant d'ajouter une bibliographie à un modèle.
+
+**Paquets non maintenus**, sans faille signalée : `basic-toml` (par `age`) ; `bincode`, `paste`, `rustybuzz`, `ttf-parser`, `unsafe-libyaml`, `yaml-rust` (par Typst). Aucun n'est une dépendance directe.
+
 ## Critères d'acceptation (cahier des charges, §18)
 
 | # | Critère | État |
@@ -69,7 +86,6 @@ Ce poste accepte l'application non signée ; cela ne dit rien des autres. La con
 ## Non vérifié
 
 - **Installation de la 0.2.0 par-dessus une 0.1.0 encore installée** : seule la mise à niveau de sa base a été vérifiée, avec une base vide ; les tests Rust couvrent une base remplie.
-- Vulnérabilités connues des dépendances (`npm audit`, `cargo audit`) : non recherchées.
 - Lecteur d'écran réel, zoom du texte à 200 % : l'accessibilité n'est vérifiée qu'automatiquement et au clavier.
 - Ouverture des fichiers Word dans LibreOffice et Google Docs.
 - Import de CV réels variés (données personnelles exclues du dépôt).

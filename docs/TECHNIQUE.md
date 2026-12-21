@@ -50,8 +50,9 @@ Prérequis et commandes : [`README.md`](../README.md). Pour publier une version 
 
 1. Changer le numéro dans `package.json`, `src-tauri/Cargo.toml` et `src-tauri/tauri.conf.json`.
 2. Lancer `npm run licences` ; il échoue si une licence n'est pas admise.
-3. Lancer tous les tests (voir [`RAPPORT_TESTS.md`](RAPPORT_TESTS.md)).
-4. Lancer `npm run tauri build`. Les installateurs sont dans `src-tauri/target/release/bundle/`.
-5. Installer sur une machine vierge, puis par-dessus la version précédente, et vérifier que les données sont conservées.
+3. Lancer `npm audit` et `cargo audit` (dans `src-tauri`), puis comparer avec les failles déjà analysées dans le rapport de tests.
+4. Lancer tous les tests (voir [`RAPPORT_TESTS.md`](RAPPORT_TESTS.md)).
+5. Lancer `npm run tauri build`. Les installateurs sont dans `src-tauri/target/release/bundle/`.
+6. Installer sur une machine vierge, puis par-dessus la version précédente, et vérifier que les données sont conservées.
 
 L'installateur NSIS (`-setup.exe`) est recommandé : il s'installe pour l'utilisateur, sans droits d'administrateur. Le MSI s'installe pour toute la machine.
