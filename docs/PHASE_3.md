@@ -1,6 +1,6 @@
 # Phase 3 — Suivre ses candidatures : découpage
 
-**Statut : lancée le 22/12/2026. Choix de l'utilisateur : lettre en texte collé, lien de l'offre ouvert dans le navigateur, CV utilisé = version figée (D-040). L24 à L27 sont terminés : version 0.4.0 construite, pas encore installée sur le poste. L'avancement est dans [`TASKS.md`](../TASKS.md).**
+**Statut : lancée le 22/12/2026. Choix de l'utilisateur : lettre en texte collé, lien de l'offre ouvert dans le navigateur, CV utilisé = version figée (D-040). L24 à L27 sont terminés : version 0.4.0 installée sur le poste. L'avancement est dans [`TASKS.md`](../TASKS.md).**
 
 Sources : cahier des charges §8, §9 et §10 (menu) ; [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) §6.4 et A3 ; D-033.
 

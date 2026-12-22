@@ -4,7 +4,7 @@ Exécuté le 22/12/2026 sous Windows 11 Pro (10.0.26300), sur le code livré. To
 
 ## Conclusion
 
-Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.4.0 n'est pas signée non plus). La 0.4.0 ajoute le suivi des candidatures et le tableau de bord (phase 3, L24 à L26) ; ses parcours ont été vérifiés avec l'exécutable de développement, issu du même code. **La 0.4.0 n'est pas encore installée sur le poste** : elle attend l'accord de l'utilisateur. Windows 10 n'a pas été testé.
+Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.4.0 n'est pas signée non plus). La 0.4.0 ajoute le suivi des candidatures et le tableau de bord (phase 3, L24 à L26) ; ses parcours ont été vérifiés avec l'exécutable de développement, issu du même code. Sur le poste de développement, la 0.4.0 est installée et démarre. Windows 10 n'a pas été testé.
 
 ## Tests automatisés
 
@@ -39,8 +39,10 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 | Candidatures, Kanban, relances, tableau de bord, données fictives isolées, exécutable de développement | ✅ vérifiés à l'écran ; aussi en test automatique sur l'application réelle (base SQLite isolée) |
 | Lien d'une offre : adresse non http(s) refusée par Rust | ✅ test automatique sur l'application réelle (`file:///…` refusé) et tests Rust |
 | Ouverture réelle d'un navigateur | ⏳ non déclenchée : les tests l'empêchent volontairement |
-| Mise à niveau de la base, schéma 15 vers 16 | ✅ tests Rust ; ⏳ pas encore sur la base réelle du poste |
-| Installation sur le poste de développement | ⏳ en attente de l'accord de l'utilisateur |
+| Installation NSIS silencieuse par-dessus la 0.3.0, poste de développement, avec accord et après copie de la base | ✅ code 0 ; version 0.4.0 et licences présentes |
+| Lancement de l'exécutable livrable | ✅ fenêtre ouverte |
+| Base réelle, schéma 15 vers 16 | ✅ copie automatique avant migration (`backups/avant-mise-a-niveau-v15.cvsbackup`) ; intégrité vérifiée ; aucune table n'a perdu de ligne |
+| Installation sur Windows vierge | ⏳ non faite |
 
 ### Version 0.3.0
 
@@ -128,7 +130,7 @@ Recherche du 21/12/2026, faite pour la 0.2.0 ; les dépendances de la 0.2.1 et d
 
 ## Non vérifié
 
-- **Installation de la 0.4.0** sur le poste et sur Windows vierge, et page de licence de l'installateur NSIS (installations faites en mode silencieux).
+- **Installation de la 0.4.0 sur Windows vierge**, et page de licence de l'installateur NSIS (installation faite en mode silencieux).
 - **Ouverture d'un lien d'offre dans un vrai navigateur** : même code que celui testé, mais l'ouverture est empêchée pendant les tests.
 - **Suivi des candidatures avec de vraies données** : seulement des candidatures fictives.
 - **Conditions d'utilisation** : non relues par un juriste.

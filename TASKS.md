@@ -458,7 +458,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Vérifié dans l'application réelle, données fictives isolées
 - [x] Tests : Rust 144 · Vitest 383 · e2e simulés 148/148 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint, types et Clippy OK
 - [x] Lien de l'offre : ouvert en L25
-- [ ] Pas encore dans l'application installée (0.3.0)
+- [x] Dans l'application installée (0.4.0)
 
 ### L25 — Kanban, relances et lien de l'offre
 - [x] Vue Kanban : neuf colonnes par statut, passant à la ligne (jamais de défilement horizontal) ; filtres communs ; vue choisie gardée
@@ -470,7 +470,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Tests : Rust 145 · Vitest 385 · e2e simulés 151/151 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint, types et Clippy OK
 - [ ] Ouverture réelle d'un navigateur : le code est le même, mais elle n'a pas été déclenchée à la main
 - [ ] Pas de glisser-déposer : la liste « Statut » suffit au clavier et à la souris
-- [ ] Pas encore dans l'application installée (0.3.0)
+- [x] Dans l'application installée (0.4.0)
 
 ### L26 — Tableau de bord
 - [x] Page d'accueil « Tableau de bord » (`#/accueil`), en tête du menu ; la page introuvable y ramène
@@ -484,7 +484,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Tests : Vitest 390 · e2e simulés 156/156 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint et types OK
 - [ ] Les chiffres « En cours », « Avec entretien » et « Relances » mènent à la page Candidatures sans la filtrer : le bloc « À relancer » et la vue Kanban montrent le détail
 - [ ] Contrôle de structure sans le nombre de pages ni la relecture du PDF (faits dans l'éditeur du CV)
-- [ ] Pas encore dans l'application installée (0.3.0)
+- [x] Dans l'application installée (0.4.0)
 
 ### L27 — Livraison 0.4.0
 - [x] Version 0.4.0 (application, interface, installateurs)
@@ -492,7 +492,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Toutes les vérifications relancées : Rust 145 · Vitest 390 · e2e simulés 156/156 · e2e application réelle 21/21 · lint, types, Clippy · `npm audit` 0 vulnérabilité
 - [x] Installateurs NSIS et MSI construits ; MSI extrait sans installation : exécutable 0.4.0, licences tierces, aucune variable de test
 - [x] Rapport de tests 0.4.0, empreintes SHA-256
-- [ ] Installé sur le poste : attend l'accord de l'utilisateur
+- [x] Installé sur le poste avec accord, par-dessus la 0.3.0 : base copiée avant (identique), installateur code 0, schéma 15 → 16, intégrité ok, aucune ligne perdue, copie automatique avant migration présente
 - [ ] Installation sur Windows vierge, signature de l'installateur
 
 ### Périmètre après la phase 2 (D-033)
