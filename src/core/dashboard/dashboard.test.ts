@@ -93,8 +93,10 @@ describe("tableau de bord", () => {
         profileGaps: 3,
         offers: [offer("o1", { reviewedAt: null }), offer("o2", { reviewStale: true }), offer("o3")],
         audits: [
-          { cv: { id: "c1", title: "CV c1" }, audit: { findings: [{ severity: "blocking" }, { severity: "warning" }, { severity: "suggestion" }] as never } },
-          { cv: { id: "c2", title: "CV c2" }, audit: { findings: [{ severity: "suggestion" }] as never } },
+          { cv: { id: "c1", title: "CV c1" }, audit: { findings: [{ severity: "blocking" }, { severity: "warning" }, { severity: "suggestion" }] as never }, layout: null },
+          { cv: { id: "c2", title: "CV c2" }, audit: { findings: [{ severity: "suggestion" }] as never }, layout: { pages: 1, maxPages: 1, issues: 0 } },
+          // Mise en page seule : 3 pages pour 2 permises.
+          { cv: { id: "c3", title: "CV c3" }, audit: { findings: [] }, layout: { pages: 3, maxPages: 2, issues: 1 } },
         ],
         applications: [app({ id: "s", status: "waiting" }), app({ id: "p", status: "to_send" })],
       }),
@@ -103,7 +105,8 @@ describe("tableau de bord", () => {
       { kind: "profile", count: 3 },
       { kind: "offer_to_review", offer: { id: "o1", title: "Offre o1" }, stale: false },
       { kind: "offer_to_review", offer: { id: "o2", title: "Offre o2" }, stale: true },
-      { kind: "cv", cv: { id: "c1", title: "CV c1" }, blocking: 1, warnings: 1 },
+      { kind: "cv", cv: { id: "c1", title: "CV c1" }, blocking: 1, warnings: 1, layout: 0 },
+      { kind: "cv", cv: { id: "c3", title: "CV c3" }, blocking: 0, warnings: 0, layout: 1 },
       { kind: "sent_without_cv", application: { id: "s", position: "Analyste", company: "Société fictive" } },
     ]);
   });

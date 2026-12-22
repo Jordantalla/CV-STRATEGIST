@@ -105,6 +105,23 @@ pub fn preview(data: &CvRenderData) -> Result<Preview, AppError> {
     })
 }
 
+/// Nombre de pages et problèmes de mise en page, sans produire d'images :
+/// pour le tableau de bord, qui contrôle tous les CV à chaque ouverture.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutCheck {
+    pub page_count: usize,
+    pub issues: Vec<Issue>,
+}
+
+pub fn check(data: &CvRenderData) -> Result<LayoutCheck, AppError> {
+    let doc = compile(data)?;
+    Ok(LayoutCheck {
+        page_count: doc.pages().len(),
+        issues: analysis::analyze(&doc, &data.layout),
+    })
+}
+
 pub fn pdf(data: &CvRenderData) -> Result<Vec<u8>, AppError> {
     let doc = compile(data)?;
     typst_pdf::pdf(&doc, &typst_pdf::PdfOptions::default()).map_err(|e| {
@@ -169,6 +186,18 @@ pub(crate) mod tests {
         assert!(preview.pages[0].starts_with("<svg"));
         let pdf = pdf(&data).unwrap();
         assert!(pdf.starts_with(b"%PDF-"));
+    }
+
+    #[test]
+    fn le_controle_sans_apercu_compte_les_memes_pages_et_problemes() {
+        // Un CV long, limité à une page : il déborde.
+        let data = sample(6, 8);
+        let p = preview(&data).unwrap();
+        let c = check(&data).unwrap();
+        assert!(c.page_count > 1);
+        assert_eq!(c.page_count, p.stats.page_count);
+        assert_eq!(c.issues, p.issues);
+        assert!(c.issues.iter().any(|i| matches!(i, Issue::Overflow { .. })));
     }
 
     const ALL: [Template; 7] = Template::ALL;

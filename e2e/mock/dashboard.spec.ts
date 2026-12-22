@@ -91,3 +91,24 @@ test("tableau de bord à trois largeurs : pas de débordement, aucune violation 
     expect((await new AxeBuilder({ page }).analyze()).violations, `largeur ${width}`).toEqual([]);
   }
 });
+
+test("nombre de pages de chaque CV et dépassement de la limite choisie (L33)", async ({ page, backend }) => {
+  backend.handlerOf("cv_create")?.({ input: { title: "CV fictif", targetId: null, template: "junior", start: "empty" } });
+  await page.goto("/");
+  const recent = page.getByRole("region", { name: "Derniers CV modifiés" });
+  await expect(recent).toContainText("CV fictif — modifié le");
+  await expect(recent).toContainText("· 1 page");
+  await expect(page.getByRole("region", { name: "À faire" })).not.toContainText("mise en page");
+
+  // Le modèle Junior vise une page : deux pages dépassent la limite.
+  backend.layoutPages = 2;
+  await page.reload();
+  await expect(recent).toContainText("· 2 pages (limite choisie : 1)");
+  await expect(page.getByRole("region", { name: "À faire" })).toContainText(/CV « CV fictif » : .* ; 1 problème de mise en page\./);
+
+  // Sans compilation possible, le reste du tableau de bord s'affiche.
+  backend.on("cv_layout_check", IpcErrorFor({ kind: "render" }));
+  await page.reload();
+  await expect(recent).toContainText("CV fictif — modifié le");
+  await expect(recent).not.toContainText("page");
+});

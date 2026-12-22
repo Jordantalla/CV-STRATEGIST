@@ -9,7 +9,7 @@ import { thisMonth } from "../../core/import/dates";
 import { matchOffer } from "../../core/offers/match";
 import { profileGaps } from "../../core/profile/gaps";
 import { userMessage } from "../../lib/errors";
-import { applications, cvs, jobOffers, missingNotes, NativeUnavailableError, type Application } from "../../lib/ipc";
+import { applications, cvRender, cvs, jobOffers, missingNotes, NativeUnavailableError, type Application } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { PageHeader, Section } from "../../ui/Layout";
@@ -34,7 +34,17 @@ async function fetchDashboard(): Promise<Ready> {
   const audits = await Promise.allSettled(
     cvList.map(async (item): Promise<CvAudit> => {
       const draft = toDraft(await cvs.get(item.id));
-      return { cv: { id: item.id, title: item.title }, audit: auditCv({ draft, render: resolveCv(draft, profile), now }) };
+      const render = resolveCv(draft, profile);
+      // La compilation peut échouer (fichier de rendu absent…) : le contrôle de structure reste utile sans elle.
+      const checked = await cvRender.layoutCheck(render).catch((error: unknown) => {
+        console.error("Mise en page d'un CV non contrôlée", error);
+        return null;
+      });
+      return {
+        cv: { id: item.id, title: item.title },
+        audit: auditCv({ draft, render, now, pageCount: checked?.pageCount ?? null }),
+        layout: checked && { pages: checked.pageCount, maxPages: render.layout.maxPages, issues: checked.issues.length },
+      };
     }),
   );
   const reviewed = await Promise.allSettled(
@@ -103,7 +113,15 @@ function AlertItem({ alert }: { alert: Alert }) {
     case "cv":
       return (
         <>
-          CV « {alert.cv.title} » : {[alert.blocking && plural(alert.blocking, "problème bloquant", "problèmes bloquants"), alert.warnings && plural(alert.warnings, "avertissement", "avertissements")].filter(Boolean).join(" et ")} dans le contrôle de structure.{" "}
+          CV « {alert.cv.title} » :{" "}
+          {[
+            alert.blocking + alert.warnings > 0 &&
+              `${[alert.blocking && plural(alert.blocking, "problème bloquant", "problèmes bloquants"), alert.warnings && plural(alert.warnings, "avertissement", "avertissements")].filter(Boolean).join(" et ")} dans le contrôle de structure`,
+            alert.layout > 0 && plural(alert.layout, "problème de mise en page", "problèmes de mise en page"),
+          ]
+            .filter(Boolean)
+            .join(" ; ")}
+          .{" "}
           <a href={cvHref(alert.cv.id)} className={LINK}>
             Ouvrir le CV<span className="sr-only"> {alert.cv.title}</span>
           </a>
@@ -250,7 +268,18 @@ export function DashboardPage() {
                     <a href={cvHref(cv.id)} className={LINK}>
                       {cv.title}
                     </a>{" "}
-                    <span className="text-ink-muted">— modifié le {shortDay(cv.updatedAt)}</span>
+                    <span className="text-ink-muted">
+                      — modifié le {shortDay(cv.updatedAt)}
+                      {cv.layout && (
+                        <>
+                          {" · "}
+                          {plural(cv.layout.pages, "page", "pages")}
+                          {cv.layout.pages > cv.layout.maxPages && (
+                            <span className="font-semibold text-ink"> (limite choisie : {cv.layout.maxPages})</span>
+                          )}
+                        </>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>

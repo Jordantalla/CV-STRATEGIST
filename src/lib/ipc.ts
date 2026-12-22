@@ -652,10 +652,15 @@ const previewSchema = z.object({
 });
 export type CvPreview = z.infer<typeof previewSchema>;
 
+const layoutCheckSchema = z.object({ pageCount: z.number(), issues: z.array(issueSchema) });
+export type LayoutCheck = z.infer<typeof layoutCheckSchema>;
+
 const exportSchema = z.object({ saved: z.boolean(), fileName: z.string().nullable() });
 
 export const cvRender = {
   preview: (data: CvRenderData) => call("cv_preview", previewSchema, { data }),
+  /** Pages et problèmes de mise en page, sans aperçu : pour contrôler tous les CV d'un coup. */
+  layoutCheck: (data: CvRenderData) => call("cv_layout_check", layoutCheckSchema, { data }),
   /** `fileName` : nom proposé dans la boîte d'enregistrement (sans extension, nettoyé par Rust). */
   exportPdf: (data: CvRenderData, fileName: string) => call("cv_export_pdf", exportSchema, { data, fileName }),
   /** Octets du PDF, transmis en binaire brut (ArrayBuffer). */

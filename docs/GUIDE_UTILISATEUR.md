@@ -6,7 +6,7 @@ CV Strategist sert à préparer plusieurs CV à partir d'un seul profil, puis à
 
 Il faut Windows 10 ou 11, 64 bits.
 
-1. Lancez `CV Strategist_0.4.0_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
+1. Lancez `CV Strategist_0.5.0_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
 2. Windows peut afficher « Windows a protégé votre ordinateur » : l'installateur n'est pas signé. Vérifiez que le fichier vient bien de la source prévue, puis cliquez sur **Informations complémentaires** et **Exécuter quand même**. Sur un ordinateur d'entreprise, l'installation peut être bloquée.
 3. Ouvrez **CV Strategist** depuis le menu Démarrer.
 
@@ -104,7 +104,7 @@ Le menu **Candidatures** garde la trace de chaque candidature : entreprise, post
 2. **Notez le CV envoyé** : choisissez une version enregistrée du CV. Elle ne change plus ensuite : vous saurez toujours ce que vous avez envoyé. Si aucune version n'existe, ouvrez le CV et cliquez sur **Enregistrer une version**.
 3. **Mettez à jour le statut** au fil des réponses. Chaque changement est daté dans l'**Historique**.
 
-Deux vues : **Tableau**, avec des filtres (entreprise, poste, statut, dates), et **Kanban**, une colonne par statut. Dans le Kanban, changez le statut d'une carte avec sa liste **Statut**, à la souris ou au clavier.
+Deux vues : **Tableau**, avec des filtres (entreprise, poste, statut, dates), et **Kanban**, une colonne par statut. Dans le Kanban, changez le statut d'une carte en la glissant dans une autre colonne, ou avec sa liste **Statut**, à la souris ou au clavier.
 
 Les relances du jour et en retard sont listées en haut de la page, avec « dépassée » ou « Aujourd'hui » écrit en toutes lettres.
 

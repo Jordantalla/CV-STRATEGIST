@@ -83,6 +83,8 @@ export class MockBackend {
   demoItems = 0;
   /** CV (L6) : structure enregistrée, comme `cv_get` la renvoie. */
   cvs: Array<Record<string, unknown> & { id: string; sections: Array<Record<string, unknown>> }> = [];
+  /** Pages renvoyées par le contrôle de mise en page du tableau de bord (L33). */
+  layoutPages = 1;
   /** Format du dernier fichier exporté (L10). */
   lastExport: "pdf" | "docx" | null = null;
   /** Versions figées (L9) : jamais modifiées, supprimées avec leur CV. */
@@ -580,6 +582,12 @@ const TEMPLATES = ["ats_minimal", "modern", "junior", "technical", "management",
       issues: [],
       stats: { pageCount: 1, compileMs: 5, svgMs: 2 },
     }));
+    // Tableau de bord (L33) : `layoutPages` pages pour chaque CV ; au-delà de la limite choisie, un débordement.
+    this.on("cv_layout_check", (args) => {
+      const max = (args.data as { layout: { maxPages: number } }).layout.maxPages;
+      const pages = this.layoutPages;
+      return { pageCount: pages, issues: pages > max ? [{ code: "overflow", page_count: pages, max_pages: max }] : [] };
+    });
     // Export (L10) : la boîte de dialogue simulée accepte le nom proposé ;
     // le dernier fichier « écrit » peut ensuite être relu, ouvert ou affiché.
     this.on("cv_export_pdf", (args) => {

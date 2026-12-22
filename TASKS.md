@@ -468,8 +468,8 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Tests de l'application réelle sans navigateur ouvert (variable réservée au mode développement)
 - [x] Vérifié dans l'application réelle, données fictives isolées
 - [x] Tests : Rust 145 · Vitest 385 · e2e simulés 151/151 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint, types et Clippy OK
-- [ ] Ouverture réelle d'un navigateur : le code est le même, mais elle n'a pas été déclenchée à la main
-- [ ] Pas de glisser-déposer : la liste « Statut » suffit au clavier et à la souris
+- [x] Ouverture réelle d'un navigateur : faite en L33 (instance isolée, lien fictif ouvert dans le navigateur par défaut)
+- [x] Glisser-déposer ajouté en L33 ; la liste « Statut » reste le moyen au clavier
 - [x] Dans l'application installée (0.4.0)
 
 ### L26 — Tableau de bord
@@ -483,7 +483,8 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Vérifié dans l'application réelle, données fictives isolées
 - [x] Tests : Vitest 390 · e2e simulés 156/156 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint et types OK
 - [ ] Les chiffres « En cours », « Avec entretien » et « Relances » mènent à la page Candidatures sans la filtrer : le bloc « À relancer » et la vue Kanban montrent le détail
-- [ ] Contrôle de structure sans le nombre de pages ni la relecture du PDF (faits dans l'éditeur du CV)
+- [x] Nombre de pages et problèmes de mise en page ajoutés en L33
+- [ ] Relecture du PDF comme un ATS : seulement dans l'éditeur du CV
 - [x] Dans l'application installée (0.4.0)
 
 ### L27 — Livraison 0.4.0
@@ -506,7 +507,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Changer de langue change les titres restés ceux par défaut, jamais un titre écrit par l'utilisateur ni ses textes
 - [x] Contrôles ATS : titres anglais reconnus ; règles de rédaction propres au français (formulations vagues, première personne) non appliquées en anglais
 - [x] Vérifié dans l'application réelle, données fictives isolées (aperçu Typst en anglais)
-- [ ] Coupure des mots anglaise non vérifiée à l'œil sur un long texte
+- [x] Coupure des mots : aucun modèle ne justifie le texte, donc aucun mot n'est coupé, en français comme en anglais ; long texte anglais vérifié à l'œil en L33 (aucun débordement)
 - [ ] Pas de correcteur orthographique anglais (hors périmètre)
 
 ### L29 — Textes propres en anglais
@@ -530,3 +531,14 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] `npm audit` 0 vulnérabilité ; rapport de tests 0.5.0, empreintes SHA-256
 - [x] Installé sur le poste avec accord, par-dessus la 0.4.0 : base copiée avant (identique), installateur code 0, schéma 16 → 17, intégrité ok, aucune ligne perdue, copie automatique avant migration présente
 - [ ] Installation sur Windows vierge, signature de l'installateur
+
+### L33 — Finitions après la 0.5.0 (non livrées dans un installateur)
+- [x] Fiche `docs/ENVOYER_A_UN_TESTEUR.md` : quoi envoyer, empreinte, blocages possibles faute de signature
+- [x] Lien d'une offre ouvert pour de vrai dans le navigateur par défaut (instance isolée, adresse fictive)
+- [x] Coupure des mots en anglais vérifiée à l'œil sur un long texte
+- [x] Tableau de bord : nombre de pages de chaque CV (« limite choisie » si dépassée) et problèmes de mise en page dans « À faire », par une compilation sans aperçu (`cv_layout_check`) ; un échec de compilation n'empêche pas le reste
+- [x] Kanban : glisser une carte dans une autre colonne change son statut (même enregistrement que la liste « Statut ») ; désactivé pendant une saisie ou un enregistrement
+- [x] Vérifié dans l'application réelle, données fictives isolées (glisser-déposer déclenché par événements simulés, pas à la souris)
+- [x] Tests : Rust 147 · Vitest 406 · e2e simulés 162 (des échecs sous charge, tous réussis relancés seuls) · e2e application réelle 21/21 · lint, types, Clippy OK
+- [ ] Glisser-déposer à la souris, à la main, dans l'application installée
+- [ ] À livrer dans une prochaine version (0.5.1)

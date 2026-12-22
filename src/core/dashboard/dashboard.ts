@@ -19,7 +19,11 @@ const TERMS_SIZE = 10;
 export interface CvAudit {
   cv: Pick<CvListItem, "id" | "title">;
   audit: Pick<AtsAudit, "findings">;
+  /** Mise en page compilée (L33) ; `null` si elle n'a pas pu l'être : le reste du contrôle vaut quand même. */
+  layout: { pages: number; maxPages: number; issues: number } | null;
 }
+
+export type RecentCv = CvListItem & { layout: CvAudit["layout"] };
 
 export interface ReviewedOffer {
   offer: JobOffer;
@@ -42,7 +46,7 @@ export interface DashboardInput {
 export type Alert =
   | { kind: "profile"; count: number }
   | { kind: "offer_to_review"; offer: Pick<JobOffer, "id" | "title">; stale: boolean }
-  | { kind: "cv"; cv: CvAudit["cv"]; blocking: number; warnings: number }
+  | { kind: "cv"; cv: CvAudit["cv"]; blocking: number; warnings: number; layout: number }
   | { kind: "sent_without_cv"; application: Pick<Application, "id" | "position" | "company"> };
 
 export interface Term {
@@ -55,7 +59,7 @@ export interface Term {
 
 export interface Dashboard {
   counts: { cvs: number; applications: number; active: number; interviews: number; due: number };
-  recentCvs: CvListItem[];
+  recentCvs: RecentCv[];
   recentOffers: JobOffer[];
   alerts: Alert[];
   /** Compétences demandées par au moins deux offres. */
@@ -92,10 +96,11 @@ export function buildDashboard(input: DashboardInput): Dashboard {
   for (const o of input.offers) {
     if (o.reviewedAt === null || o.reviewStale) alerts.push({ kind: "offer_to_review", offer: { id: o.id, title: o.title }, stale: o.reviewStale });
   }
-  for (const { cv, audit } of input.audits) {
+  for (const { cv, audit, layout } of input.audits) {
     const blocking = audit.findings.filter((f) => f.severity === "blocking").length;
     const warnings = audit.findings.filter((f) => f.severity === "warning").length;
-    if (blocking + warnings > 0) alerts.push({ kind: "cv", cv, blocking, warnings });
+    const layoutIssues = layout?.issues ?? 0;
+    if (blocking + warnings + layoutIssues > 0) alerts.push({ kind: "cv", cv, blocking, warnings, layout: layoutIssues });
   }
   for (const a of apps) {
     if (AFTER_SENDING.has(a.status) && a.cvVersionId === null && a.cvLabel === null)
@@ -126,7 +131,10 @@ export function buildDashboard(input: DashboardInput): Dashboard {
       interviews: inGroup(apps, "interviews", input.day).length,
       due: inGroup(apps, "due", input.day).length,
     },
-    recentCvs: [...input.cvs].sort(byDateDesc((c) => c.updatedAt)).slice(0, LIST_SIZE),
+    recentCvs: [...input.cvs]
+      .sort(byDateDesc((c) => c.updatedAt))
+      .slice(0, LIST_SIZE)
+      .map((c) => ({ ...c, layout: input.audits.find((a) => a.cv.id === c.id)?.layout ?? null })),
     recentOffers: input.offers
       .filter((o) => o.reviewedAt !== null)
       .sort(byDateDesc((o) => o.reviewedAt ?? ""))

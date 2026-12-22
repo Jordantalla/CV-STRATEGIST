@@ -186,6 +186,7 @@ pub fn run() {
             commands::cv_version_get,
             commands::cv_version_delete,
             commands::cv_preview,
+            commands::cv_layout_check,
             commands::cv_export_pdf,
             commands::export_last_pdf_bytes,
             commands::export_open_last,

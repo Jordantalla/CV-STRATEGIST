@@ -489,6 +489,17 @@ pub async fn cv_preview(data: CvRenderData) -> Result<Preview, AppError> {
         })?
 }
 
+/// Nombre de pages et problèmes de mise en page d'un CV, sans aperçu (tableau de bord).
+#[tauri::command]
+pub async fn cv_layout_check(data: CvRenderData) -> Result<render::LayoutCheck, AppError> {
+    tauri::async_runtime::spawn_blocking(move || render::check(&data))
+        .await
+        .map_err(|e| {
+            log::error!("tâche de contrôle de mise en page interrompue : {e}");
+            AppError::Render
+        })?
+}
+
 /// Renvoie les octets du PDF (sans l'enregistrer), pour la relecture ATS
 /// côté interface. Transmis en binaire brut, sans encodage JSON.
 #[tauri::command]

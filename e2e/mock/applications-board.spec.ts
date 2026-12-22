@@ -42,6 +42,28 @@ test("Kanban : déplacer une carte au clavier, le focus la suit, l'historique s'
   await expect(column(page, "À préparer")).toContainText("Auditeur GRC");
 });
 
+test("Kanban : glisser une carte dans une autre colonne change son statut (L33)", async ({ page, backend }) => {
+  const { id } = seed(backend, { company: "Société fictive", position: "Analyste SOC" });
+  await page.goto("/#/candidatures");
+  await page.getByRole("radio", { name: "Kanban, par statut" }).check();
+  const card = page.locator(`[data-card="${id}"]`);
+  await expect(card).toHaveAttribute("draggable", "true");
+
+  await card.dragTo(page.locator('[data-column="interview"]'), { sourcePosition: { x: 40, y: 14 } });
+  await expect(page.getByRole("status").filter({ hasText: "« Analyste SOC — Société fictive » : statut Entretien." })).toBeVisible();
+  await expect(column(page, "Entretien")).toContainText("Analyste SOC");
+  expect(backend.applications.find((a) => a.id === id)?.status).toBe("interview");
+
+  // Lâchée dans sa propre colonne : rien n'est enregistré.
+  const updates = backend.callsOf("application_update").length;
+  await card.dragTo(page.locator('[data-column="interview"]'), { sourcePosition: { x: 40, y: 14 } });
+  expect(backend.callsOf("application_update")).toHaveLength(updates);
+
+  // Formulaire ouvert : les cartes ne se glissent plus.
+  await page.getByRole("button", { name: "Modifier la candidature Analyste SOC — Société fictive" }).click();
+  await expect(card).toHaveAttribute("draggable", "false");
+});
+
 test("relances à faire en tête ; lien de l'offre ouvert par Rust, sur identifiant seulement", async ({ page, backend }) => {
   const { id } = seed(backend, { company: "Société fictive", position: "Analyste SOC", followUpOn: "2026-01-05", nextAction: "Relancer par e-mail", offerUrl: "https://exemple.fr/offres/42" });
   seed(backend, { company: "Close", position: "Poste refusé", status: "rejected", followUpOn: "2026-01-05" });
