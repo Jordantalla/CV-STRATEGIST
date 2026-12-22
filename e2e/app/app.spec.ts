@@ -22,7 +22,9 @@ const userDbBefore = existsSync(userDb) ? statSync(userDb).mtimeMs : null;
 test.describe.configure({ mode: "serial" });
 
 test("l'application démarre et le canal natif répond", async ({ app }) => {
-  await expect(app.page.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
+  // Page d'accueil : le tableau de bord, lu dans la vraie base (L26).
+  await expect(app.page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  await expect(app.page.getByRole("heading", { level: 2, name: "À faire" })).toBeVisible();
   await open(app.page, "Paramètres");
   await expect(app.page.getByText("Connecté")).toBeVisible();
   await expect(app.page.getByText(/CV Strategist \d+\.\d+\.\d+/)).toBeVisible();

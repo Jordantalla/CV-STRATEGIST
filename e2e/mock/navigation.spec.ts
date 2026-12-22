@@ -2,12 +2,12 @@ import { expect, test } from "./setup";
 
 const nav = (page: import("@playwright/test").Page) => page.getByRole("navigation", { name: "Navigation principale" });
 
-test("adresse vide : la page Profil s'affiche, sans entrée d'historique en plus", async ({ page }) => {
+test("adresse vide : le tableau de bord s'affiche, sans entrée d'historique en plus", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
-  expect(new URL(page.url()).hash).toBe("#/profil");
-  await expect(page).toHaveTitle("Profil — CV Strategist");
-  await expect(nav(page).getByRole("link", { name: "Profil" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("#/accueil");
+  await expect(page).toHaveTitle("Tableau de bord — CV Strategist");
+  await expect(nav(page).getByRole("link", { name: "Tableau de bord" })).toHaveAttribute("aria-current", "page");
 });
 
 test("le menu mène à chaque page ; titre, page active et focus suivent", async ({ page }) => {
@@ -51,8 +51,8 @@ test("adresse inconnue : page introuvable avec un lien de retour, aucune entrée
   await page.goto("/#/n-existe-pas");
   await expect(page.getByRole("heading", { level: 1, name: "Page introuvable" })).toBeVisible();
   await expect(nav(page).locator('[aria-current="page"]')).toHaveCount(0);
-  await page.getByRole("link", { name: "Revenir au profil" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Profil" })).toBeVisible();
+  await page.getByRole("link", { name: "Revenir au tableau de bord" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
 });
 
 test("changer de page puis revenir repart d'un état neuf (saisie non conservée entre pages)", async ({ page }) => {

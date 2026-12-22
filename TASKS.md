@@ -472,6 +472,20 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [ ] Pas de glisser-déposer : la liste « Statut » suffit au clavier et à la souris
 - [ ] Pas encore dans l'application installée (0.3.0)
 
+### L26 — Tableau de bord
+- [x] Page d'accueil « Tableau de bord » (`#/accueil`), en tête du menu ; la page introuvable y ramène
+- [x] Chiffres clés, chacun lien vers sa liste avec sa définition écrite : CV créés, candidatures, en cours, avec entretien (d'après l'historique), relances à faire
+- [x] « À faire » : relances dues, informations du profil à compléter, offres non vérifiées ou modifiées depuis, CV avec bloquants ou avertissements au contrôle de structure, candidatures envoyées sans CV noté
+- [x] Derniers CV modifiés, dernières offres vérifiées (vers la correspondance)
+- [x] Compétences demandées par au moins deux offres vérifiées ; compétences à développer (obligatoires ou souhaitées, « absente du profil »), classées par nombre d'offres
+- [x] Chaque bloc vide dit quoi faire, avec le lien ; un CV ou une offre illisible est signalé sans bloquer le reste ; échec général : « Réessayer »
+- [x] Tout est recalculé à l'ouverture, rien n'est stocké ni estimé
+- [x] Vérifié dans l'application réelle, données fictives isolées
+- [x] Tests : Vitest 390 · e2e simulés 156/156 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint et types OK
+- [ ] Les chiffres « En cours », « Avec entretien » et « Relances » mènent à la page Candidatures sans la filtrer : le bloc « À relancer » et la vue Kanban montrent le détail
+- [ ] Contrôle de structure sans le nombre de pages ni la relecture du PDF (faits dans l'éditeur du CV)
+- [ ] Pas encore dans l'application installée (0.3.0)
+
 ### Périmètre après la phase 2 (D-033)
-- [ ] Tableau de bord (L26), livraison 0.4.0 (L27)
+- [ ] Livraison 0.4.0 (L27)
 - [ ] CV en anglais, textes saisis par l'utilisateur : à découper

@@ -22,6 +22,7 @@ import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { PageHeader } from "../ui/Layout";
 import { AppShell } from "./AppShell";
+import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { DEFAULT_ROUTE, hrefOf, type RouteId } from "./routing";
 import { cancelNavigation, confirmNavigation, replaceHash, usePendingNavigation, useRoute } from "./useRoute";
 
@@ -40,6 +41,7 @@ const PAGES: Record<RouteId, () => ReactNode> = {
   offres: () => <OffersPage />,
   parcours: () => <JourneyPage />,
   candidatures: () => <ApplicationsPage />,
+  accueil: () => <DashboardPage />,
   parametres: () => <SettingsPage />,
 };
 
@@ -51,7 +53,7 @@ function NotFound() {
         <>
           Cette adresse ne correspond à aucune page.{" "}
           <a href={hrefOf(DEFAULT_ROUTE)} className="text-accent underline underline-offset-2">
-            Revenir au profil
+            Revenir au tableau de bord
           </a>
           .
         </>

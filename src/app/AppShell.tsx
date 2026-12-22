@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NAV_FOOTER, NAV_GROUPS, type NavItem } from "./navigation";
+import { NAV_FOOTER, NAV_GROUPS, NAV_HEAD, type NavItem } from "./navigation";
 import { hrefOf } from "./routing";
 
 function NavLink({ item, current }: { item: NavItem; current: string | null }) {
@@ -47,6 +47,11 @@ export function AppShell({ current, children }: { current: string | null; childr
       <nav aria-label="Navigation principale" className="flex min-h-0 flex-col border-r border-rule bg-sunken">
         <p className="px-5 pt-5 pb-4 font-serif text-lg font-semibold text-ink">CV Strategist</p>
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3">
+          <ul className="flex flex-col gap-0.5">
+            {NAV_HEAD.map((item) => (
+              <NavLink key={item.id} item={item} current={current} />
+            ))}
+          </ul>
           {NAV_GROUPS.map((group) => {
             const id = `nav-${group.label.toLowerCase()}`;
             return (

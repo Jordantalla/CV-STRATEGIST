@@ -1,4 +1,4 @@
-import { Briefcase, FileUp, Files, ListChecks, Send, Settings, Target, UserRound, type LucideIcon } from "lucide-react";
+import { Briefcase, FileUp, Files, LayoutDashboard, ListChecks, Send, Settings, Target, UserRound, type LucideIcon } from "lucide-react";
 import type { RouteId } from "./routing";
 
 export interface NavItem {
@@ -40,6 +40,9 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+/** Entrée en tête de menu, hors des groupes : la page d'accueil. */
+export const NAV_HEAD: NavItem[] = [{ id: "accueil", label: "Tableau de bord", icon: LayoutDashboard }];
 
 /** Entrées en pied de menu. */
 export const NAV_FOOTER: NavItem[] = [{ id: "parametres", label: "Paramètres", icon: Settings }];

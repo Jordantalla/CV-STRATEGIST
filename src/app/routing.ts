@@ -5,6 +5,7 @@
  */
 
 export const ROUTE_IDS = [
+  "accueil",
   "profil",
   "profil/formations",
   "profil/experiences",
@@ -23,7 +24,8 @@ export const ROUTE_IDS = [
 ] as const;
 export type RouteId = (typeof ROUTE_IDS)[number];
 
-export const DEFAULT_ROUTE: RouteId = "profil";
+/** Page d'accueil : le tableau de bord (§9, L26). */
+export const DEFAULT_ROUTE: RouteId = "accueil";
 
 const isRouteId = (value: string): value is RouteId => (ROUTE_IDS as readonly string[]).includes(value);
 
