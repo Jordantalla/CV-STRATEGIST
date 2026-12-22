@@ -21,7 +21,7 @@ export type AtsAudit = AtsReport["structure"];
 type DetectedSection = AtsAudit["sections"][number];
 
 export interface AuditInput {
-  draft: Pick<CvSaveInput, "template" | "sections">;
+  draft: Pick<CvSaveInput, "template" | "sections"> & { language?: CvSaveInput["language"] };
   render: CvRenderData;
   /** Nombre de pages de l'aperçu, s'il est connu. */
   pageCount?: number | null;

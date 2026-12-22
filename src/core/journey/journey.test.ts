@@ -6,7 +6,7 @@ const offer = (p: Partial<JobOffer> = {}): JobOffer => ({
   id: "o1", title: "Analyste SOC", company: null, location: null, contractType: null, experienceLevel: null, targetId: null, source: "text", text: "Texte fictif",
   reviewedAt: null, reviewStale: false, requirementCount: 0, mandatoryCount: 0, createdAt: "", updatedAt: "", ...p,
 });
-const cv = (offerId: string | null, id = "c1"): CvListItem => ({ id, title: "CV", targetId: null, targetTitle: null, offerId, offerTitle: null, template: "ats_minimal", createdAt: "", updatedAt: "" });
+const cv = (offerId: string | null, id = "c1"): CvListItem => ({ id, title: "CV", targetId: null, targetTitle: null, offerId, offerTitle: null, template: "ats_minimal", language: "fr", createdAt: "", updatedAt: "" });
 
 describe("parcours guidé", () => {
   it("sans offre suivie : seule la première étape est ouverte", () => {

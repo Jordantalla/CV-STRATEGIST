@@ -24,6 +24,11 @@ pub enum Template {
     AtsMinimal,
     Modern,
     Junior,
+    /// Modèles 4 à 7 du cahier des charges (§6, L30).
+    Technical,
+    Management,
+    Experienced,
+    International,
 }
 
 impl Template {
@@ -32,11 +37,18 @@ impl Template {
             Self::AtsMinimal => "ats_minimal",
             Self::Modern => "modern",
             Self::Junior => "junior",
+            Self::Technical => "technical",
+            Self::Management => "management",
+            Self::Experienced => "experienced",
+            Self::International => "international",
         }
     }
 
+    pub const ALL: [Self; 7] =
+        [Self::AtsMinimal, Self::Modern, Self::Junior, Self::Technical, Self::Management, Self::Experienced, Self::International];
+
     pub fn parse(value: &str) -> Option<Self> {
-        [Self::AtsMinimal, Self::Modern, Self::Junior].into_iter().find(|t| t.as_str() == value)
+        Self::ALL.into_iter().find(|t| t.as_str() == value)
     }
 }
 

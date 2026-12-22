@@ -38,6 +38,11 @@ fn explain_open_failure(error: &db::MigrationError, dir: &std::path::Path) {
              Elles n'ont pas été modifiées.\n\nInstallez la dernière version de l'application pour les ouvrir."
                 .to_owned()
         }
+        db::MigrationError::BrokenReferences { .. } => {
+            "La mise à niveau de vos données a été annulée : elle aurait brisé des liens entre vos CV. \
+             Vos données n'ont pas été modifiées.\n\nGardez la version précédente de l'application et signalez le problème."
+                .to_owned()
+        }
         db::MigrationError::Sqlite(_) => format!(
             "Vos données n'ont pas pu être ouvertes : le fichier est endommagé, protégé ou utilisé par un autre programme. \
              Il n'a pas été supprimé.\n\n\

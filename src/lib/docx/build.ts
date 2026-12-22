@@ -56,6 +56,10 @@ const WORD_STYLE: Record<CvTemplate, WordStyle> = {
   ats_minimal: { body: "Calibri", heading: "Calibri", centered: false, accentHeadline: false, inlineLists: false },
   modern: { body: "Calibri", heading: "Cambria", centered: false, accentHeadline: true, rule: "C9CFD5", inlineLists: true },
   junior: { body: "Calibri", heading: "Calibri", centered: true, accentHeadline: true, rule: "D5DAE0", inlineLists: true },
+  technical: { body: "Calibri", heading: "Calibri", centered: false, accentHeadline: false, inlineLists: true },
+  management: { body: "Calibri", heading: "Cambria", centered: false, accentHeadline: false, inlineLists: false },
+  experienced: { body: "Calibri", heading: "Calibri", centered: false, accentHeadline: false, inlineLists: false },
+  international: { body: "Calibri", heading: "Calibri", centered: false, accentHeadline: false, inlineLists: false },
 };
 
 /** Même facteur que `space-factor` dans templates/common.typ. */

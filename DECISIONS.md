@@ -479,3 +479,12 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Lien de l'offre** : ouvert à la demande dans le navigateur par défaut, seulement s'il s'agit d'une adresse http(s) bien formée, vérifiée dans Rust. L'application elle-même ne se connecte toujours pas à Internet (D-033).
 - **CV utilisé** : une version figée (D-024), pas le CV en cours. Sans version, un lien mène au CV pour en enregistrer une.
 - **Lots** : L24 candidatures et vue tableau, L25 Kanban, relances et lien, L26 tableau de bord, L27 livraison 0.4.0.
+
+## D-041 — Phase 4 : CV en anglais saisi par l'utilisateur, modèles 4 à 7 (22/12/2026)
+
+**Statut :** proposée et appliquée par Claude, l'utilisateur ayant demandé de « faire ce qui est nécessaire » ; découpage dans `docs/PHASE_4.md`.
+
+**Décision :**
+- **Langue par CV** (français ou anglais), pas par profil : on décline le même profil en plusieurs CV, comme pour les modèles. L'application traduit les libellés fixes ; l'utilisateur écrit ses textes en anglais comme textes propres au CV (D-035), étendus aux intitulés des entrées, aux compétences et aux langues. Pas de champ anglais dans le profil : il faudrait doubler chaque champ de chaque rubrique, pour un seul usage.
+- **Modèles 4 à 7** ajoutés à la liste fermée des modèles. La contrainte de la base sur le modèle oblige à reconstruire la table `cv_document` : la migration le fait clés étrangères suspendues, puis vérifie toutes les références avant de valider.
+- **Modèle International** : une colonne, sans photo ni date de naissance, ordre anglo-saxon ; il conseille l'anglais mais ne l'impose pas.

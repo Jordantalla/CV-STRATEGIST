@@ -9,7 +9,7 @@
  *   tromperait le recruteur ;
  * - ce qui manque pour l'offre est dit, jamais comblé.
  */
-import type { CvSectionKind, CvSourceType, CvTemplate } from "../../lib/ipc";
+import type { CvLanguage, CvSectionKind, CvSourceType, CvTemplate } from "../../lib/ipc";
 import { citesLiterally, foldSame } from "../offers/analyze";
 import type { MatchReport, MatchResult, MatchStatus, Proof } from "../offers/match";
 import type { ProfileData } from "../profile/gaps";
@@ -18,32 +18,24 @@ import { addEntry, removeEntry, sameDraft, updateSection, usedSources } from "./
 import { defaultLayout } from "./layout";
 import { setOwnText } from "./ownTexts";
 import { isProjectExperience, SECTION_LABEL, sourceIndex, sourceKey, sourcesFor, type CvDraft, type DraftEntry, type DraftSection, type Source } from "./resolve";
+import { SECTION_TITLES } from "./language";
 import { templateInfo } from "./templates";
 
 // --- Point de départ -----------------------------------------------------------------
 
-/** Titres habituels des rubriques : identiques à `db::cv::DEFAULT_SECTIONS` côté Rust. */
-const SECTION_TITLES: readonly [CvSectionKind, string][] = [
-  ["summary", "Profil"],
-  ["experience", "Expérience professionnelle"],
-  ["education", "Formation"],
-  ["projects", "Projets"],
-  ["certifications", "Certifications"],
-  ["skills", "Compétences"],
-  ["languages", "Langues"],
-];
 
 /** Un CV qui reprend tout le profil, comme « Tout le profil » dans « Mes CV ». */
-export function fullDraft(d: ProfileData, template: CvTemplate, title: string, targetId: string | null): CvDraft {
-  const order = templateInfo(template).recommendedOrder ?? SECTION_TITLES.map(([k]) => k);
+export function fullDraft(d: ProfileData, template: CvTemplate, title: string, targetId: string | null, language: CvLanguage = "fr"): CvDraft {
+  const order = templateInfo(template).recommendedOrder ?? SECTION_TITLES[language].map(([k]) => k);
   return {
     title,
     targetId,
     template,
+    language,
     layout: defaultLayout(template),
     texts: { headline: null, summary: null },
     contacts: ["email", "phone", "city", "linkedin"],
-    sections: [...SECTION_TITLES]
+    sections: [...SECTION_TITLES[language]]
       .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
       .map(([kind, sectionTitle]) => ({
         kind,
@@ -52,7 +44,7 @@ export function fullDraft(d: ProfileData, template: CvTemplate, title: string, t
         pageBreakBefore: false,
         entries: sourcesFor(kind, d)
           .slice(0, maxEntries(kind))
-          .map((s) => ({ sourceType: s.type, sourceId: s.id, hiddenItems: [], itemTexts: [] })),
+          .map((s) => ({ sourceType: s.type, sourceId: s.id, hiddenItems: [], itemTexts: [], titleText: null })),
       })),
   };
 }

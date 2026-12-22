@@ -18,7 +18,7 @@ import type {
 } from "../../lib/ipc";
 import { CONTACT_KINDS } from "../../lib/ipc";
 import type { ProfileData } from "../profile/gaps";
-import { formatDate } from "../profile/dates";
+import { CV_WORDS, dateIn, SECTION_TITLES, type CvWords } from "./language";
 
 /** Brouillon d'un CV : exactement ce qui est enregistré. */
 export type CvDraft = CvSaveInput;
@@ -77,26 +77,26 @@ export const sourceKey = (type: CvSourceType, id: string) => `${type}:${id}`;
 
 const join = (parts: (string | null | undefined)[], sep: string) => parts.filter((p): p is string => Boolean(p)).join(sep);
 
-/** « mars 2023 – aujourd'hui », « 2021 – 2023 », « 2022 », ou rien. */
-export function experiencePeriod(e: Pick<Experience, "startDate" | "endDate" | "isCurrent">): string {
-  const start = e.startDate ? formatDate(e.startDate) : null;
-  const end = e.isCurrent ? "aujourd'hui" : e.endDate ? formatDate(e.endDate) : null;
+/** « mars 2023 – aujourd'hui », « 2021 – 2023 », « 2022 », ou rien ; en anglais : « March 2023 – Present ». */
+export function experiencePeriod(e: Pick<Experience, "startDate" | "endDate" | "isCurrent">, w: CvWords = CV_WORDS.fr): string {
+  const start = e.startDate ? dateIn(e.startDate, w) : null;
+  const end = e.isCurrent ? w.now : e.endDate ? dateIn(e.endDate, w) : null;
   if (start && end) return `${start} – ${end}`;
-  if (e.isCurrent) return "En cours";
+  if (e.isCurrent) return w.inProgress;
   return start ?? end ?? "";
 }
 
 /** Une formation en cours ou interrompue le dit toujours : elle n'est jamais présentée comme obtenue. */
-export function educationPeriod(e: Pick<Education, "startDate" | "endDate" | "status">): string {
-  const start = e.startDate ? formatDate(e.startDate) : null;
-  const end = e.endDate ? formatDate(e.endDate) : null;
+export function educationPeriod(e: Pick<Education, "startDate" | "endDate" | "status">, w: CvWords = CV_WORDS.fr): string {
+  const start = e.startDate ? dateIn(e.startDate, w) : null;
+  const end = e.endDate ? dateIn(e.endDate, w) : null;
   switch (e.status) {
     case "in_progress":
-      return start ? `${start} – en cours` : "En cours";
+      return start ? `${start} – ${w.ongoing}` : w.inProgress;
     case "interrupted":
     {
       const range = start && end ? `${start} – ${end}` : (start ?? end);
-      return range ? `${range} (interrompue)` : "Interrompue";
+      return range ? `${range} ${w.interruptedAfter}` : w.interrupted;
     }
     case "obtained":
       return start && end ? `${start} – ${end}` : (end ?? start ?? "");
@@ -109,11 +109,10 @@ export function educationTitle(e: Pick<Education, "degree" | "specialty" | "inst
   return full.length <= LINE_MAX ? full : e.degree;
 }
 
-const LANGUAGE_LEVEL = (level: string | null) => (level === "native" ? "langue maternelle" : level);
-
-const CERTIFICATION_STATUS = { obtained: null, in_progress: "En cours", planned: "Prévue" } as const;
-const PROJECT_STATUS = { in_development: "En cours de développement", completed: null, abandoned: "Interrompu" } as const;
-const PROJECT_KIND = { personal: "Projet personnel", academic: "Projet académique" } as const;
+const languageLevel = (level: string | null, w: CvWords) => (level === "native" ? w.native : level);
+const certificationStatus = (status: "obtained" | "in_progress" | "planned", w: CvWords) => ({ obtained: null, in_progress: w.inProgress, planned: w.planned })[status];
+const projectStatus = (status: "in_development" | "completed" | "abandoned", w: CvWords) => ({ in_development: w.inDevelopment, completed: null, abandoned: w.abandoned })[status];
+const projectKind = (kind: "personal" | "academic", w: CvWords) => (kind === "personal" ? w.personalProject : w.academicProject);
 
 function experienceSource(e: Experience): Source {
   return {
@@ -139,7 +138,7 @@ export function sourcesFor(kind: CvSectionKind, d: ProfileData): Source[] {
           type: "project" as const,
           id: p.id,
           label: p.name,
-          detail: join([PROJECT_KIND[p.kind], p.status ? PROJECT_STATUS[p.status] : null], " · "),
+          detail: join([projectKind(p.kind, CV_WORDS.fr), p.status ? projectStatus(p.status, CV_WORDS.fr) : null], " · "),
           items: none,
         })),
         ...d.experiences.filter(isProjectExperience).map(experienceSource),
@@ -157,7 +156,7 @@ export function sourcesFor(kind: CvSectionKind, d: ProfileData): Source[] {
         type: "certification" as const,
         id: c.id,
         label: c.name,
-        detail: join([c.issuer, CERTIFICATION_STATUS[c.status]], " · ") || null,
+        detail: join([c.issuer, certificationStatus(c.status, CV_WORDS.fr)], " · ") || null,
         items: none,
       }));
     case "skills":
@@ -167,7 +166,7 @@ export function sourcesFor(kind: CvSectionKind, d: ProfileData): Source[] {
         type: "language" as const,
         id: l.id,
         label: l.name,
-        detail: LANGUAGE_LEVEL(l.overallLevel),
+        detail: languageLevel(l.overallLevel, CV_WORDS.fr),
         items: none,
       }));
   }
@@ -206,24 +205,51 @@ export function contactLines(shown: readonly ContactKind[], values: Record<Conta
 
 export const fullName = (p: ProfileData["profile"]) => join([p.firstName, p.lastName], " ");
 
-function experienceEntry(e: Experience, { hiddenItems: hidden, itemTexts }: DraftEntry): RenderEntry {
-  const own = new Map(itemTexts.map((t) => [t.itemId, t.text.trim()]));
+/** « Outils : … » en français, « Tools: … » en anglais. */
+const labelled = (label: string, value: string, w: CvWords) => (w === CV_WORDS.fr ? `${label} : ${value}` : `${label}: ${value}`);
+
+/** Intitulé de l'entrée dans le profil (poste, diplôme, projet, certification, compétence, langue). */
+export function profileTitleOf(entry: Pick<DraftEntry, "sourceType" | "sourceId">, d: ProfileData): string | null {
+  const find = <T extends { id: string }>(list: T[]) => list.find((x) => x.id === entry.sourceId);
+  switch (entry.sourceType) {
+    case "experience":
+      return find(d.experiences)?.title ?? null;
+    case "education": {
+      const x = find(d.education);
+      return x ? educationTitle(x) : null;
+    }
+    case "project":
+      return find(d.projects)?.name ?? null;
+    case "certification":
+      return find(d.certifications)?.name ?? null;
+    case "skill":
+      return find(d.skills)?.name ?? null;
+    case "language":
+      return find(d.languages)?.name ?? null;
+  }
+}
+
+/** Intitulé propre au CV (L29), sinon celui du profil. */
+export const ownTitle = (entry: Pick<DraftEntry, "titleText">, profileTitle: string) => entry.titleText?.text.trim() || profileTitle;
+
+function experienceEntry(e: Experience, entry: DraftEntry, w: CvWords): RenderEntry {
+  const own = new Map(entry.itemTexts.map((t) => [t.itemId, t.text.trim()]));
   return {
-    title: e.title,
+    title: ownTitle(entry, e.title),
     org: e.organization,
     place: e.location,
-    period: experiencePeriod(e),
-    bullets: [...e.items.filter((i) => !hidden.includes(i.id)).map((i) => own.get(i.id) || i.text), ...(e.tools ? [`Outils : ${e.tools}`] : [])],
+    period: experiencePeriod(e, w),
+    bullets: [...e.items.filter((i) => !entry.hiddenItems.includes(i.id)).map((i) => own.get(i.id) || i.text), ...(e.tools ? [labelled(w.tools, e.tools, w)] : [])],
   };
 }
 
-function projectEntry(p: Project): RenderEntry {
+function projectEntry(p: Project, entry: DraftEntry, w: CvWords): RenderEntry {
   return {
-    title: p.name,
-    org: PROJECT_KIND[p.kind],
+    title: ownTitle(entry, p.name),
+    org: projectKind(p.kind, w),
     place: null,
-    period: p.status ? (PROJECT_STATUS[p.status] ?? "") : "",
-    bullets: [p.description ?? p.goal, p.contributions, p.results, p.technologies ? `Technologies : ${p.technologies}` : null].filter(
+    period: p.status ? (projectStatus(p.status, w) ?? "") : "",
+    bullets: [p.description ?? p.goal, p.contributions, p.results, p.technologies ? labelled(w.technologies, p.technologies, w) : null].filter(
       (b): b is string => Boolean(b),
     ),
   };
@@ -238,35 +264,36 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
   const cert = byId(d.certifications);
   const skill = byId(d.skills);
   const lang = byId(d.languages);
+  const w = CV_WORDS[draft.language];
 
   const entry = (e: DraftEntry): RenderEntry | null => {
     switch (e.sourceType) {
       case "experience": {
         const x = exp.get(e.sourceId);
-        return x ? experienceEntry(x, e) : null;
+        return x ? experienceEntry(x, e, w) : null;
       }
       case "project": {
         const x = proj.get(e.sourceId);
-        return x ? projectEntry(x) : null;
+        return x ? projectEntry(x, e, w) : null;
       }
       case "education": {
         const x = edu.get(e.sourceId);
         if (!x) return null;
         const title = educationTitle(x);
         return {
-          title,
+          title: ownTitle(e, title),
           org: title === x.institution ? null : x.institution,
           place: x.location,
-          period: educationPeriod(x),
+          period: educationPeriod(x, w),
           bullets: x.description ? [x.description] : [],
         };
       }
       case "certification": {
         const x = cert.get(e.sourceId);
         if (!x) return null;
-        const status = CERTIFICATION_STATUS[x.status];
-        const date = x.date ? formatDate(x.date) : null;
-        return { title: x.name, org: x.issuer, place: null, period: status ? join([status, date], " — ") : (date ?? ""), bullets: [] };
+        const status = certificationStatus(x.status, w);
+        const date = x.date ? dateIn(x.date, w) : null;
+        return { title: ownTitle(e, x.name), org: x.issuer, place: null, period: status ? join([status, date], " — ") : (date ?? ""), bullets: [] };
       }
       default:
         return null;
@@ -274,12 +301,16 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
   };
 
   const listItem = (e: DraftEntry): string | null => {
-    if (e.sourceType === "skill") return skill.get(e.sourceId)?.name ?? null;
+    if (e.sourceType === "skill") {
+      const name = skill.get(e.sourceId)?.name;
+      return name ? ownTitle(e, name) : null;
+    }
     if (e.sourceType === "language") {
       const l = lang.get(e.sourceId);
       if (!l) return null;
-      const level = LANGUAGE_LEVEL(l.overallLevel);
-      return level ? `${l.name} — ${level}` : l.name;
+      const level = languageLevel(l.overallLevel, w);
+      const name = ownTitle(e, l.name);
+      return level ? `${name} — ${level}` : name;
     }
     return null;
   };
@@ -287,7 +318,7 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
   const sections: CvSection[] = [];
   for (const s of draft.sections) {
     if (!s.included) continue;
-    const title = s.title.trim() || SECTION_LABEL[s.kind];
+    const title = s.title.trim() || (new Map(SECTION_TITLES[draft.language]).get(s.kind) ?? SECTION_LABEL[s.kind]);
     const brk = s.pageBreakBefore ? { breakBefore: true } : {};
     if (s.kind === "summary") {
       const text = draft.texts.summary?.text.trim() || d.profile.careerSummary;
@@ -302,7 +333,7 @@ export function resolveCv(draft: CvDraft, d: ProfileData): CvRenderData {
   }
 
   return {
-    lang: "fr",
+    lang: draft.language,
     person: { name: fullName(d.profile), headline: draft.texts.headline?.text.trim() || d.profile.headline, contacts: contactLines(draft.contacts, d.profile.contacts) },
     template: draft.template,
     layout: { ...draft.layout },

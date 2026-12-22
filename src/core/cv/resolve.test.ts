@@ -12,6 +12,7 @@ import {
   sourcesFor,
   type CvDraft,
 } from "./resolve";
+import { withLanguage } from "./language";
 
 const STAMP = { createdAt: "x", updatedAt: "x" };
 const NO_CONTACTS = { email: null, phone: null, city: null, country: null, linkedin: null, github: null, portfolio: null, website: null };
@@ -124,6 +125,7 @@ const draft = (sections: Partial<Record<CvDraft["sections"][number]["kind"], { i
   title: "CV",
   targetId: null,
   template: "ats_minimal",
+  language: "fr",
   layout: defaultLayout("ats_minimal"),
   texts: { headline: null, summary: null },
   contacts: ["email", "city", "country", "linkedin"],
@@ -141,6 +143,7 @@ const e = (sourceType: CvDraft["sections"][number]["entries"][number]["sourceTyp
   sourceId,
   hiddenItems,
   itemTexts: [],
+  titleText: null,
 });
 
 describe("sources proposées par rubrique", () => {
@@ -261,5 +264,40 @@ describe("mise en page", () => {
     expect(r.layout).toEqual(layout);
     expect(r.sections.find((s) => s.title === "summary")?.breakBefore).toBe(true);
     expect(r.sections.filter((s) => s.breakBefore)).toHaveLength(1);
+  });
+});
+
+describe("CV en anglais (L28, L29)", () => {
+  const english = (): CvDraft => {
+    const own = (text: string, base: string) => ({ text, base });
+    const d = draft({
+      experience: { title: "Professional Experience", entries: [{ ...e("experience", "x1", ["i2"]), titleText: own("IT Support Technician", "Technicien support") }] },
+      education: { title: "Education", entries: [e("education", "e1")] },
+      certifications: { title: "", entries: [e("certification", "c1")] },
+      languages: { title: "Languages", entries: [{ ...e("language", "l2"), titleText: own("French", "Français") }, e("language", "l1")] },
+      projects: { included: false },
+    });
+    return { ...d, language: "en" };
+  };
+
+  it("traduit les libellés fixes, jamais les textes de l'utilisateur", () => {
+    const r = resolveCv(english(), data);
+    expect(r.lang).toBe("en");
+    const [, exp, edu, cert, lang] = r.sections;
+    expect(exp).toMatchObject({ entries: [{ title: "IT Support Technician", period: "March 2023 – Present", bullets: ["Mission A", "Tools: GLPI"] }] });
+    expect(edu).toMatchObject({ entries: [{ title: "Master — Cybersécurité", period: "2024 – in progress" }] });
+    // Titre de rubrique vide : le titre par défaut, dans la langue du CV.
+    expect(cert).toMatchObject({ title: "Certifications", entries: [{ title: "Certification fictive", period: "In progress" }] });
+    expect(lang).toEqual({ kind: "list", title: "Languages", items: ["French — native", "Anglais — B2"] });
+  });
+
+  it("changer de langue change les titres par défaut, pas ceux que l'utilisateur a écrits", () => {
+    const fr = { ...draft({ experience: { title: "Expérience professionnelle" }, skills: { title: "Savoir-faire" } }), language: "fr" as const };
+    const en = withLanguage(fr, "en");
+    expect(en.language).toBe("en");
+    expect(en.sections.find((s) => s.kind === "experience")?.title).toBe("Professional Experience");
+    expect(en.sections.find((s) => s.kind === "skills")?.title).toBe("Savoir-faire");
+    expect(withLanguage(en, "fr").sections.find((s) => s.kind === "experience")?.title).toBe("Expérience professionnelle");
+    expect(withLanguage(fr, "fr")).toBe(fr);
   });
 });

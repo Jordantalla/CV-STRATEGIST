@@ -13,6 +13,7 @@ const state: CvSaveInput = {
   title: "CV",
   targetId: "objectif-supprime",
   template: "modern",
+  language: "fr",
   layout: { ...defaultLayout("modern"), accent: "#7a2335" },
   texts: { headline: null, summary: null },
   contacts: ["email"],
@@ -23,11 +24,11 @@ const state: CvSaveInput = {
       included: true,
       pageBreakBefore: true,
       entries: [
-        { sourceType: "experience", sourceId: "x1", hiddenItems: ["i1", "i-supprime"], itemTexts: [] },
-        { sourceType: "experience", sourceId: "x-supprimee", hiddenItems: [], itemTexts: [] },
+        { sourceType: "experience", sourceId: "x1", hiddenItems: ["i1", "i-supprime"], itemTexts: [], titleText: null },
+        { sourceType: "experience", sourceId: "x-supprimee", hiddenItems: [], itemTexts: [], titleText: null },
       ],
     },
-    { kind: "skills", title: "Compétences", included: false, pageBreakBefore: false, entries: [{ sourceType: "skill", sourceId: "s1", hiddenItems: [], itemTexts: [] }] },
+    { kind: "skills", title: "Compétences", included: false, pageBreakBefore: false, entries: [{ sourceType: "skill", sourceId: "s1", hiddenItems: [], itemTexts: [], titleText: null }] },
   ],
 };
 
@@ -39,7 +40,7 @@ describe("restaurer une version", () => {
     expect(r.targetDropped).toBe(true);
     expect(r.draft.targetId).toBeNull();
     expect(r.draft.layout).toEqual(state.layout);
-    expect(r.draft.sections[0]).toMatchObject({ pageBreakBefore: true, entries: [{ sourceId: "x1", hiddenItems: ["i1"], itemTexts: [] }] });
+    expect(r.draft.sections[0]).toMatchObject({ pageBreakBefore: true, entries: [{ sourceId: "x1", hiddenItems: ["i1"], itemTexts: [], titleText: null }] });
     expect(r.draft.sections[1]).toMatchObject({ included: false, entries: [{ sourceId: "s1" }] });
     // L'état de la version n'est pas modifié.
     expect(state.sections[0]?.entries).toHaveLength(2);

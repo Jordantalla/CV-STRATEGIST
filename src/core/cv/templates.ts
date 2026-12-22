@@ -48,6 +48,34 @@ const INFO: Record<CvTemplate, TemplateInfo> = {
     atsLevel: "safe",
     recommendedOrder: JUNIOR_ORDER,
   },
+  technical: {
+    id: "technical",
+    name: "Technique / Ingénierie",
+    summary: "Une colonne : compétences et outils juste après la présentation, en ligne, puis expériences et projets.",
+    atsLevel: "safe",
+    recommendedOrder: ["summary", "skills", "experience", "projects", "certifications", "education", "languages"],
+  },
+  management: {
+    id: "management",
+    name: "Management / GRC",
+    summary: "Une colonne, titres en capitales à empattements : expériences, puis certifications et compétences de gouvernance, risques, conformité.",
+    atsLevel: "safe",
+    recommendedOrder: ["summary", "experience", "certifications", "skills", "education", "projects", "languages"],
+  },
+  experienced: {
+    id: "experienced",
+    name: "Expérience confirmée",
+    summary: "Une colonne : les expériences d'abord, l'organisme en tête de chaque entrée ; la formation passe après.",
+    atsLevel: "safe",
+    recommendedOrder: ["summary", "experience", "skills", "certifications", "education", "projects", "languages"],
+  },
+  international: {
+    id: "international",
+    name: "International",
+    summary: "Une colonne sobre, ordre des CV anglophones, sans photo ni date de naissance. À utiliser avec la langue anglaise.",
+    atsLevel: "safe",
+    recommendedOrder: ["summary", "experience", "education", "skills", "certifications", "languages", "projects"],
+  },
 };
 
 /** Dans l'ordre de présentation ; le premier est le modèle par défaut. */

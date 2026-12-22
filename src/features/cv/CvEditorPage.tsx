@@ -20,6 +20,7 @@ import {
 import {
   CONTACT_LABEL,
   fullName,
+  profileTitleOf,
   resolveCv,
   SECTION_LABEL,
   SECTION_ROUTE,
@@ -34,13 +35,14 @@ import type { ProfileData } from "../../core/profile/gaps";
 import { canRedo, canUndo, createHistory, record, redo, undo } from "../../core/cv/history";
 import { CAUTION_NOTICE, templateInfo } from "../../core/cv/templates";
 import { exportStem } from "../../core/cv/exportName";
-import { hasEmptyText, OWN_TEXT_MAX, setItemText, setOwnText, staleTexts } from "../../core/cv/ownTexts";
+import { hasEmptyText, OWN_TEXT_MAX, profileTextsShown, setEntryTitle, setItemText, setOwnText, staleTexts } from "../../core/cv/ownTexts";
+import { LANGUAGE_NAME, withLanguage } from "../../core/cv/language";
 import { restoreVersion, suggestedLabel, versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
-import { CommandError, CONTACT_KINDS, cvs, cvVersions, jobTargets, NativeUnavailableError, type AtsReport, type CvDocument, type CvRenderData, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
+import { CommandError, CONTACT_KINDS, CV_LANGUAGES, cvs, cvVersions, jobTargets, NativeUnavailableError, type AtsReport, type CvDocument, type CvRenderData, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
-import { CheckboxField, SelectField, TextField } from "../../ui/Field";
+import { CheckboxField, RadioGroup, SelectField, TextField } from "../../ui/Field";
 import { PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { PreviewPages, PreviewStatus, useCvPreview } from "../preview/CvPreview";
@@ -468,6 +470,20 @@ function Editor({
             >
               <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-3">
+                  <RadioGroup
+                    legend="Langue du CV"
+                    name="langue"
+                    hint="Elle change les titres de rubrique par défaut, les mois, « aujourd'hui » et les statuts. Vos textes ne sont pas traduits : écrivez-les pour ce CV."
+                    options={CV_LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_NAME[l] }))}
+                    value={draft.language}
+                    onChange={(language) => {
+                      update((d) => withLanguage(d, language));
+                      setAnnounce(`CV en ${LANGUAGE_NAME[language].toLowerCase()} ; l'aperçu est mis à jour.`);
+                    }}
+                  />
+                  {draft.language === "en" && <ProfileTextsNotice counts={profileTextsShown(draft, data)} />}
+                </div>
+                <div className="flex flex-col gap-3">
                   <TemplatePicker
                     name="modele"
                     value={draft.template}
@@ -558,6 +574,10 @@ function Editor({
                     onSummary={(own, typing) => update((d) => setOwnText(d, "summary", own), typing ? "presentation" : undefined)}
                     onItemText={(entry, item, own, typing) =>
                       update((d) => setItemText(d, section.kind, entry, item, own), typing ? `texte:${item}` : undefined)
+                    }
+                    showTitles={draft.language === "en"}
+                    onTitleText={(entry, own, typing) =>
+                      update((d) => setEntryTitle(d, section.kind, entry, own), typing ? `intitule:${section.kind}:${entry}` : undefined)
                     }
                   />
                 ))}
@@ -677,6 +697,27 @@ function MoveButton({ direction, label, atEnd, onClick }: { direction: "up" | "d
   );
 }
 
+/** CV en anglais : ce qui est encore le texte du profil, donc à écrire pour ce CV (L29). */
+function ProfileTextsNotice({ counts }: { counts: { headline: boolean; summary: boolean; titles: number; items: number } }) {
+  const parts = [
+    counts.headline && "l'intitulé sous votre nom",
+    counts.summary && "la présentation",
+    counts.titles > 0 && (counts.titles > 1 ? `${counts.titles} intitulés d'entrées` : "1 intitulé d'entrée"),
+    counts.items > 0 && (counts.items > 1 ? `${counts.items} missions ou réalisations` : "1 mission ou réalisation"),
+  ].filter((p): p is string => typeof p === "string");
+  if (parts.length === 0)
+    return (
+      <Notice tone="success" variant="block">
+        Tous les textes affichés sur ce CV sont écrits pour lui.
+      </Notice>
+    );
+  return (
+    <Notice tone="info" variant="block">
+      Textes encore repris du profil, donc dans sa langue : {parts.join(", ")}. Utilisez « Adapter pour ce CV » pour les écrire en anglais ; votre profil n'est pas modifié.
+    </Notice>
+  );
+}
+
 function SectionEditor({
   section,
   position,
@@ -696,6 +737,8 @@ function SectionEditor({
   summary,
   onSummary,
   onItemText,
+  showTitles,
+  onTitleText,
 }: {
   section: DraftSection;
   position: number;
@@ -716,6 +759,9 @@ function SectionEditor({
   summary: OwnText | null;
   onSummary: (own: OwnText | null, typing: boolean) => void;
   onItemText: (entry: number, item: string, own: OwnText | null, typing: boolean) => void;
+  /** Intitulés propres proposés pour chaque entrée (CV en anglais, ou déjà adaptés). */
+  showTitles: boolean;
+  onTitleText: (entry: number, own: OwnText | null, typing: boolean) => void;
 }) {
   const label = SECTION_LABEL[section.kind];
   const headingId = `rubrique-${section.kind}`;
@@ -842,6 +888,22 @@ function SectionEditor({
                               </Button>
                             </div>
                           </div>
+                          {(() => {
+                            const profileTitle = profileTitleOf(entry, data);
+                            if (profileTitle === null || !(showTitles || entry.titleText)) return null;
+                            return (
+                              <div className="pl-6">
+                                <OwnTextEditor
+                                  label={`Intitulé (${name})`}
+                                  profileText={profileTitle}
+                                  own={entry.titleText}
+                                  maxLength={OWN_TEXT_MAX.title}
+                                  showProfileText={false}
+                                  onChange={(own, typing) => onTitleText(i, own, typing)}
+                                />
+                              </div>
+                            );
+                          })()}
                           {items.length > 0 && (
                             <details className="rounded-md bg-sunken px-3 py-2">
                               <summary className="cursor-pointer text-sm font-semibold text-ink">

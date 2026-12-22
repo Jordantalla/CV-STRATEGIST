@@ -140,7 +140,7 @@ describe.each(CV_TEMPLATES)("export DOCX avec le modèle %s", (template) => {
   it("applique les polices Office du modèle", async () => {
     const { styles } = await unpack(data);
     expect(styles).toContain('w:ascii="Calibri"');
-    expect(styles.includes('w:ascii="Cambria"')).toBe(template === "modern");
+    expect(styles.includes('w:ascii="Cambria"')).toBe(template === "modern" || template === "management");
   });
 });
 

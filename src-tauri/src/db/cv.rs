@@ -20,6 +20,8 @@ use crate::render::model::{BodyFont, Spacing, Template};
 
 pub const TITLE_MAX: usize = 120;
 pub const SECTION_TITLE_MAX: usize = 80;
+/// Intitulé d'une entrée propre à un CV (L29) : même limite que la colonne `cv_entry.title_text`.
+pub const ENTRY_TITLE_MAX: usize = 300;
 /// Entrées d'une rubrique : bornes du rendu (`render::model`).
 const ENTRIES_MAX: usize = 60;
 const LIST_ITEMS_MAX: usize = 80;
@@ -65,15 +67,30 @@ pub enum Start {
     Empty,
 }
 
-/// Rubriques d'un nouveau CV, dans l'ordre conseillé par le modèle : le
-/// modèle « Étudiant / Junior » met la formation et les projets en avant.
-fn initial_sections(template: Template) -> [(SectionKind, &'static str); 7] {
-    let mut sections = DEFAULT_SECTIONS;
-    if template == Template::Junior {
-        let rank = |k: SectionKind| JUNIOR_ORDER.iter().position(|j| *j == k).unwrap_or(usize::MAX);
+/// Rubriques d'un nouveau CV, dans l'ordre conseillé par le modèle (ex. :
+/// « Étudiant / Junior » met la formation et les projets en avant), avec le
+/// titre dans la langue du CV.
+fn initial_sections(template: Template, language: CvLanguage) -> [(SectionKind, &'static str); 7] {
+    let mut sections = DEFAULT_SECTIONS.map(|(k, fr, en)| (k, if language == CvLanguage::En { en } else { fr }));
+    if let Some(order) = recommended_order(template) {
+        let rank = |k: SectionKind| order.iter().position(|j| *j == k).unwrap_or(usize::MAX);
         sections.sort_by_key(|(k, _)| rank(*k));
     }
     sections
+}
+
+/// Ordre conseillé par chaque modèle, s'il diffère de l'ordre habituel
+/// (repris côté interface, `core/cv/templates.ts`).
+fn recommended_order(template: Template) -> Option<[SectionKind; 7]> {
+    use SectionKind::*;
+    match template {
+        Template::AtsMinimal | Template::Modern => None,
+        Template::Junior => Some(JUNIOR_ORDER),
+        Template::Technical => Some([Summary, Skills, Experience, Projects, Certifications, Education, Languages]),
+        Template::Management => Some([Summary, Experience, Certifications, Skills, Education, Projects, Languages]),
+        Template::Experienced => Some([Summary, Experience, Skills, Certifications, Education, Projects, Languages]),
+        Template::International => Some([Summary, Experience, Education, Skills, Certifications, Languages, Projects]),
+    }
 }
 
 /// Ordre conseillé pour le modèle « Étudiant / Junior » (repris côté interface).
@@ -144,15 +161,39 @@ const CONTACT_ORDER: [ContactKind; 8] = [
 /// (§4.1 A : les informations non nécessaires ne sont pas imposées).
 const DEFAULT_CONTACTS: [ContactKind; 4] = [ContactKind::Email, ContactKind::Phone, ContactKind::City, ContactKind::Linkedin];
 
-/// Rubriques d'un nouveau CV, dans l'ordre par défaut, avec leur titre.
-const DEFAULT_SECTIONS: [(SectionKind, &str); 7] = [
-    (SectionKind::Summary, "Profil"),
-    (SectionKind::Experience, "Expérience professionnelle"),
-    (SectionKind::Education, "Formation"),
-    (SectionKind::Projects, "Projets"),
-    (SectionKind::Certifications, "Certifications"),
-    (SectionKind::Skills, "Compétences"),
-    (SectionKind::Languages, "Langues"),
+/// Langue d'un CV (D-041) : celle des libellés fixes. Les textes de
+/// l'utilisateur restent les siens.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CvLanguage {
+    #[default]
+    Fr,
+    En,
+}
+
+impl CvLanguage {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Fr => "fr",
+            Self::En => "en",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        [Self::Fr, Self::En].into_iter().find(|l| l.as_str() == value)
+    }
+}
+
+/// Rubriques d'un nouveau CV, dans l'ordre par défaut, avec leur titre
+/// français et anglais (mêmes titres que `core/cv/language.ts`).
+const DEFAULT_SECTIONS: [(SectionKind, &str, &str); 7] = [
+    (SectionKind::Summary, "Profil", "Summary"),
+    (SectionKind::Experience, "Expérience professionnelle", "Professional Experience"),
+    (SectionKind::Education, "Formation", "Education"),
+    (SectionKind::Projects, "Projets", "Projects"),
+    (SectionKind::Certifications, "Certifications", "Certifications"),
+    (SectionKind::Skills, "Compétences", "Skills"),
+    (SectionKind::Languages, "Langues", "Languages"),
 ];
 
 impl SourceType {
@@ -257,6 +298,7 @@ pub struct CvSummary {
     pub offer_id: Option<String>,
     pub offer_title: Option<String>,
     pub template: Template,
+    pub language: CvLanguage,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -276,6 +318,7 @@ pub struct Cv {
     pub offer: Option<CvOffer>,
     pub target_id: Option<String>,
     pub template: Template,
+    pub language: CvLanguage,
     pub layout: CvLayout,
     pub texts: CvTexts,
     pub contacts: Vec<ContactKind>,
@@ -303,6 +346,8 @@ pub struct CvEntry {
     /// Éléments détaillés de l'expérience masqués dans ce CV.
     pub hidden_items: Vec<String>,
     pub item_texts: Vec<ItemText>,
+    /// Intitulé propre à ce CV (L29).
+    pub title_text: Option<OwnText>,
 }
 
 /// Création : non fiable tant que `validate` n'a pas réussi.
@@ -315,6 +360,9 @@ pub struct CvCreateInput {
     /// Absent : modèle par défaut. Il fixe aussi l'ordre initial des rubriques.
     #[serde(default)]
     pub template: Template,
+    /// Absente : français. Elle fixe aussi les titres initiaux des rubriques.
+    #[serde(default)]
+    pub language: CvLanguage,
     pub start: Start,
 }
 
@@ -326,6 +374,9 @@ pub struct CvInput {
     #[serde(default)]
     pub target_id: Option<String>,
     pub template: Template,
+    /// Absente d'une version enregistrée avant L28 : français.
+    #[serde(default)]
+    pub language: CvLanguage,
     pub layout: CvLayout,
     /// Absents d'une version enregistrée avant L19.
     #[serde(default)]
@@ -354,6 +405,8 @@ pub struct EntryInput {
     pub hidden_items: Vec<String>,
     #[serde(default)]
     pub item_texts: Vec<ItemText>,
+    #[serde(default)]
+    pub title_text: Option<OwnText>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -361,6 +414,7 @@ pub struct ValidCvCreate {
     title: String,
     target_id: Option<Uuid>,
     template: Template,
+    language: CvLanguage,
     start: Start,
 }
 
@@ -369,6 +423,7 @@ pub struct ValidCv {
     title: String,
     target_id: Option<Uuid>,
     template: Template,
+    language: CvLanguage,
     layout: CvLayout,
     texts: CvTexts,
     contacts: Vec<ContactKind>,
@@ -390,6 +445,7 @@ struct ValidEntry {
     source_id: Uuid,
     hidden_items: Vec<Uuid>,
     item_texts: Vec<(Uuid, OwnText)>,
+    title_text: Option<OwnText>,
 }
 
 const fn invalid(field: &'static str, code: &'static str) -> AppError {
@@ -409,6 +465,7 @@ impl CvCreateInput {
             title: required_text(self.title, "title", TITLE_MAX)?,
             target_id: target(self.target_id)?,
             template: self.template,
+            language: self.language,
             start: self.start,
         })
     }
@@ -474,7 +531,11 @@ impl CvInput {
                     }
                     item_texts.push((item, OwnText { text: t.text, base: t.base }.validate("itemTexts", experience::ITEM_TEXT_MAX)?));
                 }
-                entries.push(ValidEntry { source_type: e.source_type, source_id, hidden_items: hidden, item_texts });
+                let title_text = match e.title_text {
+                    Some(t) if t.base.trim().is_empty() => return Err(invalid("titleText", "invalid")),
+                    t => t.map(|t| t.validate("titleText", ENTRY_TITLE_MAX)).transpose()?,
+                };
+                entries.push(ValidEntry { source_type: e.source_type, source_id, hidden_items: hidden, item_texts, title_text });
             }
             sections.push(ValidSection { kind: s.kind, title, included: s.included, page_break_before: s.page_break_before, entries });
         }
@@ -484,7 +545,7 @@ impl CvInput {
             headline: self.texts.headline.map(|t| t.validate("headline", profile::SHORT_MAX)).transpose()?,
             summary: self.texts.summary.map(|t| t.validate("careerSummary", profile::SUMMARY_MAX)).transpose()?,
         };
-        Ok(ValidCv { title, target_id, template: self.template, layout: self.layout, texts, contacts: self.contacts, sections })
+        Ok(ValidCv { title, target_id, template: self.template, language: self.language, layout: self.layout, texts, contacts: self.contacts, sections })
     }
 }
 
@@ -501,17 +562,18 @@ fn check_target(conn: &Connection, target_id: Option<&Uuid>) -> Result<(), AppEr
 
 pub fn list(conn: &Connection) -> Result<Vec<CvSummary>, AppError> {
     let mut stmt = conn.prepare(
-        "SELECT c.id, c.title, c.target_id, t.title, c.template, c.created_at, c.updated_at, o.title, o.id
+        "SELECT c.id, c.title, c.target_id, t.title, c.template, c.created_at, c.updated_at, o.title, o.id, c.language
            FROM cv_document c LEFT JOIN job_target t ON t.id = c.target_id LEFT JOIN job_offer o ON o.id = c.offer_id
           ORDER BY c.updated_at DESC, c.id DESC",
     )?;
     let rows = stmt.query_map([], |r| {
-        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, String>(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?))
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, String>(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get::<_, String>(9)?))
     })?;
     rows.map(|row| {
-        let (id, title, target_id, target_title, template, created_at, updated_at, offer_title, offer_id) = row?;
+        let (id, title, target_id, target_title, template, created_at, updated_at, offer_title, offer_id, language) = row?;
         let template = stored(Template::parse(&template))?;
-        Ok(CvSummary { id, title, target_id, target_title, offer_id, offer_title, template, created_at, updated_at })
+        let language = stored(CvLanguage::parse(&language))?;
+        Ok(CvSummary { id, title, target_id, target_title, offer_id, offer_title, template, language, created_at, updated_at })
     })
     .collect()
 }
@@ -580,16 +642,17 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
             Ok(CvOffer { id: r.get(0)?, title: r.get(1)? })
         })
         .optional()?;
-    let texts = conn.query_row(
-        "SELECT headline_text, headline_base, summary_text, summary_base FROM cv_document WHERE id = ?1",
+    let (texts, language) = conn.query_row(
+        "SELECT headline_text, headline_base, summary_text, summary_base, language FROM cv_document WHERE id = ?1",
         [&id],
         |r| {
             let own = |i: usize| -> rusqlite::Result<Option<OwnText>> {
                 Ok(r.get::<_, Option<String>>(i)?.zip(r.get(i + 1)?).map(|(text, base)| OwnText { text, base }))
             };
-            Ok(CvTexts { headline: own(0)?, summary: own(2)? })
+            Ok((CvTexts { headline: own(0)?, summary: own(2)? }, r.get::<_, String>(4)?))
         },
     )?;
+    let language = stored(CvLanguage::parse(&language))?;
 
     let mut stmt = conn.prepare("SELECT kind FROM cv_contact WHERE cv_id = ?1")?;
     let shown = stmt
@@ -606,6 +669,7 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let mut hidden_stmt = conn.prepare("SELECT item_id FROM cv_hidden_item WHERE entry_id = ?1 ORDER BY item_id")?;
     let mut text_stmt = conn.prepare("SELECT item_id, text, base_text FROM cv_item_text WHERE entry_id = ?1 ORDER BY item_id")?;
+    let mut title_stmt = conn.prepare("SELECT title_text, title_base FROM cv_entry WHERE id = ?1")?;
     let mut sections = Vec::with_capacity(rows.len());
     for (section_id, kind, title, included, page_break_before) in rows {
         let mut entries = Vec::new();
@@ -616,7 +680,10 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
             let item_texts = text_stmt
                 .query_map([&entry_id], |r| Ok(ItemText { item_id: r.get(0)?, text: r.get(1)?, base: r.get(2)? }))?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
-            entries.push(CvEntry { id: entry_id, source_type, source_id, hidden_items, item_texts });
+            let title_text = title_stmt.query_row([&entry_id], |r| {
+                Ok(r.get::<_, Option<String>>(0)?.zip(r.get(1)?).map(|(text, base)| OwnText { text, base }))
+            })?;
+            entries.push(CvEntry { id: entry_id, source_type, source_id, hidden_items, item_texts, title_text });
         }
         sections.push(CvSection { kind: stored(SectionKind::parse(&kind))?, title, included, page_break_before, entries });
     }
@@ -631,7 +698,7 @@ pub fn get(conn: &Connection, id: &Uuid) -> Result<Cv, AppError> {
         spacing: stored(Spacing::parse(&spacing))?,
         max_pages,
     };
-    Ok(Cv { id, title, offer, target_id, template, layout, texts, contacts, sections, created_at, updated_at })
+    Ok(Cv { id, title, offer, target_id, template, language, layout, texts, contacts, sections, created_at, updated_at })
 }
 
 /// Réglages lus tels qu'enregistrés (taille, marge, couleur, police, espacement, pages).
@@ -697,12 +764,12 @@ pub fn create(conn: &mut Connection, input: ValidCvCreate) -> Result<Cv, AppErro
     let id = Uuid::now_v7();
     let cv_id = id.to_string();
     tx.execute(
-        "INSERT INTO cv_document (id, title, target_id, template) VALUES (?1, ?2, ?3, ?4)",
-        params![cv_id, input.title, input.target_id.map(|t| t.to_string()), input.template.as_str()],
+        "INSERT INTO cv_document (id, title, target_id, template, language) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![cv_id, input.title, input.target_id.map(|t| t.to_string()), input.template.as_str(), input.language.as_str()],
     )?;
     write_layout(&tx, &cv_id, &CvLayout::default_for(input.template))?;
     set_contacts(&tx, &cv_id, &DEFAULT_CONTACTS)?;
-    for (order, (kind, title)) in initial_sections(input.template).into_iter().enumerate() {
+    for (order, (kind, title)) in initial_sections(input.template, input.language).into_iter().enumerate() {
         let section_id = Uuid::now_v7().to_string();
         tx.execute(
             "INSERT INTO cv_section (id, cv_id, kind, title, included, sort_order) VALUES (?1, ?2, ?3, ?4, 1, ?5)",
@@ -726,6 +793,7 @@ impl From<&Cv> for CvInput {
             title: cv.title.clone(),
             target_id: cv.target_id.clone(),
             template: cv.template,
+            language: cv.language,
             layout: cv.layout.clone(),
             texts: cv.texts.clone(),
             contacts: cv.contacts.clone(),
@@ -745,6 +813,7 @@ impl From<&Cv> for CvInput {
                             source_id: e.source_id.clone(),
                             hidden_items: e.hidden_items.clone(),
                             item_texts: e.item_texts.clone(),
+                            title_text: e.title_text.clone(),
                         })
                         .collect(),
                 })
@@ -797,7 +866,7 @@ fn insert(tx: &Connection, valid: &ValidCv, offer_id: Option<String>) -> Result<
         "INSERT INTO cv_document (id, title, target_id, template, offer_id) VALUES (?1, ?2, ?3, ?4, ?5)",
         params![cv_id, valid.title, valid.target_id.map(|t| t.to_string()), valid.template.as_str(), offer_id],
     )?;
-    for (order, (kind, title)) in initial_sections(valid.template).into_iter().enumerate() {
+    for (order, (kind, title)) in initial_sections(valid.template, valid.language).into_iter().enumerate() {
         tx.execute(
             "INSERT INTO cv_section (id, cv_id, kind, title, included, sort_order) VALUES (?1, ?2, ?3, ?4, 1, ?5)",
             params![Uuid::now_v7().to_string(), cv_id, kind.as_str(), title, order as i64],
@@ -821,8 +890,8 @@ fn write(tx: &Connection, id: &Uuid, input: &ValidCv) -> Result<(), AppError> {
     let cv_id = id.to_string();
     check_target(tx, input.target_id.as_ref())?;
     let changed = tx.execute(
-        "UPDATE cv_document SET title = ?2, target_id = ?3, template = ?4, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1",
-        params![cv_id, input.title, input.target_id.map(|t| t.to_string()), input.template.as_str()],
+        "UPDATE cv_document SET title = ?2, target_id = ?3, template = ?4, language = ?5, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1",
+        params![cv_id, input.title, input.target_id.map(|t| t.to_string()), input.template.as_str(), input.language.as_str()],
     )?;
     if changed == 0 {
         return Err(AppError::NotFound);
@@ -894,6 +963,11 @@ fn write(tx: &Connection, id: &Uuid, input: &ValidCv) -> Result<(), AppError> {
             for item in &e.hidden_items {
                 tx.execute("INSERT INTO cv_hidden_item (entry_id, item_id) VALUES (?1, ?2)", params![entry_id, item.to_string()])?;
             }
+            let title = e.title_text.as_ref();
+            tx.execute(
+                "UPDATE cv_entry SET title_text = ?2, title_base = ?3 WHERE id = ?1",
+                params![entry_id, title.map(|t| &t.text), title.map(|t| &t.base)],
+            )?;
             tx.execute("DELETE FROM cv_item_text WHERE entry_id = ?1", [&entry_id])?;
             for (item, own) in &e.item_texts {
                 tx.execute(
@@ -978,13 +1052,15 @@ mod tests {
             "title": cv.title,
             "targetId": cv.target_id,
             "template": cv.template,
+            "language": cv.language,
             "layout": cv.layout,
             "texts": cv.texts,
             "contacts": cv.contacts,
             "sections": cv.sections.iter().map(|s| json!({
                 "kind": s.kind, "title": s.title, "included": s.included, "pageBreakBefore": s.page_break_before,
                 "entries": s.entries.iter().map(|e| json!({
-                    "sourceType": e.source_type, "sourceId": e.source_id, "hiddenItems": e.hidden_items, "itemTexts": e.item_texts
+                    "sourceType": e.source_type, "sourceId": e.source_id, "hiddenItems": e.hidden_items, "itemTexts": e.item_texts,
+                    "titleText": e.title_text
                 })).collect::<Vec<_>>()
             })).collect::<Vec<_>>()
         })
@@ -1132,7 +1208,7 @@ mod tests {
         let cv = create_cv(&mut conn, "full");
 
         let kinds: Vec<_> = cv.sections.iter().map(|s| s.kind).collect();
-        assert_eq!(kinds, DEFAULT_SECTIONS.map(|(k, _)| k).to_vec());
+        assert_eq!(kinds, DEFAULT_SECTIONS.map(|(k, _, _)| k).to_vec());
         assert!(cv.sections.iter().all(|s| s.included));
         assert_eq!(cv.contacts, DEFAULT_CONTACTS.to_vec());
         assert_eq!(sources(&cv, SectionKind::Experience), vec![p.job.id.clone()]);

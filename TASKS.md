@@ -496,4 +496,30 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [ ] Installation sur Windows vierge, signature de l'installateur
 
 ### Périmètre après la phase 2 (D-033)
-- [ ] CV en anglais, textes saisis par l'utilisateur : à découper
+- [x] CV en anglais, textes saisis par l'utilisateur : découpé en phase 4 (L28, L29)
+
+## Phase 4 — CV en anglais et modèles 4 à 7 (`docs/PHASE_4.md`, D-041)
+
+### L28 — Langue du CV
+- [x] Langue par CV (français, anglais), choisie dans « Mise en page » ; migration 0017 (reconstruction de `cv_document`, lignes et liens gardés, test dédié)
+- [x] En anglais : titres de rubrique par défaut, mois, « Present », statuts, « native », « Tools: », « Technologies: », langue du document (PDF et Word)
+- [x] Changer de langue change les titres restés ceux par défaut, jamais un titre écrit par l'utilisateur ni ses textes
+- [x] Contrôles ATS : titres anglais reconnus ; règles de rédaction propres au français (formulations vagues, première personne) non appliquées en anglais
+- [x] Vérifié dans l'application réelle, données fictives isolées (aperçu Typst en anglais)
+- [ ] Coupure des mots anglaise non vérifiée à l'œil sur un long texte
+- [ ] Pas de correcteur orthographique anglais (hors périmètre)
+
+### L29 — Textes propres en anglais
+- [x] Intitulé propre au CV pour chaque expérience, formation, projet, certification, compétence et langue (texte d'origine gardé, changement du profil signalé, D-035)
+- [x] CV en anglais : avis qui compte les textes encore repris du profil ; le profil n'est jamais modifié (test)
+- [x] Vérifié dans l'application réelle, données fictives isolées
+
+### L30 — Modèles 4 à 7
+- [x] Technique / Ingénierie, Management / GRC, Expérience confirmée, International : une colonne, ordre conseillé identique en Rust et en TypeScript, styles Word
+- [x] PDF de référence générés et relus par les tests d'extraction ; e2e : modèles proposés, ordre appliqué à la création
+- [x] Vérifié dans l'application réelle (International en anglais)
+
+### L31 — Tableau de bord filtrant
+- [x] « En cours », « Avec entretien », « Relances à faire » ouvrent `#/candidatures/…` déjà filtré, mêmes règles que les chiffres ; avis et lien « Voir toutes les candidatures »
+- [x] Vérifié dans l'application réelle, données fictives isolées
+- [x] Tests (L28 à L31) : Rust 146 · Vitest 406 · e2e simulés 158 (dont 2 relancés après modification en cours de course, puis passés) · e2e application réelle 21/21 · axe 0 violation · lint, types, Clippy OK

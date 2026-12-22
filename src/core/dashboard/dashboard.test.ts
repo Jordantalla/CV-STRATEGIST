@@ -59,6 +59,7 @@ const cv = (id: string, updatedAt: string): CvListItem => ({
   offerId: null,
   offerTitle: null,
   template: "ats_minimal",
+  language: "fr",
   createdAt: updatedAt,
   updatedAt,
 });

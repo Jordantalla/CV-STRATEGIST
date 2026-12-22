@@ -383,8 +383,11 @@ export type CvSectionKind = (typeof CV_SECTION_KINDS)[number];
 export const CV_SOURCE_TYPES = ["experience", "education", "project", "certification", "skill", "language"] as const;
 export type CvSourceType = (typeof CV_SOURCE_TYPES)[number];
 /** Modèles de mise en page (D-022) ; l'ATS minimaliste est le modèle par défaut. */
-export const CV_TEMPLATES = ["ats_minimal", "modern", "junior"] as const;
+export const CV_TEMPLATES = ["ats_minimal", "modern", "junior", "technical", "management", "experienced", "international"] as const;
 export type CvTemplate = (typeof CV_TEMPLATES)[number];
+/** Langue d'un CV (D-041) : celle des libellés fixes ; les textes restent ceux de l'utilisateur. */
+export const CV_LANGUAGES = ["fr", "en"] as const;
+export type CvLanguage = (typeof CV_LANGUAGES)[number];
 export const BODY_FONTS = ["sans", "serif"] as const;
 export const SPACINGS = ["compact", "normal", "airy"] as const;
 
@@ -408,6 +411,7 @@ const cvListItemSchema = z.object({
   offerId: z.string().nullable(),
   offerTitle: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
+  language: z.enum(CV_LANGUAGES),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -427,6 +431,7 @@ const cvDocumentSchema = z.object({
   offer: z.object({ id: z.string(), title: z.string() }).nullable(),
   targetId: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
+  language: z.enum(CV_LANGUAGES),
   layout: cvLayoutSchema,
   texts: cvTextsSchema,
   contacts: z.array(z.enum(CONTACT_KINDS)),
@@ -437,7 +442,15 @@ const cvDocumentSchema = z.object({
       included: z.boolean(),
       pageBreakBefore: z.boolean(),
       entries: z.array(
-        z.object({ id: z.string(), sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()), itemTexts: z.array(itemTextSchema) }),
+        z.object({
+          id: z.string(),
+          sourceType: z.enum(CV_SOURCE_TYPES),
+          sourceId: z.string(),
+          hiddenItems: z.array(z.string()),
+          itemTexts: z.array(itemTextSchema),
+          /** Intitulé propre à ce CV (L29). */
+          titleText: ownTextSchema.nullable(),
+        }),
       ),
     }),
   ),
@@ -451,6 +464,7 @@ export interface CvSaveInput {
   title: string;
   targetId: string | null;
   template: CvTemplate;
+  language: CvLanguage;
   layout: CvLayout;
   texts: z.infer<typeof cvTextsSchema>;
   contacts: ContactKind[];
@@ -459,14 +473,14 @@ export interface CvSaveInput {
     title: string;
     included: boolean;
     pageBreakBefore: boolean;
-    entries: { sourceType: CvSourceType; sourceId: string; hiddenItems: string[]; itemTexts: ItemText[] }[];
+    entries: { sourceType: CvSourceType; sourceId: string; hiddenItems: string[]; itemTexts: ItemText[]; titleText: OwnText | null }[];
   }[];
 }
 
 export const cvs = {
   list: () => call("cv_list", z.array(cvListItemSchema)),
   get: (id: string) => call("cv_get", cvDocumentSchema, { id }),
-  create: (input: { title: string; targetId: string | null; template: CvTemplate; start: "full" | "empty" }) =>
+  create: (input: { title: string; targetId: string | null; template: CvTemplate; language?: CvLanguage; start: "full" | "empty" }) =>
     call("cv_create", cvDocumentSchema, { input }),
   save: (id: string, input: CvSaveInput) => call("cv_save", cvDocumentSchema, { id, input }),
   remove: (id: string) => call("cv_delete", z.null(), { id }),
@@ -536,6 +550,8 @@ const cvStateSchema: z.ZodType<CvSaveInput> = z.object({
   title: z.string(),
   targetId: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
+  // Absents des versions enregistrées avant L28 et L29.
+  language: z.enum(CV_LANGUAGES).default("fr"),
   layout: cvLayoutSchema,
   texts: cvTextsSchema,
   contacts: z.array(z.enum(CONTACT_KINDS)),
@@ -545,7 +561,15 @@ const cvStateSchema: z.ZodType<CvSaveInput> = z.object({
       title: z.string(),
       included: z.boolean(),
       pageBreakBefore: z.boolean(),
-      entries: z.array(z.object({ sourceType: z.enum(CV_SOURCE_TYPES), sourceId: z.string(), hiddenItems: z.array(z.string()), itemTexts: z.array(itemTextSchema) })),
+      entries: z.array(
+        z.object({
+          sourceType: z.enum(CV_SOURCE_TYPES),
+          sourceId: z.string(),
+          hiddenItems: z.array(z.string()),
+          itemTexts: z.array(itemTextSchema),
+          titleText: ownTextSchema.nullable().default(null),
+        }),
+      ),
     }),
   ),
 });

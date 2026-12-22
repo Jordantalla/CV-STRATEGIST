@@ -12,6 +12,7 @@ export function toDraft(cv: CvDocument): CvDraft {
     title: cv.title,
     targetId: cv.targetId,
     template: cv.template,
+    language: cv.language,
     layout: { ...cv.layout },
     texts: { ...cv.texts },
     contacts: [...cv.contacts],
@@ -20,7 +21,13 @@ export function toDraft(cv: CvDocument): CvDraft {
       title: s.title,
       included: s.included,
       pageBreakBefore: s.pageBreakBefore,
-      entries: s.entries.map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: [...e.hiddenItems], itemTexts: [...e.itemTexts] })),
+      entries: s.entries.map((e) => ({
+        sourceType: e.sourceType,
+        sourceId: e.sourceId,
+        hiddenItems: [...e.hiddenItems],
+        itemTexts: [...e.itemTexts],
+        titleText: e.titleText,
+      })),
     })),
   };
 }
@@ -77,7 +84,7 @@ export const removeEntry = (d: CvDraft, kind: CvSectionKind, index: number): CvD
 /** Ajoute la source en fin de rubrique, si elle ne figure pas déjà sur le CV. */
 export function addEntry(d: CvDraft, kind: CvSectionKind, source: Pick<Source, "type" | "id">): CvDraft {
   if (usedSources(d).has(sourceKey(source.type, source.id))) return d;
-  return withSection(d, kind, (s) => ({ ...s, entries: [...s.entries, { sourceType: source.type, sourceId: source.id, hiddenItems: [], itemTexts: [] }] }));
+  return withSection(d, kind, (s) => ({ ...s, entries: [...s.entries, { sourceType: source.type, sourceId: source.id, hiddenItems: [], itemTexts: [], titleText: null }] }));
 }
 
 /** Affiche ou masque un élément détaillé d'une expérience dans ce CV. */

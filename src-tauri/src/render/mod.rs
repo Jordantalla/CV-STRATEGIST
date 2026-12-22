@@ -18,11 +18,12 @@ use model::CvRenderData;
 
 const MAIN: &str = include_str!("../../templates/main.typ");
 /// Modèles livrés avec l'application (D-022) : aucun fichier n'est lu sur le disque.
-const TEMPLATES: [(&str, &str); 4] = [
+const TEMPLATES: [(&str, &str); 5] = [
     ("common.typ", include_str!("../../templates/common.typ")),
     ("ats_minimal.typ", include_str!("../../templates/ats_minimal.typ")),
     ("modern.typ", include_str!("../../templates/modern.typ")),
     ("junior.typ", include_str!("../../templates/junior.typ")),
+    ("single.typ", include_str!("../../templates/single.typ")),
 ];
 /// Seules polices embarquées (D-022), toutes sous licence OFL (`fonts/*/LICENSE.md`) :
 /// Source Sans 3 pour le texte, Libertinus Serif pour les titres du modèle moderne.
@@ -170,7 +171,7 @@ pub(crate) mod tests {
         assert!(pdf.starts_with(b"%PDF-"));
     }
 
-    const ALL: [Template; 3] = [Template::AtsMinimal, Template::Modern, Template::Junior];
+    const ALL: [Template; 7] = Template::ALL;
 
     #[test]
     fn chaque_modele_produit_un_apercu_et_un_pdf() {

@@ -365,8 +365,25 @@ export class MockBackend {
   margins: [12, 15, 18, 20, 25],
   accents: ["#1f4e79", "#0e5a6b", "#1d5c45", "#7a2335", "#3b4652", "#1a1c1e"],
 };
-const TEMPLATES = ["ats_minimal", "modern", "junior"];
+const TEMPLATES = ["ats_minimal", "modern", "junior", "technical", "management", "experienced", "international"];
     const JUNIOR_ORDER = ["summary", "education", "projects", "experience", "skills", "certifications", "languages"];
+    // Ordres conseillés : identiques à `recommended_order` (db/cv.rs) et à core/cv/templates.ts.
+    const ORDER: Record<string, string[]> = {
+      junior: JUNIOR_ORDER,
+      technical: ["summary", "skills", "experience", "projects", "certifications", "education", "languages"],
+      management: ["summary", "experience", "certifications", "skills", "education", "projects", "languages"],
+      experienced: ["summary", "experience", "skills", "certifications", "education", "projects", "languages"],
+      international: ["summary", "experience", "education", "skills", "certifications", "languages", "projects"],
+    };
+    const EN_TITLES: Record<string, string> = {
+      summary: "Summary",
+      experience: "Professional Experience",
+      education: "Education",
+      projects: "Projects",
+      certifications: "Certifications",
+      skills: "Skills",
+      languages: "Languages",
+    };
     const SECTIONS: Array<[string, string]> = [
       ["summary", "Profil"],
       ["experience", "Expérience professionnelle"],
@@ -403,14 +420,15 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
     };
     const targetTitle = (id: unknown) => (this.jobTargets.find((t) => t.id === id)?.title as string | undefined) ?? null;
     this.on("cv_list", () =>
-      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), offerId: (c.offer as { id: string } | null)?.id ?? null, offerTitle: (c.offer as { title: string } | null)?.title ?? null, template: c.template, createdAt: now, updatedAt: c.updatedAt })),
+      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), offerId: (c.offer as { id: string } | null)?.id ?? null, offerTitle: (c.offer as { title: string } | null)?.title ?? null, template: c.template, language: c.language ?? "fr", createdAt: now, updatedAt: c.updatedAt })),
     );
     this.on("cv_get", (args) => findCv(args.id));
     this.on("cv_create", (args) => {
-      const input = args.input as { title: string; targetId: string | null; template?: string; start: string };
+      const input = args.input as { title: string; targetId: string | null; template?: string; language?: string; start: string };
       const template = input.template ?? "ats_minimal";
-      if (!TEMPLATES.includes(template)) throw new IpcError({ kind: "validation", field: "input", code: "invalid" });
-      const order = template === "junior" ? JUNIOR_ORDER : SECTIONS.map(([k]) => k);
+      const language = input.language ?? "fr";
+      if (!TEMPLATES.includes(template) || !["fr", "en"].includes(language)) throw new IpcError({ kind: "validation", field: "input", code: "invalid" });
+      const order = ORDER[template] ?? SECTIONS.map(([k]) => k);
       const title = input.title.trim();
       if (!title) throw new IpcError({ kind: "validation", field: "title", code: "required" });
       let n = 0;
@@ -420,17 +438,18 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         offer: null as { id: string; title: string } | null,
         targetId: input.targetId,
         template,
+        language,
         texts: { headline: null, summary: null },
         layout: { fontSize: 10.5, marginMm: 18, accent: "#1f4e79", bodyFont: "sans", spacing: "normal", maxPages: template === "junior" ? 1 : 2 },
         contacts: ["email", "phone", "city", "linkedin"],
         sections: [...SECTIONS].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)).map(([kind, sectionTitle]) => ({
           kind,
-          title: sectionTitle,
+          title: language === "en" ? (EN_TITLES[kind] ?? sectionTitle) : sectionTitle,
           included: true,
           pageBreakBefore: false,
           entries:
             input.start === "full"
-              ? entriesOf(kind).map(([sourceType, sourceId]) => ({ id: `entree-${++n}`, sourceType, sourceId, hiddenItems: [], itemTexts: [] }))
+              ? entriesOf(kind).map(([sourceType, sourceId]) => ({ id: `entree-${++n}`, sourceType, sourceId, hiddenItems: [], itemTexts: [], titleText: null }))
               : [],
         })),
         createdAt: now,
@@ -444,7 +463,8 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
       const input = args.input as Record<string, unknown> & { title: string; sections: Array<Record<string, unknown> & { title: string; entries: Array<Record<string, unknown>> }> };
       if (!input.title.trim()) throw new IpcError({ kind: "validation", field: "title", code: "required" });
       if (input.sections.some((s) => !s.title.trim())) throw new IpcError({ kind: "validation", field: "sectionTitle", code: "required" });
-      if (!TEMPLATES.includes(input.template as string)) throw new IpcError({ kind: "validation", field: "input", code: "invalid" });
+      if (!TEMPLATES.includes(input.template as string) || !["fr", "en"].includes((input.language as string | undefined) ?? "fr"))
+        throw new IpcError({ kind: "validation", field: "input", code: "invalid" });
       // Mêmes listes fermées que Rust (db/cv.rs, migration 0008).
       const layout = input.layout as { fontSize: number; marginMm: number; accent: string; bodyFont: string; spacing: string; maxPages: number };
       const layoutOk =
@@ -460,6 +480,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         title: input.title.trim(),
         targetId: input.targetId,
         template: input.template,
+        language: input.language ?? "fr",
         layout: { ...layout },
         texts: input.texts,
         contacts: input.contacts,
@@ -479,6 +500,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
       title: cv.title,
       targetId: cv.targetId,
       template: cv.template,
+      language: cv.language ?? "fr",
       layout: cv.layout,
       texts: cv.texts,
       contacts: cv.contacts,
@@ -487,7 +509,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         title: s.title,
         included: s.included,
         pageBreakBefore: s.pageBreakBefore,
-        entries: (s.entries as Array<Record<string, unknown>>).map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: e.hiddenItems, itemTexts: e.itemTexts })),
+        entries: (s.entries as Array<Record<string, unknown>>).map((e) => ({ sourceType: e.sourceType, sourceId: e.sourceId, hiddenItems: e.hiddenItems, itemTexts: e.itemTexts, titleText: e.titleText ?? null })),
       })),
     });
     this.on("cv_duplicate", (args) => {

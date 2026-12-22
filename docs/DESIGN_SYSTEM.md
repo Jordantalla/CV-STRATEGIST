@@ -103,6 +103,10 @@ Depuis L4, ces règles sont dans deux briques partagées par les six rubriques �
 
 **Formulaire long** (page Profil) : sections h2, deux colonnes à partir de 640 px, barre d'enregistrement fixée en bas avec l'état (« Modifications non enregistrées », date du dernier enregistrement, résultat) et le raccourci Ctrl+S. Quand **tous** les champs d'un formulaire sont facultatifs, on le dit une fois dans la description de la page au lieu d'ajouter « (facultatif) » à chaque champ.
 
+**Langue du CV** (L28, L29) : groupe « Langue du CV » (Français, Anglais) dans « Mise en page », au-dessus du modèle. Sur un CV en anglais, un avis `info` compte ce qui est encore repris du profil (intitulé, présentation, intitulés d'entrées, missions) ; quand tout est écrit, un avis `success` le dit. Chaque entrée d'un CV en anglais propose « Adapter pour ce CV » pour son intitulé (même `OwnTextEditor` que les missions) ; sur un CV en français, seuls les intitulés déjà adaptés restent visibles.
+
+**Candidatures filtrées depuis le tableau de bord** (L31) : `#/candidatures/en-cours`, `entretiens`, `a-relancer`. Un avis `info` en tête de liste dit d'où vient le filtre et combien il en garde, avec le lien « Voir toutes les candidatures » ; « Candidatures » reste actif dans le menu (`aria-current="true"`).
+
 États couverts sur chaque page existante : chargement, vide, réussite, erreur de validation, erreur du processus natif, désactivé, en cours, « navigateur seul ».
 
 ## 5. Rédaction

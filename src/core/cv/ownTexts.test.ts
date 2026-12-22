@@ -23,12 +23,13 @@ const draft: CvDraft = {
   title: "CV",
   targetId: null,
   template: "ats_minimal",
+  language: "fr",
   layout: defaultLayout("ats_minimal"),
   texts: { headline: null, summary: null },
   contacts: [],
   sections: [
     { kind: "summary", title: "Profil", included: true, pageBreakBefore: false, entries: [] },
-    { kind: "experience", title: "Expérience", included: true, pageBreakBefore: false, entries: [{ sourceType: "experience", sourceId: "x1", hiddenItems: [], itemTexts: [] }] },
+    { kind: "experience", title: "Expérience", included: true, pageBreakBefore: false, entries: [{ sourceType: "experience", sourceId: "x1", hiddenItems: [], itemTexts: [], titleText: null }] },
   ],
 };
 const own = (d: CvDraft, text = "Mission reformulée") => setItemText(d, "experience", 0, "i1", { ...startFrom("Mission A"), text });

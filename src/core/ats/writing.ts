@@ -39,7 +39,7 @@ export function auditWriting(draft: AuditInput["draft"], render: CvRenderData, m
   const lines: Line[] = paired.flatMap((p): Line[] => {
     if (p.rendered?.kind === "text") return [{ text: p.rendered.text, kind: p.kind, generated: false }];
     if (p.rendered?.kind !== "entries") return [];
-    return p.rendered.entries.flatMap((e) => e.bullets.map((text) => ({ text, kind: p.kind, generated: /^(Outils|Technologies) : /.test(text) })));
+    return p.rendered.entries.flatMap((e) => e.bullets.map((text) => ({ text, kind: p.kind, generated: /^(Outils|Technologies) : |^(Tools|Technologies): /.test(text) })));
   });
   const own = lines.filter((l) => !l.generated);
   if (own.length === 0) return { score: null, findings: [] };
@@ -119,8 +119,10 @@ export function auditWriting(draft: AuditInput["draft"], render: CvRenderData, m
     (x) => `Phrase de plus de ${SENTENCE_MAX} mots : ${x}.`,
     "Coupez-la en deux : une idée par phrase.",
   );
-  each("vague", "suggestion", (l) => VAGUE.test(foldSame(l.text)), (x) => `Formulation vague : ${x}.`, "Nommez ce que vous avez fait, avec quoi, pour qui.");
-  each("first_person", "suggestion", (l) => FIRST_PERSON.test(foldSame(l.text)), (x) => `Écrit à la première personne : ${x}.`, "Dans la liste des missions, l'usage est de commencer par un nom ou un verbe.", ["summary"]);
+  // Listes de mots françaises : sans objet sur un CV en anglais (L28).
+  const french = draft.language !== "en";
+  if (french) each("vague", "suggestion", (l) => VAGUE.test(foldSame(l.text)), (x) => `Formulation vague : ${x}.`, "Nommez ce que vous avez fait, avec quoi, pour qui.");
+  if (french) each("first_person", "suggestion", (l) => FIRST_PERSON.test(foldSame(l.text)), (x) => `Écrit à la première personne : ${x}.`, "Dans la liste des missions, l'usage est de commencer par un nom ou un verbe.", ["summary"]);
   each("punctuation", "suggestion", (l) => PUNCTUATION.test(l.text), (x) => `Espace ou ponctuation à vérifier : ${x}.`, "Une espace après la virgule, aucune avant ; pas d'espaces ni de signes doublés.");
   each(
     "uppercase",
