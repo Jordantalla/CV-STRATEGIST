@@ -1,19 +1,19 @@
-# Rapport de tests — version 0.3.0
+# Rapport de tests — version 0.4.0
 
 Exécuté le 22/12/2026 sous Windows 11 Pro (10.0.26300), sur le code livré. Toutes les données de test sont fictives.
 
 ## Conclusion
 
-Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.3.0 n'est pas signée non plus). Sur le poste de développement, la 0.3.0 est installée et démarre ; les parcours complets ont été vérifiés avec l'exécutable de développement, issu du même code. Windows 10 n'a pas été testé.
+Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.4.0 n'est pas signée non plus). La 0.4.0 ajoute le suivi des candidatures et le tableau de bord (phase 3, L24 à L26) ; ses parcours ont été vérifiés avec l'exécutable de développement, issu du même code. **La 0.4.0 n'est pas encore installée sur le poste** : elle attend l'accord de l'utilisateur. Windows 10 n'a pas été testé.
 
 ## Tests automatisés
 
 | Suite | Commande | Résultat |
 |---|---|---|
-| Règles métier et lecture des fichiers | `npx vitest run` | 379 réussis, 1 ignoré |
-| Processus natif (base, migrations, import, rendu, sauvegarde) | `cargo test --lib` | 139 réussis, 5 ignorés |
-| Parcours dans l'interface, processus natif simulé | `npm run e2e` | 143 réussis |
-| Application réelle, données isolées | `npm run e2e:app` | 20 réussis |
+| Règles métier et lecture des fichiers | `npx vitest run` | 390 réussis, 1 ignoré |
+| Processus natif (base, migrations, import, rendu, sauvegarde) | `cargo test --lib` | 145 réussis, 5 ignorés |
+| Parcours dans l'interface, processus natif simulé | `npm run e2e` | 156 réussis |
+| Application réelle, données isolées | `npm run e2e:app` | 21 réussis |
 | Accessibilité automatique (axe, WCAG A/AA) | comprise dans `npm run e2e` | 0 violation |
 | Lint, types, Clippy | `npm run lint`, `npm run typecheck`, `cargo clippy` | 0 erreur |
 
@@ -23,10 +23,24 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 
 | Fichier | Taille | SHA-256 |
 |---|---|---|
+| `CV Strategist_0.4.0_x64-setup.exe` | 13,4 Mio | `B71424753DFE73FE3171631C11A46469EB3E37EC59B63E8DBCD157186FE7FA24` |
+| `CV Strategist_0.4.0_x64_fr-FR.msi` | 18,4 Mio | `FEC3724B081AB7C4B76CC32FAEFAD0054D0A0C4A656AF78A6B5A8E6B6BC3B9AE` |
 | `CV Strategist_0.3.0_x64-setup.exe` | 13,4 Mio | `C734804C811F1B4CC3E2D6D2E2D955C4DA862B8CC37BE21170106453E38DE610` |
 | `CV Strategist_0.3.0_x64_fr-FR.msi` | 18,3 Mio | `6666C6384EBF2E2DCBC06F4A0C25A0B31BD21275FDB14D2E0D8A84FADAE1E93F` |
 | `CV Strategist_0.2.1_x64-setup.exe` | 13,4 Mio | `52DEB9D634F702078D86BA5F01297BDA667843737DAA4D2BF2AFA41F58F38578` |
 | `CV Strategist_0.2.1_x64_fr-FR.msi` | 18,3 Mio | `16A16719AE1DB94BE29DD44C762B92E23A4D6737D41BDFEDD2678FCAFD077E5E` |
+
+### Version 0.4.0
+
+| Vérification | Résultat |
+|---|---|
+| Contenu du MSI, extrait sans installation | ✅ exécutable 0.4.0 et licences tierces ; variables réservées aux tests (`CV_STRATEGIST_DATA_DIR`, `CV_STRATEGIST_SECRET_NAMESPACE`, `CV_STRATEGIST_NO_BROWSER`) absentes |
+| Dépendances | ✅ une seule ajoutée en direct, `windows-sys`, déjà présente par Tauri ; `npm audit` : 0 vulnérabilité ; liste des licences tierces inchangée |
+| Candidatures, Kanban, relances, tableau de bord, données fictives isolées, exécutable de développement | ✅ vérifiés à l'écran ; aussi en test automatique sur l'application réelle (base SQLite isolée) |
+| Lien d'une offre : adresse non http(s) refusée par Rust | ✅ test automatique sur l'application réelle (`file:///…` refusé) et tests Rust |
+| Ouverture réelle d'un navigateur | ⏳ non déclenchée : les tests l'empêchent volontairement |
+| Mise à niveau de la base, schéma 15 vers 16 | ✅ tests Rust ; ⏳ pas encore sur la base réelle du poste |
+| Installation sur le poste de développement | ⏳ en attente de l'accord de l'utilisateur |
 
 ### Version 0.3.0
 
@@ -114,7 +128,9 @@ Recherche du 21/12/2026, faite pour la 0.2.0 ; les dépendances de la 0.2.1 et d
 
 ## Non vérifié
 
-- **Installation de la 0.3.0 sur Windows vierge**, et page de licence de l'installateur NSIS (installation faite en mode silencieux).
+- **Installation de la 0.4.0** sur le poste et sur Windows vierge, et page de licence de l'installateur NSIS (installations faites en mode silencieux).
+- **Ouverture d'un lien d'offre dans un vrai navigateur** : même code que celui testé, mais l'ouverture est empêchée pendant les tests.
+- **Suivi des candidatures avec de vraies données** : seulement des candidatures fictives.
 - **Conditions d'utilisation** : non relues par un juriste.
 - **Mise à niveau vers la 0.2.1 d'une base bien remplie** : la base du poste ne contient ni expérience, ni formation, ni compétence.
 - **Analyse et correspondance avec de vraies offres** : seulement des textes fictifs, surtout en informatique et cybersécurité.

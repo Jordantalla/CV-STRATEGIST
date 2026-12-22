@@ -1,6 +1,6 @@
 # Documentation technique
 
-État au 22/12/2026 : version 0.3.0, qui clôt la phase 2 (lots L15 à L23). Licence propriétaire (`LICENSE.txt`), conditions d'utilisation dans `docs/CONDITIONS_UTILISATION.md`. Phase 3 (suivi des candidatures, `docs/PHASE_3.md`) : L24 à L26 sont dans le code, pas encore dans un installateur ; la page d'accueil est le tableau de bord (`src/core/dashboard`, recalculé à chaque ouverture). Le lien d'une offre s'ouvre par `ShellExecuteW` (`web_link.rs`), sur identifiant seulement, après relecture et nouveau contrôle de l'adresse. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
+État au 22/12/2026 : version 0.4.0, qui clôt la phase 3 (lots L24 à L27) ; la 0.3.0 a clos la phase 2 (lots L15 à L23). Licence propriétaire (`LICENSE.txt`), conditions d'utilisation dans `docs/CONDITIONS_UTILISATION.md`. Phase 3 (suivi des candidatures, `docs/PHASE_3.md`) : L24 à L26 sont dans les installateurs 0.4.0 ; la page d'accueil est le tableau de bord (`src/core/dashboard`, recalculé à chaque ouverture). Le lien d'une offre s'ouvre par `ShellExecuteW` (`web_link.rs`), sur identifiant seulement, après relecture et nouveau contrôle de l'adresse. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
 
 ## Architecture
 

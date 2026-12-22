@@ -486,6 +486,14 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [ ] Contrôle de structure sans le nombre de pages ni la relecture du PDF (faits dans l'éditeur du CV)
 - [ ] Pas encore dans l'application installée (0.3.0)
 
+### L27 — Livraison 0.4.0
+- [x] Version 0.4.0 (application, interface, installateurs)
+- [x] Guide : tableau de bord, suivi des candidatures, Kanban, relances, lien de l'offre
+- [x] Toutes les vérifications relancées : Rust 145 · Vitest 390 · e2e simulés 156/156 · e2e application réelle 21/21 · lint, types, Clippy · `npm audit` 0 vulnérabilité
+- [x] Installateurs NSIS et MSI construits ; MSI extrait sans installation : exécutable 0.4.0, licences tierces, aucune variable de test
+- [x] Rapport de tests 0.4.0, empreintes SHA-256
+- [ ] Installé sur le poste : attend l'accord de l'utilisateur
+- [ ] Installation sur Windows vierge, signature de l'installateur
+
 ### Périmètre après la phase 2 (D-033)
-- [ ] Livraison 0.4.0 (L27)
 - [ ] CV en anglais, textes saisis par l'utilisateur : à découper

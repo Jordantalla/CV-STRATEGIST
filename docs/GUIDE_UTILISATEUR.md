@@ -1,12 +1,12 @@
 # Guide d'utilisation de CV Strategist
 
-CV Strategist sert à préparer plusieurs CV à partir d'un seul profil. Vous saisissez votre parcours une fois, puis vous choisissez ce que chaque CV montre. L'application fonctionne sans Internet, sans compte et sans intelligence artificielle.
+CV Strategist sert à préparer plusieurs CV à partir d'un seul profil, puis à suivre vos candidatures. Vous saisissez votre parcours une fois, puis vous choisissez ce que chaque CV montre. L'application fonctionne sans Internet, sans compte et sans intelligence artificielle.
 
 ## Installer
 
 Il faut Windows 10 ou 11, 64 bits.
 
-1. Lancez `CV Strategist_0.3.0_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
+1. Lancez `CV Strategist_0.4.0_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
 2. Windows peut afficher « Windows a protégé votre ordinateur » : l'installateur n'est pas signé. Vérifiez que le fichier vient bien de la source prévue, puis cliquez sur **Informations complémentaires** et **Exécuter quand même**. Sur un ordinateur d'entreprise, l'installation peut être bloquée.
 3. Ouvrez **CV Strategist** depuis le menu Démarrer.
 
@@ -15,6 +15,16 @@ Si WebView2, un composant de Microsoft, est absent, l'installateur le téléchar
 **Mettre à jour :** enregistrez une sauvegarde, fermez l'application, puis lancez le nouvel installateur. Vos données sont conservées. L'application ne cherche pas les mises à jour elle-même.
 
 **Désinstaller :** Paramètres de Windows → Applications. Vos données restent sur l'ordinateur. Pour les effacer aussi, utilisez d'abord **Paramètres → Supprimer toutes mes données** dans l'application.
+
+## Le tableau de bord
+
+L'application s'ouvre sur le **Tableau de bord** : nombre de CV et de candidatures, candidatures en cours, entretiens obtenus, relances à faire. Chaque chiffre mène à la page qui l'explique.
+
+La liste **À faire** reprend ce qui attend une action : relances dues, informations du profil à compléter, offres dont les exigences ne sont pas vérifiées, CV qui ont un problème au contrôle de structure, candidatures envoyées sans le CV noté.
+
+**Compétences souvent demandées** et **Compétences à développer** se lisent dans les offres dont vous avez vérifié les exigences. Une compétence « à développer » est absente de votre profil : apprenez-la, ou ajoutez la preuve que vous l'avez déjà, mais ne l'écrivez pas sur un CV sans preuve.
+
+Le tableau de bord est recalculé à chaque ouverture, d'après vos données ; il ne fait aucune estimation.
 
 ## Le parcours guidé
 
@@ -74,6 +84,22 @@ Si vous modifiez le texte d'une offre, l'application vous demande de vérifier �
 
 **Préparer le CV**, depuis la correspondance, propose un intitulé, des ajouts, un ordre et des retraits, chacun avec sa raison. Rien n'est appliqué sans votre accord. L'application n'ajoute que ce que votre profil prouve, et ne retire jamais un emploi, un stage ou une formation.
 
+## Suivre vos candidatures
+
+Le menu **Candidatures** garde la trace de chaque candidature : entreprise, poste, lien de l'offre, date d'envoi, statut, date de relance, prochaine action, lettre de motivation (collez son texte) et notes.
+
+1. **Ajoutez une candidature**. Choisir une **Offre liée** remplit l'entreprise, le poste et le lieu.
+2. **Notez le CV envoyé** : choisissez une version enregistrée du CV. Elle ne change plus ensuite : vous saurez toujours ce que vous avez envoyé. Si aucune version n'existe, ouvrez le CV et cliquez sur **Enregistrer une version**.
+3. **Mettez à jour le statut** au fil des réponses. Chaque changement est daté dans l'**Historique**.
+
+Deux vues : **Tableau**, avec des filtres (entreprise, poste, statut, dates), et **Kanban**, une colonne par statut. Dans le Kanban, changez le statut d'une carte avec sa liste **Statut**, à la souris ou au clavier.
+
+Les relances du jour et en retard sont listées en haut de la page, avec « dépassée » ou « Aujourd'hui » écrit en toutes lettres.
+
+**Ouvrir dans le navigateur**, dans les détails d'une candidature, ouvre le lien de l'offre dans votre navigateur. Seules les adresses web (http ou https) sont acceptées. L'application elle-même ne se connecte pas à Internet.
+
+Supprimer une offre ou un CV ne supprime pas la candidature : elle garde ses informations, et une version de CV supprimée est signalée « (version supprimée) ».
+
 ## Comprendre le contrôle ATS
 
 Un ATS est un logiciel qui lit et trie les candidatures. Le contrôle vérifie que votre CV est facile à lire pour ce type de logiciel : coordonnées, rubriques, titres, dates, texte du PDF.
@@ -118,6 +144,7 @@ La restauration **remplace toutes les données actuelles** : elle ne les mélang
 | L'export échoue | Fermez le fichier s'il est ouvert dans Word ou un lecteur PDF, puis réessayez. |
 | Le CV déborde d'une page | Retirez des éléments, ou réduisez les marges, l'espacement ou la taille du texte dans **Mise en page**. |
 | L'import ne trouve pas une information | Regardez dans **Non repris**, puis complétez à la main. |
+| « Le lien n'a pas pu être ouvert » | Copiez l'adresse affichée et collez-la dans votre navigateur. |
 | Une exigence de l'offre n'est pas trouvée | Regardez dans **Phrases à relire**, ou cliquez sur **Ajouter une exigence**. Vos ajouts sont reconnus dans les offres suivantes. |
 
 ## Licence et conditions
