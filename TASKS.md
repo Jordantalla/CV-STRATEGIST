@@ -528,5 +528,5 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Version 0.5.0 (application, interface, installateurs) ; guide : CV en anglais, modèles 4 à 7, chiffres filtrants
 - [x] Installateurs NSIS et MSI construits ; MSI extrait sans installation : exécutable 0.5.0, licences tierces, aucune variable de test
 - [x] `npm audit` 0 vulnérabilité ; rapport de tests 0.5.0, empreintes SHA-256
-- [ ] Installation sur le poste : attend l'accord de l'utilisateur
+- [x] Installé sur le poste avec accord, par-dessus la 0.4.0 : base copiée avant (identique), installateur code 0, schéma 16 → 17, intégrité ok, aucune ligne perdue, copie automatique avant migration présente
 - [ ] Installation sur Windows vierge, signature de l'installateur

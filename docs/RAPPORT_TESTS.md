@@ -42,7 +42,9 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 | CV en anglais, modèle International, données fictives isolées, exécutable de développement | ✅ aperçu Typst vérifié à l'écran : « SUMMARY », « PROFESSIONAL EXPERIENCE », « March 2022 – Present », « Tools: » ; avis des textes repris du profil |
 | Tableau de bord vers candidatures filtrées | ✅ vérifié à l'écran (« Avec entretien » : 1 sur 2) |
 | Coupure des mots anglaise sur un long texte | ⏳ non vérifiée à l'œil |
-| Installation sur le poste | ⏳ en attente de l'accord de l'utilisateur |
+| Installation NSIS silencieuse par-dessus la 0.4.0, poste de développement, avec accord et après copie de la base | ✅ code 0 ; version 0.5.0 et licences présentes |
+| Lancement de l'exécutable livrable | ✅ fenêtre ouverte |
+| Base réelle, schéma 16 vers 17 (reconstruction de `cv_document`) | ✅ copie automatique avant migration (`backups/avant-mise-a-niveau-v16.cvsbackup`) ; intégrité vérifiée ; aucune table n'a perdu de ligne |
 | Installation sur Windows vierge | ⏳ non faite |
 
 ### Version 0.4.0
