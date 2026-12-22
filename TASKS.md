@@ -523,3 +523,10 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] « En cours », « Avec entretien », « Relances à faire » ouvrent `#/candidatures/…` déjà filtré, mêmes règles que les chiffres ; avis et lien « Voir toutes les candidatures »
 - [x] Vérifié dans l'application réelle, données fictives isolées
 - [x] Tests (L28 à L31) : Rust 146 · Vitest 406 · e2e simulés 158 (dont 2 relancés après modification en cours de course, puis passés) · e2e application réelle 21/21 · axe 0 violation · lint, types, Clippy OK
+
+### L32 — Livraison 0.5.0
+- [x] Version 0.5.0 (application, interface, installateurs) ; guide : CV en anglais, modèles 4 à 7, chiffres filtrants
+- [x] Installateurs NSIS et MSI construits ; MSI extrait sans installation : exécutable 0.5.0, licences tierces, aucune variable de test
+- [x] `npm audit` 0 vulnérabilité ; rapport de tests 0.5.0, empreintes SHA-256
+- [ ] Installation sur le poste : attend l'accord de l'utilisateur
+- [ ] Installation sur Windows vierge, signature de l'installateur

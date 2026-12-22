@@ -18,7 +18,7 @@ Si WebView2, un composant de Microsoft, est absent, l'installateur le téléchar
 
 ## Le tableau de bord
 
-L'application s'ouvre sur le **Tableau de bord** : nombre de CV et de candidatures, candidatures en cours, entretiens obtenus, relances à faire. Chaque chiffre mène à la page qui l'explique.
+L'application s'ouvre sur le **Tableau de bord** : nombre de CV et de candidatures, candidatures en cours, entretiens obtenus, relances à faire. Chaque chiffre mène à la page qui l'explique ; « En cours », « Avec entretien » et « Relances à faire » ouvrent les candidatures déjà filtrées (**Voir toutes les candidatures** retire ce filtre).
 
 La liste **À faire** reprend ce qui attend une action : relances dues, informations du profil à compléter, offres dont les exigences ne sont pas vérifiées, CV qui ont un problème au contrôle de structure, candidatures envoyées sans le CV noté.
 
@@ -49,6 +49,18 @@ Les CV s'enregistrent automatiquement. Le profil, lui, s'enregistre avec son bou
 | ATS minimaliste | Le plus sûr pour les candidatures déposées en ligne |
 | Professionnel moderne | Envoi direct à une personne ; les titres sont dans une marge |
 | Étudiant / Junior | Tenir sur une page, formation et projets en tête |
+| Technique / Ingénierie | Postes techniques : compétences et outils juste après la présentation |
+| Management / GRC | Gouvernance, risques, conformité : expériences puis certifications |
+| Expérience confirmée | Plusieurs années d'expérience : les expériences d'abord, l'organisme en tête |
+| International | Candidature à l'étranger : ordre des CV anglophones, à utiliser avec un CV en anglais |
+
+Chaque modèle propose un ordre de rubriques (**Ranger les rubriques dans cet ordre**) ; vous restez libre de le changer.
+
+### Un CV en anglais
+
+Dans **Mise en page**, choisissez **Langue du CV : Anglais**. L'application passe en anglais tout ce qui est fixe : titres de rubrique par défaut, mois, « Present », statuts, niveaux de langue. Un titre de rubrique que vous avez écrit vous-même n'est pas changé.
+
+Vos textes, eux, ne sont jamais traduits : écrivez-les pour ce CV avec **Adapter pour ce CV** (intitulé, présentation, missions, et l'intitulé de chaque entrée). Un encadré compte ce qui est encore repris du profil, donc en français. Votre profil n'est pas modifié. L'application ne vérifie pas l'orthographe anglaise.
 
 ### Garder une trace de ce que vous avez envoyé
 
@@ -58,7 +70,7 @@ Dans l'écran du CV, **Enregistrer une version** fige son contenu, sa mise en pa
 
 ### Adapter un texte pour un seul CV
 
-L'intitulé, la présentation et chaque mission peuvent avoir un texte propre à un CV (**Adapter pour ce CV**), sans toucher au profil. Si le profil change ensuite, l'éditeur vous le signale.
+L'intitulé, la présentation, chaque mission et, sur un CV en anglais, l'intitulé de chaque entrée peuvent avoir un texte propre à un CV (**Adapter pour ce CV**), sans toucher au profil. Si le profil change ensuite, l'éditeur vous le signale.
 
 ## Comparer une offre à votre profil
 

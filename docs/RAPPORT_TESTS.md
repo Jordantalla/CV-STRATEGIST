@@ -1,18 +1,18 @@
-# Rapport de tests — version 0.4.0
+# Rapport de tests — version 0.5.0
 
 Exécuté le 22/12/2026 sous Windows 11 Pro (10.0.26300), sur le code livré. Toutes les données de test sont fictives.
 
 ## Conclusion
 
-Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.4.0 n'est pas signée non plus). La 0.4.0 ajoute le suivi des candidatures et le tableau de bord (phase 3, L24 à L26) ; ses parcours ont été vérifiés avec l'exécutable de développement, issu du même code. Sur le poste de développement, la 0.4.0 est installée et démarre. Windows 10 n'a pas été testé.
+Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.5.0 n'est pas signée non plus). La 0.4.0 ajoute le suivi des candidatures et le tableau de bord (phase 3, L24 à L26) ; ses parcours ont été vérifiés avec l'exécutable de développement, issu du même code. Sur le poste de développement, la 0.4.0 est installée et démarre. Windows 10 n'a pas été testé.
 
 ## Tests automatisés
 
 | Suite | Commande | Résultat |
 |---|---|---|
-| Règles métier et lecture des fichiers | `npx vitest run` | 390 réussis, 1 ignoré |
-| Processus natif (base, migrations, import, rendu, sauvegarde) | `cargo test --lib` | 145 réussis, 5 ignorés |
-| Parcours dans l'interface, processus natif simulé | `npm run e2e` | 156 réussis |
+| Règles métier et lecture des fichiers | `npx vitest run` | 406 réussis, 1 ignoré |
+| Processus natif (base, migrations, import, rendu, sauvegarde) | `cargo test --lib` | 146 réussis, 5 ignorés |
+| Parcours dans l'interface, processus natif simulé | `npm run e2e` | 158 réussis (2 relancés seuls après une modification faite pendant la course, puis réussis) |
 | Application réelle, données isolées | `npm run e2e:app` | 21 réussis |
 | Accessibilité automatique (axe, WCAG A/AA) | comprise dans `npm run e2e` | 0 violation |
 | Lint, types, Clippy | `npm run lint`, `npm run typecheck`, `cargo clippy` | 0 erreur |
@@ -23,12 +23,27 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 
 | Fichier | Taille | SHA-256 |
 |---|---|---|
+| `CV Strategist_0.5.0_x64-setup.exe` | 13,4 Mio | `04E244925376605C7EBBF9CFBABA8F33ED1D171485D821A405E43FF8284335CD` |
+| `CV Strategist_0.5.0_x64_fr-FR.msi` | 18,4 Mio | `614E225E8120131C682EB2E63B0A0C339AC03E2B3BC4F3C33498AC69545E4135` |
 | `CV Strategist_0.4.0_x64-setup.exe` | 13,4 Mio | `B71424753DFE73FE3171631C11A46469EB3E37EC59B63E8DBCD157186FE7FA24` |
 | `CV Strategist_0.4.0_x64_fr-FR.msi` | 18,4 Mio | `FEC3724B081AB7C4B76CC32FAEFAD0054D0A0C4A656AF78A6B5A8E6B6BC3B9AE` |
 | `CV Strategist_0.3.0_x64-setup.exe` | 13,4 Mio | `C734804C811F1B4CC3E2D6D2E2D955C4DA862B8CC37BE21170106453E38DE610` |
 | `CV Strategist_0.3.0_x64_fr-FR.msi` | 18,3 Mio | `6666C6384EBF2E2DCBC06F4A0C25A0B31BD21275FDB14D2E0D8A84FADAE1E93F` |
 | `CV Strategist_0.2.1_x64-setup.exe` | 13,4 Mio | `52DEB9D634F702078D86BA5F01297BDA667843737DAA4D2BF2AFA41F58F38578` |
 | `CV Strategist_0.2.1_x64_fr-FR.msi` | 18,3 Mio | `16A16719AE1DB94BE29DD44C762B92E23A4D6737D41BDFEDD2678FCAFD077E5E` |
+
+### Version 0.5.0
+
+| Vérification | Résultat |
+|---|---|
+| Contenu du MSI, extrait sans installation | ✅ exécutable 0.5.0 et licences tierces ; variables réservées aux tests absentes |
+| Dépendances | ✅ aucune ajoutée ; `npm audit` : 0 vulnérabilité ; licences : 534 composants, inchangé |
+| Migration 0017 (reconstruction de `cv_document`) | ✅ test Rust sur une base au schéma 16 : lignes, versions et suppression en cascade gardées ; langue « fr » par défaut |
+| CV en anglais, modèle International, données fictives isolées, exécutable de développement | ✅ aperçu Typst vérifié à l'écran : « SUMMARY », « PROFESSIONAL EXPERIENCE », « March 2022 – Present », « Tools: » ; avis des textes repris du profil |
+| Tableau de bord vers candidatures filtrées | ✅ vérifié à l'écran (« Avec entretien » : 1 sur 2) |
+| Coupure des mots anglaise sur un long texte | ⏳ non vérifiée à l'œil |
+| Installation sur le poste | ⏳ en attente de l'accord de l'utilisateur |
+| Installation sur Windows vierge | ⏳ non faite |
 
 ### Version 0.4.0
 

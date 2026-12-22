@@ -1,6 +1,6 @@
 # Phase 4 — CV en anglais et modèles du cahier des charges : découpage
 
-**Statut : lancée le 22/12/2026 à la demande de l'utilisateur (« fais ce qui est nécessaire »), sans IA (D-033, D-041). L28 à L31 faits et vérifiés dans l'application réelle ; reste L32 (livraison 0.5.0). L'avancement est dans [`TASKS.md`](../TASKS.md).**
+**Statut : lancée le 22/12/2026 à la demande de l'utilisateur (« fais ce qui est nécessaire »), sans IA (D-033, D-041). L28 à L32 faits ; installateurs 0.5.0 construits et vérifiés, installation sur le poste en attente d'accord. L'avancement est dans [`TASKS.md`](../TASKS.md).**
 
 Sources : cahier des charges §5 (CV), §6 (modèles 4 à 7), §9 (tableau de bord) ; [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) A5 ; D-022, D-033, D-035.
 

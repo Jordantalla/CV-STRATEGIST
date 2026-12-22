@@ -108,7 +108,7 @@ describe("Kanban et relances à faire", () => {
     const list = [
       app({ id: "1", status: "sent", followUpOn: "2026-12-01" }),
       app({ id: "2", status: "rejected", history: [{ status: "interview", at: "2026-12-02T10:00:00Z" }] }),
-      app({ id: "3", status: "draft" }),
+      app({ id: "3", status: "to_prepare" }),
     ];
     expect(inGroup(list, "active", "2026-12-22").map((a) => a.id)).toEqual(["1"]);
     expect(inGroup(list, "interviews", "2026-12-22").map((a) => a.id)).toEqual(["2"]);
