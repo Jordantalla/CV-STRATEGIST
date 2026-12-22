@@ -985,6 +985,7 @@ dependencies = [
  "typst-layout",
  "typst-pdf",
  "typst-svg",
+ "url",
  "uuid",
  "windows-native-keyring-store",
  "zeroize",

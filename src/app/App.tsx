@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { ApplicationsPage } from "../features/applications/ApplicationsPage";
 import { CvEditorPage } from "../features/cv/CvEditorPage";
 import { CvListPage } from "../features/cv/CvListPage";
 import { CertificationsPage } from "../features/profile/CertificationsPage";
@@ -38,6 +39,7 @@ const PAGES: Record<RouteId, () => ReactNode> = {
   cv: () => <CvListPage />,
   offres: () => <OffersPage />,
   parcours: () => <JourneyPage />,
+  candidatures: () => <ApplicationsPage />,
   parametres: () => <SettingsPage />,
 };
 
@@ -71,7 +73,7 @@ export function App() {
   return (
     <AppShell current={route.kind === "cv" ? "cv/edition" : route.kind === "offer" || route.kind === "match" || route.kind === "targeted" ? "offres/detail" : current}>
       {/* `key` : chaque page repart d'un état neuf. */}
-      {route.kind === "cv" ? <CvEditorPage key={route.id} id={route.id} /> : route.kind === "offer" ? <OfferReviewPage key={route.id} id={route.id} /> : route.kind === "match" ? <OfferMatchPage key={route.id} id={route.id} /> : route.kind === "targeted" ? <TargetedCvPage key={route.id} id={route.id} /> : current ? <PageView key={current} id={current} /> : <NotFound />}
+      {route.kind === "cv" ? <CvEditorPage key={`${route.id}/${route.versionId ?? ""}`} id={route.id} versionId={route.versionId ?? null} /> : route.kind === "offer" ? <OfferReviewPage key={route.id} id={route.id} /> : route.kind === "match" ? <OfferMatchPage key={route.id} id={route.id} /> : route.kind === "targeted" ? <TargetedCvPage key={route.id} id={route.id} /> : current ? <PageView key={current} id={current} /> : <NotFound />}
       <LeaveDialog />
     </AppShell>
   );

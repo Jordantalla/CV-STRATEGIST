@@ -6,7 +6,7 @@ import { expect, IpcErrorFor, section, test } from "./setup";
 const INFO = {
   createdAt: "2026-12-20T09:30:00Z",
   appVersion: "0.1.0",
-  counts: { experiences: 3, education: 1, certifications: 0, projects: 0, skills: 6, languages: 0, targets: 0, offers: 0, cvs: 2, versions: 0 },
+  counts: { experiences: 3, education: 1, certifications: 0, projects: 0, skills: 6, languages: 0, targets: 0, offers: 0, cvs: 2, versions: 0, applications: 0 },
 };
 const PASS = "phrase de passe fictive";
 

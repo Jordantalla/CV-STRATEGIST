@@ -445,6 +445,21 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] 0.3.0 installée sur le poste, avec accord, après copie de la base : schéma 11 vers 15, intégrité vérifiée, aucune ligne perdue, ancienne clé d'API absente
 - [x] Installateurs NSIS et MSI 0.3.0 produits ; MSI extrait : exécutable 0.3.0, licences, sans variables de test
 
+## Phase 3 — Suivre ses candidatures (docs/PHASE_3.md, D-040)
+
+### L24 — Candidatures
+- [x] Table `application` (migration 0016) et historique des statuts `application_event` ; offre et version de CV rattachées, détachées si elles sont supprimées, nom du document envoyé gardé
+- [x] Contrôles Rust : entreprise et poste obligatoires, dates réelles du calendrier, lien http(s) sans identifiants, champs inconnus refusés
+- [x] Page « Candidatures » : création vide ou depuis une offre (champs vides complétés, saisie gardée), modification, suppression confirmée
+- [x] Vue tableau, empilée quand la place manque ; filtres par entreprise et poste (sans casse ni accents), statut et dates de candidature
+- [x] Relance dépassée ou du jour écrite en mots ; aucune pour une candidature close ; rien ne change tout seul
+- [x] Lien « CV envoyé » : ouvre la version figée dans l'éditeur (`#/cv/<cv>/versions/<version>`) ; version supprimée signalée
+- [x] Comprise dans la sauvegarde, l'export JSON et la suppression totale
+- [x] Vérifié dans l'application réelle, données fictives isolées
+- [x] Tests : Rust 144 · Vitest 383 · e2e simulés 148/148 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint, types et Clippy OK
+- [ ] Lien de l'offre affiché comme texte : son ouverture dans le navigateur arrive en L25
+- [ ] Pas encore dans l'application installée (0.3.0)
+
 ### Périmètre après la phase 2 (D-033)
-- [ ] Suivi des candidatures et tableau de bord, sans IA ni Internet : à découper
+- [ ] Kanban, relances, lien de l'offre (L25), tableau de bord (L26), livraison 0.4.0 (L27)
 - [ ] CV en anglais, textes saisis par l'utilisateur : à découper

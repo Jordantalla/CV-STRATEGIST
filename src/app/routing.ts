@@ -18,6 +18,7 @@ export const ROUTE_IDS = [
   "cv",
   "offres",
   "parcours",
+  "candidatures",
   "parametres",
 ] as const;
 export type RouteId = (typeof ROUTE_IDS)[number];
@@ -31,7 +32,7 @@ export const hrefOf = (id: RouteId) => `#/${id}`;
 
 export type Resolved =
   | { kind: "page"; id: RouteId }
-  | { kind: "cv"; id: string }
+  | { kind: "cv"; id: string; versionId?: string }
   | { kind: "offer"; id: string }
   | { kind: "match"; id: string }
   | { kind: "targeted"; id: string }
@@ -40,6 +41,9 @@ export type Resolved =
 
 /** Adresse d'un CV : `#/cv/<identifiant>`. */
 export const cvHref = (id: string) => `#/cv/${id}`;
+
+/** Version figée d'un CV, ouverte dans l'éditeur : `#/cv/<cv>/versions/<version>`. */
+export const versionHref = (cvId: string, versionId: string) => `#/cv/${cvId}/versions/${versionId}`;
 
 /** Exigences d'une offre : `#/offres/<identifiant>`. */
 export const offerHref = (id: string) => `#/offres/${id}`;
@@ -52,6 +56,8 @@ export const targetedHref = (id: string) => `#/offres/${id}/cv`;
 
 const OFFER_VIEWS = { correspondance: "match", cv: "targeted" } as const;
 const OFFER_VIEW = /^(.*)\/(correspondance|cv)$/;
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const VERSION_PATH = new RegExp(`^cv/(${UUID})/versions/(${UUID})$`);
 const DETAIL_PATH = /^(cv|offres)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 /**
@@ -62,6 +68,8 @@ export function resolveHash(hash: string): Resolved {
   const path = hash.replace(/^#\/?/, "").replace(/\/+$/, "").toLowerCase();
   if (path === "") return { kind: "default" };
   if (isRouteId(path)) return { kind: "page", id: path };
+  const version = VERSION_PATH.exec(path);
+  if (version?.[1] && version[2]) return { kind: "cv", id: version[1], versionId: version[2] };
   const view = OFFER_VIEW.exec(path);
   const detail = DETAIL_PATH.exec(view?.[1] ?? path);
   if (view && detail?.[1] === "offres" && detail[2]) return { kind: OFFER_VIEWS[view[2] as keyof typeof OFFER_VIEWS], id: detail[2] };

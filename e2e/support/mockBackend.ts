@@ -74,6 +74,8 @@ export class MockBackend {
   projects: Array<Record<string, unknown>> = [];
   languages: Array<Record<string, unknown>> = [];
   offers: Array<Record<string, unknown>> = [];
+  /** Candidatures (L24) : historique des statuts compris. */
+  applications: Array<Record<string, unknown>> = [];
   requirements = new Map<string, Array<Record<string, unknown>>>();
   scoreWeights: Record<string, number> | null = null;
   /** Notes « à compléter » et entrées chargées depuis un profil de démonstration. */
@@ -277,6 +279,29 @@ export class MockBackend {
           mandatoryCount: old?.mandatoryCount ?? 0,
         };
         return upsert(this.offers, id, { ...input, ...review, source: old?.source ?? input.source, id: id ?? uuid(), createdAt: now, updatedAt: now });
+      },
+    );
+    crud(
+      "application",
+      () => this.applications,
+      (id, raw) => {
+        const fields = ["location", "contractType", "offerUrl", "appliedOn", "offerId", "cvVersionId", "coverLetter", "notes", "followUpOn", "nextAction"];
+        const input = { ...Object.fromEntries(fields.map((f) => [f, null])), ...clean(raw) };
+        required(input, ["company", "position"]);
+        if (input.offerUrl) {
+          const url = URL.parse(String(input.offerUrl));
+          const ok = url !== null && (url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "";
+          if (url) input.offerUrl = url.href;
+          if (!ok) throw new IpcError({ kind: "validation", field: "offerUrl", code: "format" });
+        }
+        const old = this.applications.find((a) => a.id === id);
+        const version = this.versions.find((v) => v.id === input.cvVersionId);
+        if (input.cvVersionId && !version) throw new IpcError({ kind: "validation", field: "cvVersionId", code: "not_found" });
+        const cvTitle = version && String(this.cvs.find((c) => c.id === version.cvId)?.title ?? "");
+        const cvLabel = version ? `${cvTitle} — ${version.label}` : (old?.cvVersionId ? null : (old?.cvLabel ?? null));
+        const history = [...((old?.history as unknown[]) ?? [])];
+        if (old?.status !== input.status) history.push({ status: input.status, at: `2026-12-2${Math.min(9, history.length)}T09:00:00.000Z` });
+        return upsert(this.applications, id, { ...input, cvLabel, cvId: version?.cvId ?? null, history, id: id ?? uuid(), createdAt: now, updatedAt: now });
       },
     );
     this.on("offer_import_pick", () => ({ kind: "cancelled" }));

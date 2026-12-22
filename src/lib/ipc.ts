@@ -671,6 +671,8 @@ const backupInfoSchema = z.object({
     offers: count,
     cvs: count,
     versions: count,
+    // Absent avant la 0.4.0.
+    applications: count.default(0),
   }),
 });
 export type BackupInfo = z.infer<typeof backupInfoSchema>;
@@ -783,6 +785,42 @@ export const jobOffers = {
   /** Termes ajoutés à la main dans les offres, à reconnaître dans les suivantes. */
   terms: () => call("job_requirement_terms", z.array(requirementTermSchema)),
 };
+
+// --- Candidatures (L24, D-040) -----------------------------------------------------
+
+export const APPLICATION_STATUSES = [
+  "to_prepare", "to_send", "sent", "waiting", "interview", "technical_test", "rejected", "offer_received", "abandoned",
+] as const;
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+const applicationSchema = z.object({
+  id: z.string(),
+  company: z.string(),
+  position: z.string(),
+  location: z.string().nullable(),
+  contractType: z.enum(CONTRACT_TYPES).nullable(),
+  /** Adresse http(s) contrôlée par Rust ; affichée comme du texte. */
+  offerUrl: z.string().nullable(),
+  /** Dates « AAAA-MM-JJ ». */
+  appliedOn: z.string().nullable(),
+  offerId: z.string().nullable(),
+  cvVersionId: z.string().nullable(),
+  /** Nom du document envoyé, gardé si la version est supprimée. */
+  cvLabel: z.string().nullable(),
+  cvId: z.string().nullable(),
+  coverLetter: z.string().nullable(),
+  status: z.enum(APPLICATION_STATUSES),
+  notes: z.string().nullable(),
+  followUpOn: z.string().nullable(),
+  nextAction: z.string().nullable(),
+  history: z.array(z.object({ status: z.enum(APPLICATION_STATUSES), at: z.string() })),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Application = z.infer<typeof applicationSchema>;
+export type ApplicationInput = Omit<Application, "id" | "cvLabel" | "cvId" | "history" | "createdAt" | "updatedAt">;
+
+export const applications = crud<Application, ApplicationInput>("application", applicationSchema);
 
 // --- Import d'un CV ---------------------------------------------------------------
 

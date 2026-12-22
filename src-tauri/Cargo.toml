@@ -39,6 +39,8 @@ age = { version = "0.13", default-features = false }
 sha2 = "0.11"
 # Déjà utilisé par tauri-plugin-dialog : message d'erreur avant l'ouverture de la fenêtre.
 rfd = { version = "0.18", default-features = false }
+# Déjà utilisé par Tauri : contrôle des liens d'offres avant ouverture (D-040).
+url = "2"
 
 # https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

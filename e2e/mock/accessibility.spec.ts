@@ -24,6 +24,7 @@ const PAGES = [
   { route: "cv", ready: (p: Page) => p.getByText("Aucun CV pour le moment.") },
   { route: "offres", ready: (p: Page) => p.getByText("Aucune offre enregistrée.") },
   { route: "parcours", ready: (p: Page) => p.getByText("Aucune offre pour l'instant.") },
+  { route: "candidatures", ready: (p: Page) => p.getByText("Aucune candidature pour l'instant.") },
   { route: "parametres", ready: (p: Page) => p.getByText("Connecté") },
 ];
 
@@ -109,7 +110,7 @@ test("clavier : lien d'évitement, menu, puis contenu, avec un focus toujours vi
 
   const visited = await tabThrough(page);
   expect(visited[0]).toMatch(/^A Aller au contenu/);
-  expect(visited.slice(1, 8)).toEqual(["A Profil", "A Objectifs", "A Importer un CV", "A Mes CV", "A Parcours guidé", "A Offres", "A Paramètres"]);
+  expect(visited.slice(1, 9)).toEqual(["A Profil", "A Objectifs", "A Importer un CV", "A Mes CV", "A Parcours guidé", "A Offres", "A Candidatures", "A Paramètres"]);
   expect(visited).toContainEqual(expect.stringMatching(/Intitulé de l'objectif/));
   expect(visited.at(-1)).toMatch(/Ajouter/);
 });

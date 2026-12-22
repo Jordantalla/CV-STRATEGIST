@@ -469,3 +469,13 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Conditions d'utilisation** dans `docs/CONDITIONS_UTILISATION.md`, affichées dans Paramètres → À propos depuis ce même fichier. Elles n'ont pas été relues par un juriste, et ne désignent ni droit applicable ni juridiction.
 - **Réglage « clé d'API » retiré** : écran, commandes et lecture supprimés. Une clé laissée par la 0.2 est effacée au démarrage et lors de la suppression totale. Il reviendra avec une fonction d'IA, si elle est un jour décidée.
 - **Parcours guidé** (§10.3) : neuf étapes qui mènent aux écrans existants, sans en dupliquer aucun. L'état se lit dans la base quand c'est possible (offre, contrat, texte, exigences vérifiées, CV préparé pour l'offre) ; les étapes 5, 7, 8 et 9, que rien ne prouve, se cochent à la main. Seuls l'offre suivie et ces coches sont gardés, dans le stockage local de WebView2 ; ils ne sont pas dans la sauvegarde, sont effacés par la suppression totale, et une offre disparue ramène simplement à l'étape 1.
+
+## D-040 — Suivi des candidatures : phase 3 sans IA (22/12/2026)
+
+**Statut :** choix de l'utilisateur ; découpage dans `docs/PHASE_3.md`.
+
+**Décision :**
+- **Lettre de motivation** : texte collé dans la candidature (A3). Elle suit les données : sauvegarde, export JSON, suppression totale.
+- **Lien de l'offre** : ouvert à la demande dans le navigateur par défaut, seulement s'il s'agit d'une adresse http(s) bien formée, vérifiée dans Rust. L'application elle-même ne se connecte toujours pas à Internet (D-033).
+- **CV utilisé** : une version figée (D-024), pas le CV en cours. Sans version, un lien mène au CV pour en enregistrer une.
+- **Lots** : L24 candidatures et vue tableau, L25 Kanban, relances et lien, L26 tableau de bord, L27 livraison 0.4.0.

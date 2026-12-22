@@ -27,6 +27,7 @@ const COUNT_LABELS: [keyof BackupInfo["counts"], string, string][] = [
   ["languages", "langue", "langues"],
   ["targets", "objectif", "objectifs"],
   ["offers", "offre", "offres"],
+  ["applications", "candidature", "candidatures"],
 ];
 
 /** « 2 CV, 3 expériences » ; les rubriques vides ne sont pas citées. */

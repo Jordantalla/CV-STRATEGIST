@@ -611,6 +611,42 @@ test("parcours guidé : étapes lues dans SQLite, marques gardées après rechar
   await expect(page.getByRole("status")).toContainText("5 faites");
 });
 
+test("candidatures : liée à l'offre et à la version envoyée dans SQLite, historique des statuts, lien refusé s'il n'est pas http(s)", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Candidatures");
+  await page.getByRole("button", { name: "Ajouter une candidature" }).click();
+  const form = page.getByRole("region", { name: "Nouvelle candidature" });
+  const valueOf = async (select: string, text: string) => (await form.getByLabel(select).locator("option", { hasText: text }).first().getAttribute("value")) ?? "";
+  await form.getByLabel("Offre liée").selectOption(await valueOf("Offre liée", "Analyste fictif"));
+  await expect(form.getByLabel("Poste")).toHaveValue("Analyste fictif");
+  await form.getByLabel("Entreprise").fill("Société fictive");
+  await form.getByLabel("CV envoyé").selectOption(await valueOf("CV envoyé", "Version contrôlée"));
+  await form.getByLabel("Lien de l'offre").fill("https://exemple.fr/offres/42");
+  await form.getByLabel("Statut").selectOption({ label: "Envoyée" });
+  await form.getByLabel("Date de candidature").fill("2026-12-01");
+  await form.getByRole("button", { name: "Enregistrer la candidature" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Candidature enregistrée." })).toBeVisible();
+
+  await page.reload();
+  const row = page.getByRole("row").filter({ hasText: "Analyste fictif" });
+  await row.getByRole("button", { name: /^Modifier la candidature/ }).click();
+  await page.getByRole("region", { name: /^Modifier la candidature/ }).getByLabel("Statut").selectOption({ label: "Entretien" });
+  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  await expect(row).toContainText("Entretien");
+  await row.getByText("Détails").click();
+  await expect(row.getByRole("listitem")).toHaveCount(2);
+  await row.getByRole("link", { name: /— Version contrôlée$/ }).click();
+  await expect(page.getByText(/Version « Version contrôlée » du .* : contenu figé/)).toBeVisible();
+
+  // Rust refait les contrôles : une adresse qui n'est pas http(s) est refusée.
+  const refused = await page.evaluate(() =>
+    (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__
+      .invoke("application_create", { input: { company: "S", position: "P", status: "sent", offerUrl: "file:///C:/Windows" } })
+      .catch((e: unknown) => e),
+  );
+  expect(refused).toEqual({ kind: "validation", field: "offerUrl", code: "format" });
+});
+
 test("suppression totale : refusée sans le mot exact, puis base vide", async ({ app }) => {
   const { page } = app;
   const invoke = (command: string, args?: unknown) =>
@@ -641,6 +677,7 @@ test("suppression totale : refusée sans le mot exact, puis base vide", async ({
   await expect(page.getByLabel("Prénom")).toHaveValue("");
   expect(await invoke("experience_list")).toEqual({ ok: [] });
   expect(await invoke("job_offer_list")).toEqual({ ok: [] });
+  expect(await invoke("application_list")).toEqual({ ok: [] });
   // La base vide reste utilisable.
   expect(await invoke("skill_create", { input: { name: "Après suppression", category: "it", declaredLevel: null, masteryStatus: "theoretical", usageContext: null, evidence: [] } })).toHaveProperty("ok");
 });

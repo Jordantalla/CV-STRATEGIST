@@ -37,7 +37,7 @@ import { exportStem } from "../../core/cv/exportName";
 import { hasEmptyText, OWN_TEXT_MAX, setItemText, setOwnText, staleTexts } from "../../core/cv/ownTexts";
 import { restoreVersion, suggestedLabel, versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
-import { CommandError, CONTACT_KINDS, cvs, jobTargets, NativeUnavailableError, type AtsReport, type CvDocument, type CvRenderData, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
+import { CommandError, CONTACT_KINDS, cvs, cvVersions, jobTargets, NativeUnavailableError, type AtsReport, type CvDocument, type CvRenderData, type CvVersion, type JobTarget, type OwnText } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { CheckboxField, SelectField, TextField } from "../../ui/Field";
@@ -89,15 +89,29 @@ const SECTION_TITLE_MAX = 80;
 
 type Load =
   | { kind: "loading" }
-  | { kind: "ready"; saved: CvDraft; offer: CvDocument["offer"]; data: ProfileData; targets: JobTarget[] }
+  | { kind: "ready"; saved: CvDraft; offer: CvDocument["offer"]; data: ProfileData; targets: JobTarget[]; version: VersionLoad }
   | { kind: "not-found" }
   | { kind: "unavailable" }
   | { kind: "error"; message: string };
 
-async function load(id: string): Promise<Load> {
+/** Version demandée par l'adresse (lien d'une candidature) : affichée d'emblée, ou signalée si elle n'existe plus. */
+type VersionLoad = { kind: "none" } | { kind: "found"; version: CvVersion } | { kind: "missing" };
+
+async function loadVersion(cvId: string, versionId: string | null): Promise<VersionLoad> {
+  if (versionId === null) return { kind: "none" };
   try {
-    const [cv, data, targets] = await Promise.all([cvs.get(id), loadProfileData(), jobTargets.list()]);
-    return { kind: "ready", saved: toDraft(cv), offer: cv.offer, data, targets };
+    const version = await cvVersions.get(versionId);
+    return version.cvId === cvId ? { kind: "found", version } : { kind: "missing" };
+  } catch (error) {
+    if (error instanceof CommandError && error.payload.kind === "not_found") return { kind: "missing" };
+    throw error;
+  }
+}
+
+async function load(id: string, versionId: string | null): Promise<Load> {
+  try {
+    const [cv, data, targets, version] = await Promise.all([cvs.get(id), loadProfileData(), jobTargets.list(), loadVersion(id, versionId)]);
+    return { kind: "ready", saved: toDraft(cv), offer: cv.offer, data, targets, version };
   } catch (error) {
     if (error instanceof NativeUnavailableError) return { kind: "unavailable" };
     if (error instanceof CommandError && error.payload.kind === "not_found") return { kind: "not-found" };
@@ -108,18 +122,18 @@ async function load(id: string): Promise<Load> {
 const LINK = "text-accent underline underline-offset-2";
 
 /** Écran d'un CV : rubriques, entrées et coordonnées choisies dans le profil, avec l'aperçu. */
-export function CvEditorPage({ id }: { id: string }) {
+export function CvEditorPage({ id, versionId = null }: { id: string; versionId?: string | null }) {
   const [state, setState] = useState<Load>({ kind: "loading" });
 
   useEffect(() => {
     let cancelled = false;
-    void load(id).then((s) => {
+    void load(id, versionId).then((s) => {
       if (!cancelled) setState(s);
     });
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, versionId]);
 
   const back = (
     <a href={hrefOf("cv")} className={LINK}>
@@ -159,7 +173,7 @@ export function CvEditorPage({ id }: { id: string }) {
       );
     case "ready":
       return (
-<Editor id={id} initial={state.saved} offer={state.offer} data={state.data} targets={state.targets} back={back} />
+<Editor id={id} initial={state.saved} offer={state.offer} data={state.data} targets={state.targets} version={state.version} back={back} />
       );
   }
 }
@@ -170,6 +184,7 @@ function Editor({
   offer,
   data,
   targets,
+  version,
   back,
 }: {
   id: string;
@@ -177,6 +192,7 @@ function Editor({
   offer: CvDocument["offer"];
   data: ProfileData;
   targets: JobTarget[];
+  version: VersionLoad;
   back: ReactNode;
 }) {
   const [history, setHistory] = useState(() => createHistory(initial));
@@ -200,7 +216,7 @@ function Editor({
   const name = fullName(data.profile);
   const render = useMemo(() => resolveCv(draft, data), [draft, data]);
   // Une version affichée remplace l'aperçu du CV en cours : contenu figé, rendu tel quel.
-  const [viewing, setViewing] = useState<CvVersion | null>(null);
+  const [viewing, setViewing] = useState<CvVersion | null>(version.kind === "found" ? version.version : null);
   const shown = viewing ? viewing.render : name ? render : null;
   const preview = useCvPreview(shown);
   const offers = useOfferCheck(offer?.id ?? null);
@@ -554,6 +570,11 @@ function Editor({
               <h2 id="cv-apercu-titre" className="font-serif text-xl font-semibold text-ink">
                 Aperçu
               </h2>
+              {version.kind === "missing" && !viewing && (
+                <Notice tone="warning" variant="block">
+                  La version demandée n'existe plus : elle a été supprimée. L'aperçu montre le CV en cours.
+                </Notice>
+              )}
               {shown ? (
                 <>
                   {viewing && (

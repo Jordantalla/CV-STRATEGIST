@@ -12,6 +12,15 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   weights: { label: "Une pondération", feminine: true },
   requirements: { label: "Une exigence", feminine: true },
   targetId: { label: "L'objectif choisi", feminine: false },
+  // Candidatures (L24)
+  position: { label: "Le poste", feminine: false },
+  offerUrl: { label: "Le lien de l'offre", feminine: false },
+  appliedOn: { label: "La date de candidature", feminine: true },
+  followUpOn: { label: "La date de relance", feminine: true },
+  coverLetter: { label: "La lettre de motivation", feminine: true },
+  nextAction: { label: "La prochaine action", feminine: true },
+  offerId: { label: "L'offre liée", feminine: true },
+  cvVersionId: { label: "La version de CV choisie", feminine: true },
   id: { label: "L'identifiant", feminine: false },
   docx: { label: "Le document Word généré", feminine: false },
   // Profil maître (L2)
@@ -66,7 +75,7 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   certification: { label: "La certification", feminine: true },
 };
 
-const URL_FIELDS = new Set(["linkedin", "github", "portfolio", "website", "verificationUrl", "repoUrl", "demoUrl"]);
+const URL_FIELDS = new Set(["offerUrl", "linkedin", "github", "portfolio", "website", "verificationUrl", "repoUrl", "demoUrl"]);
 
 /** Message d'un champ refusé : ce qui ne va pas et comment le corriger. */
 export function fieldMessage(field: string, code: string, maxChars?: number): string {
@@ -83,6 +92,7 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
       if (field === "items") return "Un élément détaillé est vide : écrivez son texte ou retirez-le.";
       return `${label} est obligatoire.`;
     case "not_found":
+      if (field === "offerId" || field === "cvVersionId") return `${label} n'existe plus. Choisissez-en une autre, ou aucune.`;
       return `${label} n'existe plus. Choisissez-en un autre, ou aucun.`;
     case "before_start":
       return "La date de fin précède la date de début. Vérifiez les deux dates.";
@@ -109,6 +119,7 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
       if (field === "phone")
         return "Le numéro de téléphone n'est pas valide : utilisez des chiffres, des espaces, des points ou des tirets, et « + » seulement au début.";
       if (URL_FIELDS.has(field)) return `${label} n'est pas une adresse web valide (exemple : https://exemple.fr).`;
+      if (field === "appliedOn" || field === "followUpOn") return `${label} n'est pas valide : choisissez un jour du calendrier.`;
       if (field === "startDate" || field === "endDate" || field === "date") return `${label} n'est pas valide : l'année s'écrit avec 4 chiffres (exemple : 2023).`;
       break;
     case "scheme":

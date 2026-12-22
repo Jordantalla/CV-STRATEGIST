@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cvHref, DEFAULT_ROUTE, hrefOf, matchHref, targetedHref, offerHref, resolveHash, ROUTE_IDS } from "./routing";
+import { cvHref, versionHref, DEFAULT_ROUTE, hrefOf, matchHref, targetedHref, offerHref, resolveHash, ROUTE_IDS } from "./routing";
 
 describe("resolveHash", () => {
   it("mène à la page par défaut quand l'adresse est vide", () => {
@@ -31,6 +31,8 @@ describe("resolveHash", () => {
     expect(resolveHash("#/offres/42").kind).toBe("not-found");
     expect(resolveHash("#/cv/42").kind).toBe("not-found");
     expect(resolveHash(`#/cv/${id}/x`).kind).toBe("not-found");
+    expect(resolveHash(versionHref(id, id))).toEqual({ kind: "cv", id, versionId: id });
+    expect(resolveHash(`#/cv/${id}/versions/42`).kind).toBe("not-found");
   });
 
   it("tronque une adresse anormalement longue", () => {

@@ -19,6 +19,7 @@ use crate::db::education::{self, Education, EducationInput};
 use crate::db::experience::{self, Experience, ExperienceInput};
 use crate::db::certification::{self, Certification, CertificationInput};
 use crate::db::demo::{self, DemoStatus, MissingNote};
+use crate::db::application::{self, Application, ApplicationInput};
 use crate::db::cv_version::{self, CvVersion, CvVersionInput, CvVersionSummary};
 use crate::db::cv::{self, Cv, CvCreateInput, CvInput, CvSummary};
 use crate::db::language::{self, Language, LanguageInput};
@@ -99,6 +100,28 @@ pub fn job_target_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> 
 }
 
 /// Offres d'emploi, les plus récemment modifiées d'abord.
+#[tauri::command]
+pub fn application_list(db: State<'_, Db>) -> Result<Vec<Application>, AppError> {
+    db.with(|conn| application::list(conn))
+}
+
+#[tauri::command]
+pub fn application_create(db: State<'_, Db>, input: ApplicationInput) -> Result<Application, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| application::create(conn, valid))
+}
+
+#[tauri::command]
+pub fn application_update(db: State<'_, Db>, id: String, input: ApplicationInput) -> Result<Application, AppError> {
+    let valid = input.validate()?;
+    db.with(|conn| application::update(conn, &id, valid))
+}
+
+#[tauri::command]
+pub fn application_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    db.with(|conn| application::delete(conn, &id))
+}
+
 #[tauri::command]
 pub fn job_offer_list(db: State<'_, Db>) -> Result<Vec<JobOffer>, AppError> {
     db.with(|conn| job_offer::list(conn))
