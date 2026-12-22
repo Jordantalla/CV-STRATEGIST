@@ -1,8 +1,9 @@
 [package]
 name = "cv-strategist"
-version = "0.2.1"
+version = "0.3.0"
 description = "CV Strategist — conception, adaptation et optimisation de CV"
 authors = ["Jordantalla"]
+license-file = "../LICENSE.txt"
 edition = "2024"
 publish = false
 

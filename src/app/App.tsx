@@ -13,6 +13,7 @@ import { ImportPage } from "../features/import/ImportPage";
 import { OfferMatchPage } from "../features/offers/OfferMatchPage";
 import { TargetedCvPage } from "../features/offers/TargetedCvPage";
 import { OfferReviewPage } from "../features/offers/OfferReviewPage";
+import { JourneyPage } from "../features/journey/JourneyPage";
 import { OffersPage } from "../features/offers/OffersPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { TargetsPage } from "../features/targets/TargetsPage";
@@ -36,6 +37,7 @@ const PAGES: Record<RouteId, () => ReactNode> = {
   importer: () => <ImportPage />,
   cv: () => <CvListPage />,
   offres: () => <OffersPage />,
+  parcours: () => <JourneyPage />,
   parametres: () => <SettingsPage />,
 };
 

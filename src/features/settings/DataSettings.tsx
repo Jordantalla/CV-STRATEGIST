@@ -1,3 +1,4 @@
+import { forgetJourney } from "../journey/JourneyPage";
 import { ArchiveRestore, FileJson, Save, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { userMessage } from "../../lib/errors";
@@ -98,7 +99,7 @@ function BackupBlock() {
   return (
     <Block title="Sauvegarder">
       <p className="text-ink-muted">
-        Un fichier contenant votre profil, vos objectifs, vos offres, vos CV et leurs versions. La clé d'API n'y figure pas. Conservez-le ailleurs que sur cet
+        Un fichier contenant votre profil, vos objectifs, vos offres, vos CV et leurs versions. Conservez-le ailleurs que sur cet
         ordinateur, par exemple sur une clé USB.
       </p>
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="flex flex-col gap-3">
@@ -359,11 +360,12 @@ function DeleteBlock({ onReplaced }: { onReplaced: () => void }) {
     setBusy(true);
     try {
       const { apiKeyCleared } = await userData.deleteAll(word.trim());
+      forgetJourney();
       setMessage(
         apiKeyCleared
-          ? { text: "Toutes vos données ont été supprimées de l'application, clé d'API comprise.", tone: "success" }
+          ? { text: "Toutes vos données ont été supprimées de l'application.", tone: "success" }
           : {
-              text: "Vos données ont été supprimées, mais pas la clé d'API : le Gestionnaire d'identification Windows est inaccessible. Supprimez-la plus tard ci-dessous, dans « Clé d'API ».",
+              text: "Vos données ont été supprimées. Le Gestionnaire d'identification Windows n'a pas répondu : une clé d'API enregistrée par une ancienne version pourrait y rester. Elle sera effacée au prochain démarrage.",
               tone: "danger",
             },
       );
@@ -381,7 +383,7 @@ function DeleteBlock({ onReplaced }: { onReplaced: () => void }) {
   return (
     <Block title="Supprimer toutes mes données">
       <p className="text-ink-muted">
-        Efface de cet ordinateur le profil, les objectifs, les offres, les CV, leurs versions et la clé d'API. Les fichiers que vous avez enregistrés ailleurs (PDF,
+        Efface de cet ordinateur le profil, les objectifs, les offres, les CV, leurs versions. Les fichiers que vous avez enregistrés ailleurs (PDF,
         Word, sauvegardes, exports) ne sont pas touchés.
       </p>
       <div>

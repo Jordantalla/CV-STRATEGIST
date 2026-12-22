@@ -65,7 +65,6 @@ export class MockBackend {
   readonly calls: Array<{ cmd: string; args: unknown }> = [];
   private handlers = new Map<string, Handler>();
   private jobTargets: Array<Record<string, unknown>> = [];
-  private apiKeyHint: string | null | undefined = undefined; // undefined : aucune clé
   /** Profil simulé : normalisation identique au processus natif (espaces, https://). */
   profile: Record<string, unknown> = MockBackend.emptyProfile();
   educations: Array<Record<string, unknown>> = [];
@@ -372,7 +371,7 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
     };
     const targetTitle = (id: unknown) => (this.jobTargets.find((t) => t.id === id)?.title as string | undefined) ?? null;
     this.on("cv_list", () =>
-      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), offerTitle: (c.offer as { title: string } | null)?.title ?? null, template: c.template, createdAt: now, updatedAt: c.updatedAt })),
+      this.cvs.map((c) => ({ id: c.id, title: c.title, targetId: c.targetId, targetTitle: targetTitle(c.targetId), offerId: (c.offer as { id: string } | null)?.id ?? null, offerTitle: (c.offer as { title: string } | null)?.title ?? null, template: c.template, createdAt: now, updatedAt: c.updatedAt })),
     );
     this.on("cv_get", (args) => findCv(args.id));
     this.on("cv_create", (args) => {
@@ -620,21 +619,6 @@ const TEMPLATES = ["ats_minimal", "modern", "junior"];
         if (section !== "profile" && error instanceof IpcError) throw new IpcError({ kind: "validation", field: "importEntry", code: section });
         throw error;
       }
-    });
-    this.on("api_key_status", () =>
-      this.apiKeyHint === undefined ? { present: false, hint: null } : { present: true, hint: this.apiKeyHint },
-    );
-    this.on("api_key_save", (args) => {
-      const value = String(args.value ?? "").trim();
-      if (!value) throw new IpcError({ kind: "validation", field: "api_key", code: "required" });
-      if (/\s/.test(value)) throw new IpcError({ kind: "validation", field: "api_key", code: "format" });
-      this.apiKeyHint = value.length >= 16 ? `…${value.slice(-4)}` : null;
-      return { present: true, hint: this.apiKeyHint };
-    });
-    this.on("api_key_delete", () => {
-      const existed = this.apiKeyHint !== undefined;
-      this.apiKeyHint = undefined;
-      return existed;
     });
   }
 

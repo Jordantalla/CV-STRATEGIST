@@ -1,32 +1,23 @@
-//! Secrets (clé d'API) dans le Gestionnaire d'identification Windows.
+//! Coffre de secrets : Gestionnaire d'identification Windows.
 //!
-//! Règles (proposition technique §8) :
-//! - un secret n'est jamais renvoyé à l'interface ; seuls sa présence et ses
-//!   4 derniers caractères (pour reconnaître la clé) sont exposés ;
-//! - il n'apparaît jamais dans les journaux ni dans les erreurs ;
-//! - persistance « locale » : la clé reste sur ce PC et ne suit pas un
-//!   profil itinérant ;
-//! - les copies en mémoire sont effacées après usage (`Zeroizing`).
+//! Le réglage « clé d'API » a été retiré (D-039) : il n'y a plus d'IA. Seul
+//! reste l'effacement d'une clé laissée par une version précédente, au
+//! démarrage et lors de la suppression de toutes les données. Un secret n'est
+//! jamais lu, renvoyé à l'interface ni écrit dans les journaux.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use keyring_core::{CredentialStore, Entry, Error as KeyringError};
-use serde::Serialize;
-use zeroize::Zeroizing;
 
 use crate::error::AppError;
 
 /// Préfixe des identifiants de l'application dans le Gestionnaire d'identification.
 pub const DEFAULT_NAMESPACE: &str = "CV Strategist";
 
-/// Longueur maximale acceptée (les clés d'API usuelles font moins de 200 caractères).
-pub const MAX_SECRET_CHARS: usize = 512;
-/// En dessous de cette longueur, aucun caractère n'est montré.
-const HINT_MIN_CHARS: usize = 16;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SecretName {
+    /// Clé d'API des versions 0.1 à 0.2 : n'est plus utilisée.
     AiApiKey,
 }
 
@@ -36,14 +27,6 @@ impl SecretName {
             SecretName::AiApiKey => "ai-api-key",
         }
     }
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct SecretStatus {
-    pub present: bool,
-    /// « …abcd » pour une clé assez longue, sinon rien.
-    pub hint: Option<String>,
 }
 
 pub struct Secrets {
@@ -62,30 +45,6 @@ fn store_error(context: &str, error: KeyringError) -> AppError {
     };
     log::error!("coffre de secrets ({context}) : {kind}");
     AppError::SecretStore
-}
-
-fn invalid(code: &'static str) -> AppError {
-    AppError::Validation { field: "api_key", code }
-}
-
-/// Contrôle d'une clé saisie : ni vide, ni trop longue, sans espace ni caractère de contrôle.
-pub fn validate(value: &str) -> Result<&str, AppError> {
-    let v = value.trim();
-    if v.is_empty() {
-        return Err(invalid("required"));
-    }
-    if v.chars().count() > MAX_SECRET_CHARS {
-        return Err(invalid("too_long"));
-    }
-    if v.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return Err(invalid("format"));
-    }
-    Ok(v)
-}
-
-fn hint(value: &str) -> Option<String> {
-    let n = value.chars().count();
-    (n >= HINT_MIN_CHARS).then(|| format!("…{}", value.chars().skip(n - 4).collect::<String>()))
 }
 
 impl Secrets {
@@ -107,29 +66,6 @@ impl Secrets {
             .map_err(|e| store_error("entrée", e))
     }
 
-    pub fn save(&self, name: SecretName, value: &str) -> Result<SecretStatus, AppError> {
-        let value = validate(value)?;
-        self.entry(name)?.set_password(value).map_err(|e| store_error("écriture", e))?;
-        log::info!("secret « {} » enregistré", name.id());
-        Ok(SecretStatus { present: true, hint: hint(value) })
-    }
-
-    /// Réservé au code Rust (appel d'un service d'IA) : jamais exposé par une commande.
-    pub fn read(&self, name: SecretName) -> Result<Option<Zeroizing<String>>, AppError> {
-        match self.entry(name)?.get_password() {
-            Ok(v) => Ok(Some(Zeroizing::new(v))),
-            Err(KeyringError::NoEntry) => Ok(None),
-            Err(e) => Err(store_error("lecture", e)),
-        }
-    }
-
-    pub fn status(&self, name: SecretName) -> Result<SecretStatus, AppError> {
-        Ok(match self.read(name)? {
-            Some(v) => SecretStatus { present: true, hint: hint(&v) },
-            None => SecretStatus { present: false, hint: None },
-        })
-    }
-
     /// Supprime le secret ; `false` s'il n'existait pas.
     pub fn delete(&self, name: SecretName) -> Result<bool, AppError> {
         match self.entry(name)?.delete_credential() {
@@ -147,40 +83,17 @@ impl Secrets {
 mod tests {
     use super::*;
 
-    #[test]
-    fn valide_la_saisie() {
-        assert_eq!(validate("  sk-test-0123456789  ").unwrap(), "sk-test-0123456789");
-        assert!(matches!(validate("   "), Err(AppError::Validation { code: "required", .. })));
-        assert!(matches!(validate("sk test"), Err(AppError::Validation { code: "format", .. })));
-        assert!(matches!(validate("sk-\u{7}"), Err(AppError::Validation { code: "format", .. })));
-        let long = "a".repeat(MAX_SECRET_CHARS + 1);
-        assert!(matches!(validate(&long), Err(AppError::Validation { code: "too_long", .. })));
-    }
-
-    #[test]
-    fn indice_limite_aux_quatre_derniers_caracteres() {
-        assert_eq!(hint("sk-fictive-0123456789abcd").as_deref(), Some("…abcd"));
-        assert_eq!(hint("court-1234"), None);
-    }
-
-    /// Cycle complet dans le vrai Gestionnaire d'identification Windows,
-    /// sous un espace de noms réservé aux tests, nettoyé à la fin.
+    /// Dans le vrai Gestionnaire d'identification Windows, sous un espace de
+    /// noms réservé aux tests : une clé laissée par une ancienne version s'efface.
     #[cfg(windows)]
     #[test]
-    fn ecrit_relit_et_supprime_dans_le_gestionnaire_windows() {
+    fn efface_une_ancienne_cle_dans_le_gestionnaire_windows() {
         let store = windows_native_keyring_store::Store::new().unwrap();
         let secrets = Secrets::new(store, format!("CV Strategist tests {}", std::process::id()));
         let name = SecretName::AiApiKey;
-        let fictive = "sk-fictive-cle-de-test-0123456789wxyz";
-
-        assert_eq!(secrets.status(name).unwrap(), SecretStatus { present: false, hint: None });
-        assert_eq!(secrets.save(name, fictive).unwrap().hint.as_deref(), Some("…wxyz"));
-        assert_eq!(secrets.read(name).unwrap().as_deref().map(String::as_str), Some(fictive));
-        // Remplacement : la nouvelle valeur écrase l'ancienne.
-        secrets.save(name, "sk-fictive-autre-cle-0123456789abcd").unwrap();
-        assert_eq!(secrets.status(name).unwrap().hint.as_deref(), Some("…abcd"));
+        secrets.entry(name).unwrap().set_password("sk-fictive-cle-de-test-0123456789wxyz").unwrap();
         assert!(secrets.delete(name).unwrap());
-        assert!(!secrets.delete(name).unwrap());
-        assert!(secrets.read(name).unwrap().is_none());
+        assert!(!secrets.delete(name).unwrap(), "déjà effacée");
+        assert!(matches!(secrets.entry(name).unwrap().get_password(), Err(KeyringError::NoEntry)));
     }
 }

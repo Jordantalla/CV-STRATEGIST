@@ -1,0 +1,41 @@
+CV Strategist — Licence d'utilisation
+
+Copyright (c) 2026 Jordantalla. Tous droits réservés.
+
+1. Ce que vous pouvez faire
+Vous pouvez installer et utiliser gratuitement l'application CV Strategist
+sur vos ordinateurs, pour vos besoins personnels ou professionnels, et
+conserver, modifier et diffuser librement les CV et documents que vous
+produisez avec elle : ils vous appartiennent.
+
+2. Ce qui n'est pas permis sans accord écrit de l'auteur
+- copier, modifier, traduire ou adapter le code source ou l'application ;
+- redistribuer, vendre, louer ou mettre à disposition l'application ou son
+  code, en tout ou partie, y compris dans un autre logiciel ou un service en
+  ligne ;
+- retirer ou modifier les mentions d'auteur et de licence.
+Le fait que le code source soit consultable en ligne ne donne aucun de ces
+droits.
+
+3. Composants tiers
+L'application contient des composants d'autres auteurs, chacun sous sa
+propre licence (MIT, Apache-2.0, BSD, ISC, OFL, MPL-2.0). Ces licences
+s'appliquent à ces composants et prévalent pour eux sur le présent texte.
+Leur liste et leurs textes complets sont installés avec l'application
+(LICENCES-TIERS.txt) et publiés dans docs/LICENCES_TIERS.md.
+
+4. Absence de garantie
+L'application est fournie « en l'état », sans garantie d'aucune sorte,
+expresse ou implicite, notamment d'adéquation à un usage particulier, de
+passage des logiciels de recrutement (ATS) ou d'obtention d'un emploi.
+
+5. Responsabilité
+Dans les limites permises par la loi, l'auteur ne peut être tenu
+responsable des dommages résultant de l'utilisation ou de l'impossibilité
+d'utiliser l'application, y compris la perte de données. Gardez des
+sauvegardes de vos données.
+
+6. Conditions d'utilisation
+L'utilisation de l'application est aussi régie par ses conditions
+d'utilisation, affichées dans Paramètres > À propos et publiées dans
+docs/CONDITIONS_UTILISATION.md.

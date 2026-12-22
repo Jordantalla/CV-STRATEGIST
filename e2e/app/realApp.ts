@@ -42,6 +42,8 @@ export const test = base.extend<{}, { app: RealApp }>({
       const root = mkdtempSync(join(tmpdir(), "cv-strategist-e2e-"));
       const dataDir = join(root, "data");
       const secretNamespace = `CV Strategist e2e ${process.pid}`;
+      // Une clé d'API fictive, comme l'aurait laissée la version 0.2 : l'application doit l'effacer au démarrage (D-039).
+      spawnSync("cmdkey", [`/generic:${secretNamespace}/ai-api-key`, "/user:ai-api-key", "/pass:sk-fictive-ancienne-cle-0123"], { stdio: "ignore" });
       const child: ChildProcess = spawn(EXE, [], {
         env: {
           ...process.env,

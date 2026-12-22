@@ -23,12 +23,12 @@ const PAGES = [
   { route: "importer", ready: (p: Page) => p.getByRole("button", { name: "Importer un CV…" }) },
   { route: "cv", ready: (p: Page) => p.getByText("Aucun CV pour le moment.") },
   { route: "offres", ready: (p: Page) => p.getByText("Aucune offre enregistrée.") },
+  { route: "parcours", ready: (p: Page) => p.getByText("Aucune offre pour l'instant.") },
   { route: "parametres", ready: (p: Page) => p.getByText("Connecté") },
 ];
 
 for (const { route, ready } of PAGES) {
-  test(`aucune violation WCAG A/AA détectée automatiquement : page ${route}`, async ({ page, backend }) => {
-    backend.on("api_key_status", () => ({ present: true, hint: "…abcd" }));
+  test(`aucune violation WCAG A/AA détectée automatiquement : page ${route}`, async ({ page }) => {
     await page.goto(`/#/${route}`);
     await expect(ready(page)).toBeVisible();
     expect(await violations(page)).toEqual([]);
@@ -72,13 +72,6 @@ test("aucune violation WCAG A/AA détectée automatiquement (états d'erreur)", 
   await page.getByRole("button", { name: /ajouter/i }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   expect(await violations(page)).toEqual([]);
-
-  await page.goto("/#/parametres");
-  const key = section(page, /Clé d'API/);
-  await key.getByLabel("Clé d'API").fill("sk avec espaces");
-  await key.getByRole("button", { name: "Enregistrer la clé" }).click();
-  await expect(key.getByRole("status")).toBeVisible();
-  expect(await violations(page)).toEqual([]);
 });
 
 /** Parcourt la page à la tabulation et renvoie les contrôles atteints, avec le focus vérifié visible. */
@@ -116,7 +109,7 @@ test("clavier : lien d'évitement, menu, puis contenu, avec un focus toujours vi
 
   const visited = await tabThrough(page);
   expect(visited[0]).toMatch(/^A Aller au contenu/);
-  expect(visited.slice(1, 7)).toEqual(["A Profil", "A Objectifs", "A Importer un CV", "A Mes CV", "A Offres", "A Paramètres"]);
+  expect(visited.slice(1, 8)).toEqual(["A Profil", "A Objectifs", "A Importer un CV", "A Mes CV", "A Parcours guidé", "A Offres", "A Paramètres"]);
   expect(visited).toContainEqual(expect.stringMatching(/Intitulé de l'objectif/));
   expect(visited.at(-1)).toMatch(/Ajouter/);
 });

@@ -404,6 +404,8 @@ const cvListItemSchema = z.object({
   title: z.string(),
   targetId: z.string().nullable(),
   targetTitle: z.string().nullable(),
+  /** Offre pour laquelle le CV a été préparé (L20). */
+  offerId: z.string().nullable(),
   offerTitle: z.string().nullable(),
   template: z.enum(CV_TEMPLATES),
   createdAt: z.string(),
@@ -683,7 +685,7 @@ export const userData = {
   restore: () => call("backup_restore", z.null()),
   cancelRestore: () => call("backup_cancel", z.null()),
   exportJson: () => call("data_export_json", exportSchema),
-  /** Efface la base et la clé d'API ; `confirmation` est revérifiée par Rust. */
+  /** Efface la base, et une ancienne clé d'API s'il en reste une (D-039) ; `confirmation` est revérifiée par Rust. */
   deleteAll: (confirmation: string) => call("data_delete_all", z.object({ apiKeyCleared: z.boolean() }), { confirmation }),
 };
 
@@ -817,14 +819,3 @@ const importResultSchema = z.object({
 });
 export type ProfileImportResult = z.infer<typeof importResultSchema>;
 
-// --- Clé d'API (Gestionnaire d'identification Windows) ------------------------
-
-const secretStatusSchema = z.object({ present: z.boolean(), hint: z.string().nullable() });
-export type SecretStatus = z.infer<typeof secretStatusSchema>;
-
-/** La valeur de la clé n'est jamais renvoyée : seulement sa présence et ses 4 derniers caractères. */
-export const apiKey = {
-  status: () => call("api_key_status", secretStatusSchema),
-  save: (value: string) => call("api_key_save", secretStatusSchema, { value }),
-  remove: () => call("api_key_delete", z.boolean()),
-};

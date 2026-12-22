@@ -1,6 +1,6 @@
 # Documentation technique
 
-État au 22/12/2026 : version 0.2.1, qui comprend les lots L15 à L17 de la phase 2 ; L18 (score), L19 (textes propres à un CV), L20 (CV ciblé), L21 (contrôle ATS face à une offre) et L22 (comparaison des versions) sont dans le code, pas encore dans un installateur. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
+État au 22/12/2026 : version 0.3.0, qui clôt la phase 2 (lots L15 à L23). Licence propriétaire (`LICENSE.txt`), conditions d'utilisation dans `docs/CONDITIONS_UTILISATION.md`. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
 
 ## Architecture
 
@@ -12,7 +12,7 @@ Interface (WebView2) : React + TypeScript        Processus natif : Rust (Tauri 2
   src/lib/docx  création du fichier Word           import/       lecture PDF, Word, texte
   src/lib/pdf   lecture du texte d'un PDF          backup.rs     sauvegarde, restauration
                                                    export.rs     fichiers exportés
-                                                   secrets/      coffre Windows
+                                                   secrets/      coffre Windows (effacement d'une ancienne clé)
 ```
 
 - L'interface n'accède ni aux fichiers, ni au réseau, ni à la base. Elle appelle des commandes, dont les réponses sont vérifiées par un schéma (Zod).
@@ -42,7 +42,8 @@ Le schéma exact est dans `src-tauri/migrations/`. **Changer le schéma :** ajou
 - Interface limitée par une politique de contenu stricte et par `core:default` pour seules permissions.
 - Les chemins viennent des boîtes de dialogue natives, jamais de l'interface.
 - Fichiers importés et sauvegardes : taille bornée, signature vérifiée, aucune extraction d'archive sous le nom fourni.
-- Clé d'API dans le Gestionnaire d'identification Windows, jamais renvoyée à l'interface ni journalisée.
+- Plus de clé d'API (D-039) : une clé laissée par la 0.2 dans le Gestionnaire d'identification Windows est effacée au démarrage, sans être lue ni journalisée.
+- Parcours guidé : seuls l'offre suivie et les étapes cochées à la main sont gardés, dans le stockage local de WebView2 (`cv-strategist.parcours`), relus et validés comme une donnée externe ; une valeur abîmée est ignorée. La suppression totale l'efface.
 - Sauvegarde : format, chiffrement et contrôles dans D-028.
 - Non couvert : la base n'est pas chiffrée (protégée par la session Windows), et l'application n'est pas signée.
 

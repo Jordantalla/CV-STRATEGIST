@@ -1,4 +1,4 @@
-import { Briefcase, FileUp, Files, Settings, Target, UserRound, type LucideIcon } from "lucide-react";
+import { Briefcase, FileUp, Files, ListChecks, Settings, Target, UserRound, type LucideIcon } from "lucide-react";
 import type { RouteId } from "./routing";
 
 export interface NavItem {
@@ -33,7 +33,10 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Postuler",
-    items: [{ id: "offres", label: "Offres", icon: Briefcase }],
+    items: [
+      { id: "parcours", label: "Parcours guidé", icon: ListChecks },
+      { id: "offres", label: "Offres", icon: Briefcase },
+    ],
   },
 ];
 

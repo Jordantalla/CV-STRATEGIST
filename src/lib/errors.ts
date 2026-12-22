@@ -14,7 +14,6 @@ const FIELD_LABELS: Record<string, { label: string; feminine: boolean }> = {
   targetId: { label: "L'objectif choisi", feminine: false },
   id: { label: "L'identifiant", feminine: false },
   docx: { label: "Le document Word généré", feminine: false },
-  api_key: { label: "La clé d'API", feminine: true },
   // Profil maître (L2)
   firstName: { label: "Le prénom", feminine: false },
   lastName: { label: "Le nom", feminine: false },
@@ -109,8 +108,6 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
       if (field === "email") return "L'adresse e-mail n'a pas un format valide (exemple : prenom.nom@exemple.fr).";
       if (field === "phone")
         return "Le numéro de téléphone n'est pas valide : utilisez des chiffres, des espaces, des points ou des tirets, et « + » seulement au début.";
-      if (field === "api_key")
-        return "La clé d'API ne doit contenir ni espace ni retour à la ligne. Copiez-la à nouveau depuis le site du fournisseur.";
       if (URL_FIELDS.has(field)) return `${label} n'est pas une adresse web valide (exemple : https://exemple.fr).`;
       if (field === "startDate" || field === "endDate" || field === "date") return `${label} n'est pas valide : l'année s'écrit avec 4 chiffres (exemple : 2023).`;
       break;

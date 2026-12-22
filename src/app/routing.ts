@@ -17,6 +17,7 @@ export const ROUTE_IDS = [
   "importer",
   "cv",
   "offres",
+  "parcours",
   "parametres",
 ] as const;
 export type RouteId = (typeof ROUTE_IDS)[number];

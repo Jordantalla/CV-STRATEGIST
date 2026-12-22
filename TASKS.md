@@ -387,7 +387,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Migration 12 ; pondérations dans la sauvegarde et l'export JSON
 - [x] Tests : Rust 136 · Vitest 319 · e2e simulés 130/130 · e2e application réelle 18/18 · axe 0 violation à trois largeurs · lint, types et Clippy OK
 - [ ] Vraies offres et vrai profil : non testés ; les coefficients 3/2/1 et la valeur 0,5 sont des choix à confirmer à l'usage
-- [ ] Pas encore dans l'application installée (0.2.1)
+- [ ] Dans l'installateur 0.3.0 ; pas encore installé sur le poste
 
 ### L19 — Textes propres à un CV
 - [x] Intitulé, présentation et éléments d'expérience adaptables pour un seul CV ; le profil n'est jamais modifié (vérifié par les tests Rust, simulés et sur l'application réelle)
@@ -399,7 +399,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Test « fermeture de la fenêtre » : échec isolé expliqué en L20. `taskkill` visait parfois une fenêtre interne ; le test s'adresse maintenant à la fenêtre principale (28 réussites sur 28, processeur chargé)
 - [ ] Export Word et sauvegarde : reçoivent les textes propres par construction (même contenu, copie de toute la base), sans test qui vise ce cas précis
 - [ ] Intitulés et descriptions de projets non adaptables (D-035)
-- [ ] Pas encore dans l'application installée (0.2.1)
+- [ ] Dans l'installateur 0.3.0 ; pas encore installé sur le poste
 
 ### L20 — CV ciblé
 - [x] Écran « Préparer un CV » depuis la correspondance : intitulé, ajouts, ordre et retraits proposés, chacun avec sa raison, à accepter ou refuser
@@ -410,7 +410,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Tests : Rust 141 · Vitest 341 · e2e simulés 138/138 · e2e application réelle 19/19 · axe 0 violation à trois largeurs · lint, types et Clippy OK
 - [ ] Vraies offres et vrai profil : non testés ; l'utilité de l'ordre proposé reste à juger à l'usage
 - [ ] Réponses aux propositions non conservées si l'on quitte l'écran (une confirmation est demandée) ; pas de comparaison après la création (L22)
-- [ ] Pas encore dans l'application installée (0.2.1)
+- [ ] Dans l'installateur 0.3.0 ; pas encore installé sur le poste
 
 ### L21 — Contrôle ATS avancé
 - [x] Trois notes séparées : structure, mots-clés de l'offre, rédaction
@@ -421,7 +421,7 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Tests : Rust 142 · Vitest 366 · e2e simulés 141/141 · e2e application réelle 19/19 · axe 0 violation à trois largeurs · lint, types et Clippy OK
 - [ ] Vraies offres et vrai profil : non testés ; seuils de rédaction à ajuster à l'usage
 - [ ] Offre choisie dans le contrôle non enregistrée avec le CV (sauf CV créé depuis une offre)
-- [ ] Pas encore dans l'application installée (0.2.1)
+- [ ] Dans l'installateur 0.3.0 ; pas encore installé sur le poste
 
 ### L22 — Comparer les versions
 - [x] Deux versions, ou une version et le CV en cours : en-tête, mise en page, ordre et titres des rubriques, textes, entrées, lignes, éléments de liste
@@ -429,9 +429,22 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Lecture seule : comparer ne modifie ni le CV ni les versions
 - [x] Tests : Rust 142 · Vitest 372 · e2e simulés 143/143 · e2e application réelle 19/19 · axe 0 violation à trois largeurs · lint, types et Clippy OK
 - [ ] Une entrée renommée apparaît comme retirée puis ajoutée ; un texte modifié est montré en entier, avant et après, sans détail mot à mot
-- [ ] Pas encore dans l'application installée (0.2.1)
+- [ ] Dans l'installateur 0.3.0 ; pas encore installé sur le poste
+
+### L23 — Parcours guidé et livraison 0.3.0
+- [x] Parcours guidé (§10.3) : neuf étapes, progression écrite et barre, étape en cours signalée ; chaque étape ouvre l'écran existant
+- [x] Étapes 1 à 4 et 6 lues dans la base ; 5, 7, 8 et 9 cochées à la main ; étapes verrouillées sans offre ou sans CV, avec la raison
+- [x] Quitter et reprendre : offre suivie et coches gardées (stockage local de WebView2), valeur abîmée ignorée, offre supprimée signalée ; effacées par la suppression totale
+- [x] Vérifié dans l'application réelle, données fictives isolées
+- [x] Réglage « clé d'API » retiré ; une ancienne clé est effacée du Gestionnaire d'identification au démarrage (testé dans l'application réelle)
+- [x] Licence propriétaire (`LICENSE.txt`), conditions d'utilisation (`docs/CONDITIONS_UTILISATION.md`), Paramètres → À propos
+- [x] Guide d'utilisation, README, rapport de tests, D-039
+- [x] Tests : Rust 139 · Vitest 379 · e2e simulés 143/143 · e2e application réelle 20/20 · axe 0 violation à trois largeurs · lint, types, Clippy et npm audit OK
+- [ ] Conditions d'utilisation non relues par un juriste
+- [ ] Page de licence de l'installateur NSIS (licenseFile) : non regardée, l'installateur n'a pas été lancé
+- [ ] Installation de la 0.3.0 sur le poste : à faire avec l'accord de l'utilisateur
+- [x] Installateurs NSIS et MSI 0.3.0 produits ; MSI extrait : exécutable 0.3.0, licences, sans variables de test
 
 ### Périmètre après la phase 2 (D-033)
 - [ ] Suivi des candidatures et tableau de bord, sans IA ni Internet : à découper
 - [ ] CV en anglais, textes saisis par l'utilisateur : à découper
-- [ ] Licence du projet et conditions d'utilisation : L23

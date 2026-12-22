@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getAppInfo, NativeUnavailableError, type AppInfo } from "../../lib/ipc";
 import { PageBody, PageHeader, Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
-import { ApiKeySettings } from "./ApiKeySettings";
+import { Conditions, COPYRIGHT } from "./About";
 import { DataSettings } from "./DataSettings";
 import { DemoProfileSettings } from "./DemoProfileSettings";
 
@@ -55,11 +55,16 @@ function NativeStatus() {
       </dd>
       <dt className="text-ink-muted">Données</dt>
       <dd>Enregistrées sur cet ordinateur uniquement.</dd>
+      <dt className="text-ink-muted">Licence</dt>
+      <dd>
+        {COPYRIGHT} Utilisation gratuite ; copie, modification et redistribution du logiciel soumises à l'accord de l'auteur. Les CV que vous produisez vous
+        appartiennent. Composants tiers : voir LICENCES-TIERS.txt dans le dossier d'installation.
+      </dd>
     </dl>
   );
 }
 
-/** Page « Paramètres » : données de l'utilisateur, intelligence artificielle facultative, profil de démonstration, informations sur l'application. */
+/** Page « Paramètres » : données de l'utilisateur, profil de démonstration, informations sur l'application. */
 export function SettingsPage() {
   // Après une restauration ou une suppression, les panneaux relisent leur état.
   const [revision, setRevision] = useState(0);
@@ -68,10 +73,12 @@ export function SettingsPage() {
       <PageHeader title="Paramètres" />
       <PageBody>
         <DataSettings onReplaced={() => setRevision((n) => n + 1)} />
-        <ApiKeySettings key={`cle-${revision}`} />
         <DemoProfileSettings key={`demo-${revision}`} />
         <Section id="a-propos" title="À propos">
-          <NativeStatus />
+          <div className="flex flex-col gap-4">
+            <NativeStatus />
+            <Conditions />
+          </div>
         </Section>
       </PageBody>
     </>

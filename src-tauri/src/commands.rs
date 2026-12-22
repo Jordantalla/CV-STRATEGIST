@@ -30,7 +30,7 @@ use crate::backup::{self, BackupInfo};
 use crate::error::AppError;
 use crate::export;
 use crate::import::{self, Imported, Paragraph};
-use crate::secrets::{SecretName, SecretStatus, Secrets};
+use crate::secrets::{SecretName, Secrets};
 use crate::render::{self, model::CvRenderData, Preview};
 
 /// Connexion unique à la base, partagée entre les commandes.
@@ -677,26 +677,6 @@ impl SecretsState {
     }
 }
 
-/// Présence de la clé d'API (jamais sa valeur).
-#[tauri::command]
-pub fn api_key_status(secrets: State<'_, SecretsState>) -> Result<SecretStatus, AppError> {
-    secrets.get()?.status(SecretName::AiApiKey)
-}
-
-/// Enregistre ou remplace la clé d'API. La valeur reçue est effacée de la mémoire après usage.
-#[tauri::command]
-pub fn api_key_save(
-    secrets: State<'_, SecretsState>,
-    value: zeroize::Zeroizing<String>,
-) -> Result<SecretStatus, AppError> {
-    secrets.get()?.save(SecretName::AiApiKey, &value)
-}
-
-/// Supprime la clé d'API ; renvoie `false` si aucune n'était enregistrée.
-#[tauri::command]
-pub fn api_key_delete(secrets: State<'_, SecretsState>) -> Result<bool, AppError> {
-    secrets.get()?.delete(SecretName::AiApiKey)
-}
 
 /// Emplacement de la base en service (jamais transmis au frontend).
 pub struct DbPath(pub PathBuf);
@@ -863,7 +843,7 @@ pub async fn data_export_json(app: AppHandle) -> Result<ExportResult, AppError> 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeleteAllResult {
-    /// La clé d'API n'est plus dans le coffre. `false` : elle n'a pas pu être supprimée.
+    /// Aucune clé d'API (réglage retiré en L23, D-039) ne reste dans le coffre. `false` : le coffre n'a pas répondu.
     pub api_key_cleared: bool,
 }
 
@@ -913,11 +893,5 @@ mod tests {
         let json = serde_json::to_string(&AppError::Validation { field: "title", code: "required" }).unwrap();
         assert_eq!(json, r#"{"kind":"validation","field":"title","code":"required"}"#);
         assert_eq!(serde_json::to_string(&AppError::SecretStore).unwrap(), r#"{"kind":"secret_store"}"#);
-    }
-
-    #[test]
-    fn l_etat_d_une_cle_ne_contient_jamais_sa_valeur() {
-        let status = SecretStatus { present: true, hint: Some("…wxyz".into()) };
-        assert_eq!(serde_json::to_string(&status).unwrap(), r#"{"present":true,"hint":"…wxyz"}"#);
     }
 }

@@ -96,6 +96,14 @@ pub fn run() {
             let secrets = secrets::Secrets::windows(&namespace)
                 .inspect_err(|_| log::error!("Gestionnaire d'identification Windows indisponible"))
                 .ok();
+            // Le réglage « clé d'API » a été retiré (D-039) : une clé laissée par une version précédente est effacée.
+            if let Some(s) = &secrets {
+                match s.delete(secrets::SecretName::AiApiKey) {
+                    Ok(true) => log::info!("ancienne clé d'API effacée"),
+                    Ok(false) => {}
+                    Err(_) => log::error!("ancienne clé d'API : effacement impossible"),
+                }
+            }
             app.manage(commands::SecretsState(secrets));
             log::info!("base ouverte");
             Ok(())
@@ -176,9 +184,6 @@ pub fn run() {
             commands::cv_import_pick,
             commands::cv_import_pdf_bytes,
             commands::profile_import_save,
-            commands::api_key_status,
-            commands::api_key_save,
-            commands::api_key_delete,
         ])
         .run(tauri::generate_context!())
         .expect("échec du démarrage de l'application");

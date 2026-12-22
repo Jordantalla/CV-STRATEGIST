@@ -384,25 +384,18 @@ test("versions et duplication : instantané figé dans SQLite, rendu Typst de la
   await expect(page.getByText("Aucun CV pour le moment.")).toBeVisible();
 });
 
-test("clé d'API : écrite dans le Gestionnaire d'identification, jamais réaffichée, puis supprimée", async ({ app }) => {
+test("clé d'API (réglage retiré) : l'ancienne clé est effacée au démarrage, plus aucune commande ne la touche", async ({ app }) => {
+  // La fixture en a déposé une avant de lancer l'application, comme l'aurait fait la version 0.2.
+  expect(credentialTargets()).not.toContain(`${app.secretNamespace}/ai-api-key`);
+  const refused = await app.page.evaluate(() =>
+    (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke("api_key_status").then(
+      () => "accepté",
+      () => "refusé",
+    ),
+  );
+  expect(refused).toBe("refusé");
   await open(app.page, "Paramètres");
-  const panel = section(app.page, /Clé d'API/);
-  const target = `${app.secretNamespace}/ai-api-key`;
-  await expect(panel.getByText("Aucune clé enregistrée.")).toBeVisible();
-
-  await panel.getByLabel("Clé d'API").fill("sk-fictive-e2e-reel-0123456789qrst");
-  await panel.getByRole("button", { name: "Enregistrer la clé" }).click();
-  await expect(panel.getByText("Une clé est enregistrée (se termine par qrst).")).toBeVisible();
-  await expect(app.page.locator("body")).not.toContainText("0123456789qrst");
-  expect(credentialTargets()).toContain(target);
-
-  await app.page.reload();
-  await expect(section(app.page, /Clé d'API/).getByText("Une clé est enregistrée (se termine par qrst).")).toBeVisible();
-
-  await section(app.page, /Clé d'API/).getByRole("button", { name: "Supprimer la clé…" }).click();
-  await section(app.page, /Clé d'API/).getByRole("button", { name: "Supprimer la clé", exact: true }).click();
-  await expect(section(app.page, /Clé d'API/).getByText("Aucune clé enregistrée.")).toBeVisible();
-  expect(credentialTargets()).not.toContain(target);
+  await expect(app.page.getByText(/Clé d'API/)).toHaveCount(0);
 });
 
 test("import validé : une seule transaction SQLite, sans remplacer le profil ni dupliquer", async ({ app }) => {
@@ -604,7 +597,21 @@ test("CV ciblé : créé depuis l'offre dans SQLite avec le contenu retenu", asy
   await expect(ats.getByText(/Rapport enregistré avec cette version/)).toBeVisible();
 });
 
-test("suppression totale : refusée sans le mot exact, puis base vide et clé effacée du coffre", async ({ app }) => {
+test("parcours guidé : étapes lues dans SQLite, marques gardées après rechargement", async ({ app }) => {
+  const { page } = app;
+  await open(page, "Parcours guidé");
+  const [offer] = (await page.evaluate(() => (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke("job_offer_list"))) as Array<{ id: string }>;
+  await page.getByLabel("Offre", { exact: true }).selectOption(offer?.id ?? "");
+  // Exigences vérifiées et CV ciblé créé plus haut : les étapes 1, 3, 4 et 6 sont faites.
+  const steps = page.getByRole("list", { name: "Étapes du parcours" });
+  for (const n of [1, 3, 4, 6]) await expect(steps.getByRole("listitem").nth(n - 1)).toContainText("— faite");
+  await steps.getByRole("checkbox", { name: "J'ai terminé l'étape 5" }).check();
+  await page.reload();
+  await expect(steps.getByRole("checkbox", { name: "J'ai terminé l'étape 5" })).toBeChecked();
+  await expect(page.getByRole("status")).toContainText("5 faites");
+});
+
+test("suppression totale : refusée sans le mot exact, puis base vide", async ({ app }) => {
   const { page } = app;
   const invoke = (command: string, args?: unknown) =>
     page.evaluate(
@@ -624,18 +631,10 @@ test("suppression totale : refusée sans le mot exact, puis base vide et clé ef
 
   expect(await invoke("job_offer_list")).toMatchObject({ ok: [{ title: "Analyste fictif" }] });
   await open(page, "Paramètres");
-  const target = `${app.secretNamespace}/ai-api-key`;
-  await section(page, /Clé d'API/).getByLabel("Clé d'API").fill("sk-fictive-e2e-reel-0123456789qrst");
-  await section(page, /Clé d'API/).getByRole("button", { name: "Enregistrer la clé" }).click();
-  await expect(section(page, /Clé d'API/).getByText(/Une clé est enregistrée/)).toBeVisible();
-  expect(credentialTargets()).toContain(target);
-
   await section(page, "Vos données").getByRole("button", { name: "Supprimer toutes mes données…" }).click();
   await page.getByRole("dialog").getByLabel(/saisissez SUPPRIMER/).fill("SUPPRIMER");
   await page.getByRole("dialog").getByRole("button", { name: "Tout supprimer" }).click();
   await expect(section(page, "Vos données").getByText(/Toutes vos données ont été supprimées/)).toBeVisible();
-  await expect(section(page, /Clé d'API/).getByText("Aucune clé enregistrée.")).toBeVisible();
-  expect(credentialTargets()).not.toContain(target);
 
   await page.reload();
   await open(page, "Profil");

@@ -459,3 +459,13 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Un texte modifié est montré en entier, avant puis après**, sans surlignage mot à mot : plus sûr à lire, et sans dépendre de la couleur.
 - **Sans couleur** : chaque différence commence par un mot ; `del` et `ins` donnent le sens aux lecteurs d'écran.
 - **Lecture seule** : rien n'est enregistré ni modifié.
+
+## D-039 — Parcours guidé, licence propriétaire, fin du réglage de clé d'API (22/12/2026)
+
+**Statut :** licence et clé d'API décidées par l'utilisateur ; parcours validé (L23).
+
+**Décision :**
+- **Licence propriétaire**, © 2026 Jordantalla, tous droits réservés (`LICENSE.txt`). Utilisation gratuite ; copie, modification et redistribution du logiciel soumises à accord écrit. Les CV produits appartiennent à l'utilisateur. Les composants tiers gardent leur licence ; les cinq MPL-2.0, utilisées sans modification, restent compatibles. Le dépôt public reste consultable, ce qui ne donne aucun droit de réutilisation.
+- **Conditions d'utilisation** dans `docs/CONDITIONS_UTILISATION.md`, affichées dans Paramètres → À propos depuis ce même fichier. Elles n'ont pas été relues par un juriste, et ne désignent ni droit applicable ni juridiction.
+- **Réglage « clé d'API » retiré** : écran, commandes et lecture supprimés. Une clé laissée par la 0.2 est effacée au démarrage et lors de la suppression totale. Il reviendra avec une fonction d'IA, si elle est un jour décidée.
+- **Parcours guidé** (§10.3) : neuf étapes qui mènent aux écrans existants, sans en dupliquer aucun. L'état se lit dans la base quand c'est possible (offre, contrat, texte, exigences vérifiées, CV préparé pour l'offre) ; les étapes 5, 7, 8 et 9, que rien ne prouve, se cochent à la main. Seuls l'offre suivie et ces coches sont gardés, dans le stockage local de WebView2 ; ils ne sont pas dans la sauvegarde, sont effacés par la suppression totale, et une offre disparue ramène simplement à l'étape 1.

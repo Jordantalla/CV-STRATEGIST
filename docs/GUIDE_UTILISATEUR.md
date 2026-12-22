@@ -6,7 +6,7 @@ CV Strategist sert à préparer plusieurs CV à partir d'un seul profil. Vous sa
 
 Il faut Windows 10 ou 11, 64 bits.
 
-1. Lancez `CV Strategist_0.2.1_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
+1. Lancez `CV Strategist_0.3.0_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
 2. Windows peut afficher « Windows a protégé votre ordinateur » : l'installateur n'est pas signé. Vérifiez que le fichier vient bien de la source prévue, puis cliquez sur **Informations complémentaires** et **Exécuter quand même**. Sur un ordinateur d'entreprise, l'installation peut être bloquée.
 3. Ouvrez **CV Strategist** depuis le menu Démarrer.
 
@@ -15,6 +15,12 @@ Si WebView2, un composant de Microsoft, est absent, l'installateur le téléchar
 **Mettre à jour :** enregistrez une sauvegarde, fermez l'application, puis lancez le nouvel installateur. Vos données sont conservées. L'application ne cherche pas les mises à jour elle-même.
 
 **Désinstaller :** Paramètres de Windows → Applications. Vos données restent sur l'ordinateur. Pour les effacer aussi, utilisez d'abord **Paramètres → Supprimer toutes mes données** dans l'application.
+
+## Le parcours guidé
+
+Le menu **Parcours guidé** déroule les neuf étapes d'une candidature : choisir le poste, le contrat, ajouter l'offre, l'analyser, examiner la correspondance, préparer le CV, le mettre en page, le contrôler, l'exporter. Choisissez l'offre suivie : chaque étape ouvre l'écran habituel, et la barre montre où vous en êtes.
+
+Les étapes 1 à 4 et 6 se cochent seules, d'après ce que vous avez enregistré. Les autres, cochez **J'ai terminé l'étape** vous-même. Vous pouvez quitter et revenir quand vous voulez : tout est enregistré au fil de la saisie.
 
 ## Créer votre premier CV
 
@@ -36,7 +42,13 @@ Les CV s'enregistrent automatiquement. Le profil, lui, s'enregistre avec son bou
 
 ### Garder une trace de ce que vous avez envoyé
 
-Dans l'écran du CV, **Enregistrer une version** fige son contenu et sa mise en page. Une version ne change plus, même si vous modifiez votre profil. Pour décliner un CV, utilisez plutôt **Dupliquer ce CV**.
+Dans l'écran du CV, **Enregistrer une version** fige son contenu, sa mise en page et son contrôle ATS. Une version ne change plus, même si vous modifiez votre profil. Pour décliner un CV, utilisez plutôt **Dupliquer ce CV**.
+
+**Comparer** une version montre ce qui a changé depuis, ou entre deux versions : chaque différence est écrite « Ajouté », « Retiré » ou « Modifié ».
+
+### Adapter un texte pour un seul CV
+
+L'intitulé, la présentation et chaque mission peuvent avoir un texte propre à un CV (**Adapter pour ce CV**), sans toucher au profil. Si le profil change ensuite, l'éditeur vous le signale.
 
 ## Comparer une offre à votre profil
 
@@ -54,15 +66,25 @@ Dans l'écran du CV, **Enregistrer une version** fige son contenu et sa mise en 
 
 Une compétence sans justificatif reste « à confirmer » : rattachez-la à une expérience ou à un projet dans **Profil → Compétences**. Le rapport ne dit rien de vos chances d'être retenu, et il ne modifie ni votre profil ni vos CV.
 
+Le rapport donne aussi un **score de compatibilité** sur 100, dont le calcul est détaillé à l'écran. Ce qui est seulement « à confirmer » ne rapporte rien. Vous pouvez régler le poids de chaque critère.
+
 Si vous modifiez le texte d'une offre, l'application vous demande de vérifier à nouveau ses exigences.
+
+### Préparer un CV pour cette offre
+
+**Préparer le CV**, depuis la correspondance, propose un intitulé, des ajouts, un ordre et des retraits, chacun avec sa raison. Rien n'est appliqué sans votre accord. L'application n'ajoute que ce que votre profil prouve, et ne retire jamais un emploi, un stage ou une formation.
 
 ## Comprendre le contrôle ATS
 
 Un ATS est un logiciel qui lit et trie les candidatures. Le contrôle vérifie que votre CV est facile à lire pour ce type de logiciel : coordonnées, rubriques, titres, dates, texte du PDF.
 
-- Le **score de structure** part de 100 et baisse à chaque problème trouvé. Ce n'est ni le score d'un ATS réel, ni une chance d'être embauché.
-- **Le logiciel ne peut pas garantir le passage de tous les ATS.** Chaque recruteur utilise ses propres outils et réglages.
-- Dans ce contrôle, les mots-clés d'une offre et la qualité de la rédaction ne sont pas encore évalués.
+Trois notes séparées, jamais additionnées :
+
+- **Structure** : part de 100 et baisse à chaque problème trouvé.
+- **Mots-clés**, une fois l'offre choisie : part des termes de l'offre écrits sur le CV. Un terme absent est classé « à ajouter » seulement si votre profil le prouve ; sinon, c'est un manque réel, à ne pas écrire.
+- **Rédaction** : répétitions, phrases trop longues, formules vagues, ponctuation. **L'orthographe et la grammaire ne sont pas vérifiées** : relisez-vous.
+
+Ces notes ne sont ni le score d'un ATS réel, ni une chance d'être embauché. **Le logiciel ne peut pas garantir le passage de tous les ATS.** Chaque recruteur utilise ses propres outils et réglages.
 
 ## Sauvegarder
 
@@ -71,8 +93,6 @@ Vos données n'existent que sur cet ordinateur : s'il tombe en panne, elles sont
 1. Allez dans **Paramètres → Vos données**.
 2. Cochez **Chiffrer la sauvegarde** si le fichier doit quitter l'ordinateur, et choisissez une phrase de passe. **Notez-la : personne ne pourra la retrouver.**
 3. Cliquez sur **Enregistrer une sauvegarde…** et rangez le fichier ailleurs, par exemple sur une clé USB.
-
-La clé d'API n'est pas dans la sauvegarde.
 
 ## Restaurer
 
@@ -86,7 +106,7 @@ La restauration **remplace toutes les données actuelles** : elle ne les mélang
 
 - Aucun compte, aucune statistique d'utilisation, aucun envoi de vos données.
 - Vos données sont dans `%APPDATA%\com.cvstrategist.app`. Ce fichier n'est pas chiffré : il est protégé par votre session Windows.
-- La clé d'API, facultative, est rangée dans le Gestionnaire d'identification de Windows. Aucune fonction ne l'utilise dans cette version.
+- Le réglage « clé d'API » des versions précédentes a été retiré : une clé encore enregistrée dans le Gestionnaire d'identification de Windows est effacée au démarrage.
 - **Exporter en JSON…** vous donne une copie lisible de toutes vos données.
 
 ## En cas de problème
@@ -100,4 +120,6 @@ La restauration **remplace toutes les données actuelles** : elle ne les mélang
 | L'import ne trouve pas une information | Regardez dans **Non repris**, puis complétez à la main. |
 | Une exigence de l'offre n'est pas trouvée | Regardez dans **Phrases à relire**, ou cliquez sur **Ajouter une exigence**. Vos ajouts sont reconnus dans les offres suivantes. |
 
-Les licences des composants utilisés sont dans `LICENCES-TIERS.txt`, dans le dossier d'installation.
+## Licence et conditions
+
+CV Strategist est gratuit ; © 2026 Jordantalla, tous droits réservés. Les CV que vous produisez vous appartiennent. La licence et les conditions d'utilisation sont dans **Paramètres → À propos**. Les licences des composants utilisés sont dans `LICENCES-TIERS.txt`, dans le dossier d'installation.

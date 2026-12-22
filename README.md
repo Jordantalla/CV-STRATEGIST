@@ -1,8 +1,10 @@
 # CV Strategist
 
-Application de bureau Windows pour concevoir, adapter et optimiser ses CV à partir d'un **profil maître**, sans jamais inventer d'information. Local-first, IA facultative.
+Application de bureau Windows pour concevoir, adapter et optimiser ses CV à partir d'un **profil maître**, sans jamais inventer d'information. Local-first, sans IA.
 
-> **État :** version 0.2.1. Phase 1 (MVP) terminée : profil, CV, import, export, contrôle ATS de base et sauvegarde. Phase 2 en cours : offres, exigences et correspondance avec le profil sont là ; le score, le CV ciblé et l'IA viendront ensuite.
+> **État :** version 0.3.0. Phases 1 et 2 terminées : profil, CV, import, export, sauvegarde ; offres, correspondance et score, CV ciblé, contrôle ATS avancé, comparaison des versions, parcours guidé. Aucune IA (D-033).
+>
+> **Licence :** propriétaire, © 2026 Jordantalla, tous droits réservés ([`LICENSE.txt`](LICENSE.txt)). Le code est consultable ; il ne peut être copié, modifié ni redistribué sans accord écrit.
 
 ## Documents
 
@@ -16,6 +18,7 @@ Application de bureau Windows pour concevoir, adapter et optimiser ses CV à par
 | [`docs/TECHNIQUE.md`](docs/TECHNIQUE.md) | Documentation technique : architecture, données, sécurité, livraison |
 | [`docs/RAPPORT_TESTS.md`](docs/RAPPORT_TESTS.md) | Tests exécutés et résultats, points non vérifiés |
 | [`docs/LICENCES_TIERS.md`](docs/LICENCES_TIERS.md) | Dépendances livrées et licences |
+| [`docs/CONDITIONS_UTILISATION.md`](docs/CONDITIONS_UTILISATION.md) | Conditions d'utilisation (aussi dans Paramètres → À propos) |
 | [`docs/POC_REPORT.md`](docs/POC_REPORT.md) | Rapport de la preuve technique (Phase 0) |
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Design system : jetons, composants, structure, accessibilité |
 | [`CLAUDE.md`](CLAUDE.md) | Politique de design du projet |

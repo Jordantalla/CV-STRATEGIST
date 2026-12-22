@@ -253,6 +253,8 @@ pub struct CvSummary {
     pub title: String,
     pub target_id: Option<String>,
     pub target_title: Option<String>,
+    /// Offre pour laquelle le CV a été préparé (L20), le cas échéant.
+    pub offer_id: Option<String>,
     pub offer_title: Option<String>,
     pub template: Template,
     pub created_at: String,
@@ -499,17 +501,17 @@ fn check_target(conn: &Connection, target_id: Option<&Uuid>) -> Result<(), AppEr
 
 pub fn list(conn: &Connection) -> Result<Vec<CvSummary>, AppError> {
     let mut stmt = conn.prepare(
-        "SELECT c.id, c.title, c.target_id, t.title, c.template, c.created_at, c.updated_at, o.title
+        "SELECT c.id, c.title, c.target_id, t.title, c.template, c.created_at, c.updated_at, o.title, o.id
            FROM cv_document c LEFT JOIN job_target t ON t.id = c.target_id LEFT JOIN job_offer o ON o.id = c.offer_id
           ORDER BY c.updated_at DESC, c.id DESC",
     )?;
     let rows = stmt.query_map([], |r| {
-        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, String>(4)?, r.get(5)?, r.get(6)?, r.get(7)?))
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, String>(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?))
     })?;
     rows.map(|row| {
-        let (id, title, target_id, target_title, template, created_at, updated_at, offer_title) = row?;
+        let (id, title, target_id, target_title, template, created_at, updated_at, offer_title, offer_id) = row?;
         let template = stored(Template::parse(&template))?;
-        Ok(CvSummary { id, title, target_id, target_title, offer_title, template, created_at, updated_at })
+        Ok(CvSummary { id, title, target_id, target_title, offer_id, offer_title, template, created_at, updated_at })
     })
     .collect()
 }
@@ -1054,6 +1056,7 @@ mod tests {
         assert_eq!(cv.offer, Some(CvOffer { id: offer.to_string(), title: "Analyste fictif".into() }));
         assert_eq!(as_input(&cv), v, "exactement le contenu retenu");
         assert_eq!(list(&conn).unwrap()[0].offer_title.as_deref(), Some("Analyste fictif"));
+        assert!(list(&conn).unwrap()[0].offer_id.is_some());
         assert_eq!(duplicate(&mut conn, &parse_id(&cv.id).unwrap()).unwrap().offer, cv.offer);
 
         // Refus : offre inconnue ou source inconnue, sans laisser de CV à moitié créé.

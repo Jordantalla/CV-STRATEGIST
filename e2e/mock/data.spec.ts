@@ -105,7 +105,7 @@ test("export JSON : annulé puis enregistré", async ({ page, backend }) => {
   await expect(data.getByText("Données exportées : Données fictives.json")).toBeVisible();
 });
 
-test("suppression totale : mot exigé, panneaux relus, clé non supprimée signalée", async ({ page, backend }) => {
+test("suppression totale : mot exigé, panneaux relus, coffre muet signalé", async ({ page, backend }) => {
   backend.on("data_delete_all", () => ({ apiKeyCleared: true }));
   const data = await openData(page);
   const open = data.getByRole("button", { name: "Supprimer toutes mes données…" });
@@ -115,17 +115,19 @@ test("suppression totale : mot exigé, panneaux relus, clé non supprimée signa
   await dialog.getByRole("button", { name: "Tout supprimer" }).click();
   await expect(dialog.getByText("Saisissez SUPPRIMER en majuscules pour confirmer.")).toBeVisible();
   expect(backend.callsOf("data_delete_all")).toHaveLength(0);
-  const reads = backend.callsOf("api_key_status").length;
+  const reads = backend.callsOf("demo_status").length;
+  await page.evaluate(() => localStorage.setItem("cv-strategist.parcours", JSON.stringify({ offerId: "o1", marks: {} })));
   await dialog.getByLabel(/saisissez SUPPRIMER/).fill("SUPPRIMER");
   await dialog.getByRole("button", { name: "Tout supprimer" }).click();
   await expect(data.getByText(/Toutes vos données ont été supprimées/)).toBeVisible();
-  await expect.poll(() => backend.callsOf("api_key_status").length).toBeGreaterThan(reads);
+  expect(await page.evaluate(() => localStorage.getItem("cv-strategist.parcours"))).toBeNull();
+  await expect.poll(() => backend.callsOf("demo_status").length).toBeGreaterThan(reads);
 
   backend.on("data_delete_all", () => ({ apiKeyCleared: false }));
   await open.click();
   await dialog.getByLabel(/saisissez SUPPRIMER/).fill("SUPPRIMER");
   await page.keyboard.press("Enter");
-  await expect(data.getByText(/mais pas la clé d'API/)).toBeVisible();
+  await expect(data.getByText(/sera effacée au prochain démarrage/)).toBeVisible();
 });
 
 test("aucune violation WCAG A/AA : données, phrase de passe en erreur et confirmations", async ({ page, backend }) => {
