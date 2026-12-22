@@ -4,7 +4,7 @@ Exécuté le 22/12/2026 sous Windows 11 Pro (10.0.26300), sur le code livré. To
 
 ## Conclusion
 
-Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.3.0 n'est pas signée non plus). La 0.3.0 n'est pas encore installée sur le poste de développement : elle a été vérifiée avec l'exécutable de développement, issu du même code, et par extraction du MSI. Windows 10 n'a pas été testé.
+Tous les tests automatisés passent. **Un point bloque la diffusion : Windows refuse d'exécuter l'application non signée sur la machine vierge de test** (constaté avec la 0.2.0 ; la 0.3.0 n'est pas signée non plus). Sur le poste de développement, la 0.3.0 est installée et démarre ; les parcours complets ont été vérifiés avec l'exécutable de développement, issu du même code. Windows 10 n'a pas été testé.
 
 ## Tests automatisés
 
@@ -35,7 +35,10 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 | Contenu du MSI, extrait sans installation | ✅ exécutable 0.3.0 et licences tierces ; variables d'isolement des tests absentes |
 | Parcours guidé, données fictives isolées, exécutable de développement | ✅ étapes lues dans la base, coches gardées après rechargement (aussi en test automatique sur l'application réelle) |
 | Ancienne clé d'API effacée au démarrage | ✅ clé fictive déposée dans le Gestionnaire d'identification avant le lancement, absente ensuite (application réelle, espace de noms de test) |
-| Installation sur le poste, Windows vierge | ⏳ non faites |
+| Installation NSIS silencieuse par-dessus la 0.2.1, poste de développement, avec accord et après copie de la base | ✅ code 0 ; version 0.3.0 et licences présentes |
+| Lancement de l'exécutable livrable | ✅ fenêtre ouverte ; ancienne clé d'API absente du Gestionnaire d'identification |
+| Base réelle, schéma 11 vers 15 | ✅ copie automatique avant migration ; intégrité vérifiée ; aucune table n'a perdu de ligne |
+| Installation sur Windows vierge | ⏳ non faite |
 
 ### Version 0.2.1
 
@@ -111,7 +114,7 @@ Recherche du 21/12/2026, faite pour la 0.2.0 ; les dépendances de la 0.2.1 et d
 
 ## Non vérifié
 
-- **Installation de la 0.3.0** : ni sur le poste, ni sur Windows vierge.
+- **Installation de la 0.3.0 sur Windows vierge**, et page de licence de l'installateur NSIS (installation faite en mode silencieux).
 - **Conditions d'utilisation** : non relues par un juriste.
 - **Mise à niveau vers la 0.2.1 d'une base bien remplie** : la base du poste ne contient ni expérience, ni formation, ni compétence.
 - **Analyse et correspondance avec de vraies offres** : seulement des textes fictifs, surtout en informatique et cybersécurité.
