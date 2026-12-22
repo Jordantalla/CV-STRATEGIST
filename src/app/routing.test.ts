@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cvHref, versionHref, DEFAULT_ROUTE, hrefOf, matchHref, targetedHref, offerHref, resolveHash, ROUTE_IDS } from "./routing";
+import { applicationsHref, cvHref, versionHref, DEFAULT_ROUTE, hrefOf, matchHref, targetedHref, offerHref, resolveHash, ROUTE_IDS } from "./routing";
 
 describe("resolveHash", () => {
+  it("ouvre les candidatures filtrées depuis le tableau de bord (L31)", () => {
+    for (const group of ["active", "interviews", "due"] as const) expect(resolveHash(applicationsHref(group))).toEqual({ kind: "applications", group });
+    expect(applicationsHref("due")).toBe("#/candidatures/a-relancer");
+    expect(resolveHash("#/candidatures/autre").kind).toBe("not-found");
+  });
+
   it("mène à la page par défaut quand l'adresse est vide", () => {
     for (const hash of ["", "#", "#/", "#//"]) expect(resolveHash(hash)).toEqual({ kind: "default" });
   });

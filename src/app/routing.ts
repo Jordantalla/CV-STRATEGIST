@@ -32,8 +32,15 @@ const isRouteId = (value: string): value is RouteId => (ROUTE_IDS as readonly st
 /** Adresse d'une page, à utiliser dans `href`. */
 export const hrefOf = (id: RouteId) => `#/${id}`;
 
+/** Groupes de candidatures ouverts depuis le tableau de bord (L31), et leur adresse. */
+const GROUP_SLUG = { active: "en-cours", interviews: "entretiens", due: "a-relancer" } as const;
+export type ApplicationGroup = keyof typeof GROUP_SLUG;
+export const applicationsHref = (group: ApplicationGroup) => `#/candidatures/${GROUP_SLUG[group]}`;
+const GROUP_BY_SLUG = new Map(Object.entries(GROUP_SLUG).map(([g, slug]) => [`candidatures/${slug}`, g as ApplicationGroup]));
+
 export type Resolved =
   | { kind: "page"; id: RouteId }
+  | { kind: "applications"; group: ApplicationGroup }
   | { kind: "cv"; id: string; versionId?: string }
   | { kind: "offer"; id: string }
   | { kind: "match"; id: string }
@@ -70,6 +77,8 @@ export function resolveHash(hash: string): Resolved {
   const path = hash.replace(/^#\/?/, "").replace(/\/+$/, "").toLowerCase();
   if (path === "") return { kind: "default" };
   if (isRouteId(path)) return { kind: "page", id: path };
+  const group = GROUP_BY_SLUG.get(path);
+  if (group) return { kind: "applications", group };
   const version = VERSION_PATH.exec(path);
   if (version?.[1] && version[2]) return { kind: "cv", id: version[1], versionId: version[2] };
   const view = OFFER_VIEW.exec(path);

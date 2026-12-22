@@ -20,7 +20,7 @@ test("accueil vide : chiffres à zéro, chaque bloc dit quoi faire", async ({ pa
   expect(new URL(page.url()).hash).toBe("#/accueil");
   await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Tableau de bord" })).toHaveAttribute("aria-current", "page");
   await expect(figure(page, "CV créé")).toHaveText("0CV créé");
-  await expect(figure(page, "En cours")).toHaveAttribute("href", "#/candidatures");
+  await expect(figure(page, "En cours")).toHaveAttribute("href", "#/candidatures/en-cours");
   await expect(page.getByRole("region", { name: "Derniers CV modifiés" }).getByRole("link", { name: "Créer un CV" })).toHaveAttribute("href", "#/cv");
   await expect(page.getByRole("region", { name: "Compétences à développer" })).toContainText("Aucune offre aux exigences vérifiées.");
 });
@@ -49,8 +49,19 @@ test("chiffres, alertes, compétences demandées et à développer, d'après les
   await expect(page.getByRole("region", { name: "Compétences à développer" })).toContainText("Splunk — absente du profil, 2 offres, obligatoire dans 1");
   await expect(page.getByRole("region", { name: "Dernières offres analysées" }).getByRole("link", { name: "Analyste SOC — Société fictive" })).toHaveAttribute("href", `#/offres/${reviewed}/correspondance`);
 
-  await figure(page, "En cours").click();
+  // L31 : chaque chiffre ouvre la liste correspondante, déjà filtrée.
+  await figure(page, "Avec entretien").click();
   await expect(page.getByRole("heading", { level: 1, name: "Candidatures" })).toBeVisible();
+  await expect(page.getByText("Ouvert depuis le tableau de bord : seulement « Avec entretien » (1 sur 3).")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Candidatures" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByText("Auditeur GRC").first()).toBeVisible();
+  await expect(page.getByText("Brouillon")).toHaveCount(0);
+  await page.getByRole("link", { name: "Voir toutes les candidatures" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "3 candidatures." })).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await figure(page, "Relance à faire").click();
+  await expect(page.getByText("seulement « Relances à faire » (1 sur 3)")).toBeVisible();
 });
 
 test("une offre illisible n'empêche pas le reste ; un échec général se réessaie", async ({ page, backend }) => {

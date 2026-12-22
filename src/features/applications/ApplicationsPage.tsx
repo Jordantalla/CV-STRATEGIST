@@ -1,11 +1,14 @@
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { offerHref, versionHref } from "../../app/routing";
+import { hrefOf, offerHref, versionHref } from "../../app/routing";
 import {
   applyFilters,
   dayLabel,
   dueFollowUps,
+  GROUP_LABEL,
+  inGroup,
   NO_FILTERS,
+  type Group,
   STATUS_LABEL,
   today,
   withStatus,
@@ -207,7 +210,7 @@ function FiltersForm({ filters, onChange }: { filters: Filters; onChange: (f: Fi
 }
 
 /** Page « Candidatures » (§8) : vue tableau, filtres, création, modification, suppression. */
-export function ApplicationsPage() {
+export function ApplicationsPage({ group = null }: { group?: Group | null } = {}) {
   const s = useEntries(API, { saved: "Candidature enregistrée.", deleted: "Candidature supprimée." });
   const { offers, versions } = useLinks();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -274,7 +277,8 @@ export function ApplicationsPage() {
   }
 
   const all = s.load.items;
-  const shown = applyFilters(all, filters);
+  const inScope = group ? inGroup(all, group, day) : all;
+  const shown = applyFilters(inScope, filters);
   const callbacks: EditorCallbacks<Application> = { onDirtyChange: s.setDirty, onCancel: s.close, onSaved: (item) => void s.saved(item) };
   const editing = s.editing === null ? null : s.editing === "new" ? "new" : all.find((a) => a.id === s.editing) ?? null;
   const due = dueFollowUps(all, day);
@@ -351,6 +355,18 @@ export function ApplicationsPage() {
                 </Notice>
               )}
             </div>
+            {group && (
+              <Notice tone="info" variant="block">
+                <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span>
+                    Ouvert depuis le tableau de bord : seulement « {GROUP_LABEL[group]} » ({inScope.length} sur {all.length}).
+                  </span>
+                  <a href={hrefOf("candidatures")} className={`font-semibold ${LINK}`}>
+                    Voir toutes les candidatures
+                  </a>
+                </span>
+              </Notice>
+            )}
             <p role="status" className="text-ink-muted">
               {shown.length === all.length
                 ? `${all.length} candidature${all.length > 1 ? "s" : ""}.`

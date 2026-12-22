@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Application } from "../../lib/ipc";
-import { applyFilters, dueFollowUps, followUpOf, withStatus, isDate, isOfferUrl, NO_FILTERS, validateApplication, type ApplicationValues } from "./applications";
+import { applyFilters, dueFollowUps, inGroup, followUpOf, withStatus, isDate, isOfferUrl, NO_FILTERS, validateApplication, type ApplicationValues } from "./applications";
 
 const values = (v: Partial<ApplicationValues> = {}): ApplicationValues => ({
   company: "Société fictive",
@@ -102,5 +102,16 @@ describe("Kanban et relances à faire", () => {
       app({ id: "4", followUpOn: "2027-01-01" }),
     ];
     expect(dueFollowUps(list, "2026-12-22").map((a) => a.id)).toEqual(["2", "1"]);
+  });
+
+  it("groupes du tableau de bord : en cours, avec entretien, à relancer", () => {
+    const list = [
+      app({ id: "1", status: "sent", followUpOn: "2026-12-01" }),
+      app({ id: "2", status: "rejected", history: [{ status: "interview", at: "2026-12-02T10:00:00Z" }] }),
+      app({ id: "3", status: "draft" }),
+    ];
+    expect(inGroup(list, "active", "2026-12-22").map((a) => a.id)).toEqual(["1"]);
+    expect(inGroup(list, "interviews", "2026-12-22").map((a) => a.id)).toEqual(["2"]);
+    expect(inGroup(list, "due", "2026-12-22").map((a) => a.id)).toEqual(["1"]);
   });
 });

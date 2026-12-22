@@ -96,6 +96,26 @@ export function dueFollowUps(list: readonly Application[], day: string): Applica
   return list.filter((a) => ["today", "overdue"].includes(followUpOf(a, day))).sort((x, y) => (x.followUpOn ?? "").localeCompare(y.followUpOn ?? ""));
 }
 
+/** Envoyée et pas encore close (D-040). */
+export const ACTIVE_STATUSES: ReadonlySet<ApplicationStatus> = new Set(["sent", "waiting", "interview", "technical_test"]);
+
+/** Groupes ouverts depuis les chiffres du tableau de bord (L31). */
+export const GROUPS = ["active", "interviews", "due"] as const;
+export type Group = (typeof GROUPS)[number];
+export const GROUP_LABEL: Record<Group, string> = { active: "En cours", interviews: "Avec entretien", due: "Relances à faire" };
+
+/** Candidatures d'un groupe : mêmes règles que les chiffres du tableau de bord. */
+export function inGroup(list: readonly Application[], group: Group, day: string): Application[] {
+  switch (group) {
+    case "active":
+      return list.filter((a) => ACTIVE_STATUSES.has(a.status));
+    case "interviews":
+      return list.filter((a) => a.history.some((e) => e.status === "interview"));
+    case "due":
+      return dueFollowUps(list, day);
+  }
+}
+
 /** Date du jour « AAAA-MM-JJ », à l'heure locale. */
 export function today(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");

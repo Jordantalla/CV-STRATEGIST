@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { cvHref, hrefOf, matchHref, offerHref, type RouteId } from "../../app/routing";
+import { applicationsHref, cvHref, hrefOf, matchHref, offerHref, type RouteId } from "../../app/routing";
 import { dueFollowUps, today } from "../../core/applications/applications";
 import { auditCv } from "../../core/ats/structure";
 import { buildDashboard, type Alert, type CvAudit, type DashboardInput, type ReviewedOffer, type Term } from "../../core/dashboard/dashboard";
@@ -203,13 +203,13 @@ export function DashboardPage() {
         <Figure value={counts.applications} label={counts.applications > 1 ? "Candidatures" : "Candidature"} href={hrefOf("candidatures")}>
           Tous statuts confondus.
         </Figure>
-        <Figure value={counts.active} label="En cours" href={hrefOf("candidatures")}>
+        <Figure value={counts.active} label="En cours" href={applicationsHref("active")}>
           Envoyée, en attente, entretien ou test technique.
         </Figure>
-        <Figure value={counts.interviews} label="Avec entretien" href={hrefOf("candidatures")}>
+        <Figure value={counts.interviews} label="Avec entretien" href={applicationsHref("interviews")}>
           Passées au moins une fois par « Entretien ».
         </Figure>
-        <Figure value={counts.due} label={counts.due > 1 ? "Relances à faire" : "Relance à faire"} href={hrefOf("candidatures")}>
+        <Figure value={counts.due} label={counts.due > 1 ? "Relances à faire" : "Relance à faire"} href={applicationsHref("due")}>
           Aujourd'hui ou en retard.
         </Figure>
       </ul>

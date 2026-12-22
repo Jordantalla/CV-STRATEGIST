@@ -3,12 +3,12 @@
  * données, chacun relié à l'écran qui l'explique. Rien n'est estimé ni décoratif.
  */
 import type { Application, ApplicationStatus, CvListItem, JobOffer, Requirement, RequirementCategory } from "../../lib/ipc";
-import { dueFollowUps } from "../applications/applications";
+import { ACTIVE_STATUSES, inGroup } from "../applications/applications";
 import type { AtsAudit } from "../ats/structure";
 import type { MatchReport } from "../offers/match";
 
 /** Envoyée et pas encore close (D-040). */
-export const ACTIVE: ReadonlySet<ApplicationStatus> = new Set(["sent", "waiting", "interview", "technical_test"]);
+export const ACTIVE = ACTIVE_STATUSES;
 /** Statuts où un CV a forcément été envoyé. */
 const AFTER_SENDING: ReadonlySet<ApplicationStatus> = new Set(["sent", "waiting", "interview", "technical_test", "rejected", "offer_received"]);
 /** Exigences comptées comme « compétences » : pas les missions, qualités, diplômes ni années d'expérience. */
@@ -122,9 +122,9 @@ export function buildDashboard(input: DashboardInput): Dashboard {
     counts: {
       cvs: input.cvs.length,
       applications: apps.length,
-      active: apps.filter((a) => ACTIVE.has(a.status)).length,
-      interviews: apps.filter((a) => a.history.some((e) => e.status === "interview")).length,
-      due: dueFollowUps(apps, input.day).length,
+      active: inGroup(apps, "active", input.day).length,
+      interviews: inGroup(apps, "interviews", input.day).length,
+      due: inGroup(apps, "due", input.day).length,
     },
     recentCvs: [...input.cvs].sort(byDateDesc((c) => c.updatedAt)).slice(0, LIST_SIZE),
     recentOffers: input.offers
