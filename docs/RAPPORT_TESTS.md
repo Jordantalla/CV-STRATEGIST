@@ -44,7 +44,9 @@ Finitions L33 (nombre de pages au tableau de bord, glisser-déposer du Kanban) e
 | Nombre de pages et glisser-déposer, données fictives isolées, exécutable de développement | ✅ vérifiés ; glisser-déposer déclenché par événements simulés, pas à la souris |
 | Ouverture réelle du lien d'une offre | ✅ adresse fictive ouverte dans le navigateur par défaut |
 | Dossier à envoyer (`npm run livraison`) | ✅ archive rouverte : installateur identique (même SHA-256), LISEZ-MOI en UTF-8 avec fins de ligne Windows, guide PDF de 5 pages relu |
-| Installation | ⏳ non faite : ni sur le poste (la 0.5.0 y est installée), ni sur un autre PC |
+| Installation NSIS silencieuse par-dessus la 0.5.0, poste de développement, avec accord et après copie de la base | ✅ code 0 ; version 0.5.1 et licences présentes ; fenêtre ouverte |
+| Base réelle | ✅ schéma 17 inchangé (pas de migration) ; intégrité vérifiée ; aucune table n'a perdu de ligne |
+| Installation sur un autre PC | ⏳ non faite |
 
 ### Version 0.5.0
 

@@ -547,5 +547,5 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Version 0.5.1 : finitions L33 incluses
 - [x] Installateurs NSIS et MSI construits ; MSI extrait sans installation : exécutable 0.5.1, licences tierces, aucune variable de test
 - [x] `npm run livraison` : dossier et `.zip` (installateur, `LISEZ-MOI.txt` avec empreinte, guide PDF imprimé par Edge) ; archive rouverte : 3 fichiers, installateur identique
-- [ ] Installation de la 0.5.1 sur le poste de l'auteur (la 0.5.0 y reste installée)
+- [x] Installée sur le poste avec accord, par-dessus la 0.5.0 : base copiée avant (identique), installateur code 0, schéma 17 inchangé, intégrité ok, aucune ligne perdue
 - [ ] Installation sur le PC d'un camarade, signature de l'installateur
