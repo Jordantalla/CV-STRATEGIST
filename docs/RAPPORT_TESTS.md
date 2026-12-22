@@ -1,4 +1,4 @@
-# Rapport de tests — version 0.5.0
+# Rapport de tests — version 0.5.1
 
 Exécuté le 22/12/2026 sous Windows 11 Pro (10.0.26300), sur le code livré. Toutes les données de test sont fictives.
 
@@ -11,8 +11,8 @@ Tous les tests automatisés passent. **Un point bloque la diffusion : Windows re
 | Suite | Commande | Résultat |
 |---|---|---|
 | Règles métier et lecture des fichiers | `npx vitest run` | 406 réussis, 1 ignoré |
-| Processus natif (base, migrations, import, rendu, sauvegarde) | `cargo test --lib` | 146 réussis, 5 ignorés |
-| Parcours dans l'interface, processus natif simulé | `npm run e2e` | 158 réussis (2 relancés seuls après une modification faite pendant la course, puis réussis) |
+| Processus natif (base, migrations, import, rendu, sauvegarde) | `cargo test --lib` | 147 réussis, 5 ignorés |
+| Parcours dans l'interface, processus natif simulé | `npm run e2e` | 162 ; sous forte charge, des dépassements de délai, tous réussis relancés seuls |
 | Application réelle, données isolées | `npm run e2e:app` | 21 réussis |
 | Accessibilité automatique (axe, WCAG A/AA) | comprise dans `npm run e2e` | 0 violation |
 | Lint, types, Clippy | `npm run lint`, `npm run typecheck`, `cargo clippy` | 0 erreur |
@@ -23,6 +23,8 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 
 | Fichier | Taille | SHA-256 |
 |---|---|---|
+| `CV Strategist_0.5.1_x64-setup.exe` | 13,4 Mio | `328EDB36FAEC654093BFFCE17D59BDDE8A7A4BBB90EDBCCCE83668F7D8D371E0` |
+| `CV Strategist_0.5.1_x64_fr-FR.msi` | 18,4 Mio | `880F1CF35D2FE905A4B06980C8D87492119338FCD83171AFD39B9E475B2BDA93` |
 | `CV Strategist_0.5.0_x64-setup.exe` | 13,4 Mio | `04E244925376605C7EBBF9CFBABA8F33ED1D171485D821A405E43FF8284335CD` |
 | `CV Strategist_0.5.0_x64_fr-FR.msi` | 18,4 Mio | `614E225E8120131C682EB2E63B0A0C339AC03E2B3BC4F3C33498AC69545E4135` |
 | `CV Strategist_0.4.0_x64-setup.exe` | 13,4 Mio | `B71424753DFE73FE3171631C11A46469EB3E37EC59B63E8DBCD157186FE7FA24` |
@@ -31,6 +33,18 @@ Les tests ignorés produisent des fichiers à examiner à la main ou demandent u
 | `CV Strategist_0.3.0_x64_fr-FR.msi` | 18,3 Mio | `6666C6384EBF2E2DCBC06F4A0C25A0B31BD21275FDB14D2E0D8A84FADAE1E93F` |
 | `CV Strategist_0.2.1_x64-setup.exe` | 13,4 Mio | `52DEB9D634F702078D86BA5F01297BDA667843737DAA4D2BF2AFA41F58F38578` |
 | `CV Strategist_0.2.1_x64_fr-FR.msi` | 18,3 Mio | `16A16719AE1DB94BE29DD44C762B92E23A4D6737D41BDFEDD2678FCAFD077E5E` |
+
+### Version 0.5.1
+
+Finitions L33 (nombre de pages au tableau de bord, glisser-déposer du Kanban) et dossier à envoyer (D-042).
+
+| Vérification | Résultat |
+|---|---|
+| Contenu du MSI, extrait sans installation | ✅ exécutable 0.5.1 et licences tierces ; variables réservées aux tests absentes |
+| Nombre de pages et glisser-déposer, données fictives isolées, exécutable de développement | ✅ vérifiés ; glisser-déposer déclenché par événements simulés, pas à la souris |
+| Ouverture réelle du lien d'une offre | ✅ adresse fictive ouverte dans le navigateur par défaut |
+| Dossier à envoyer (`npm run livraison`) | ✅ archive rouverte : installateur identique (même SHA-256), LISEZ-MOI en UTF-8 avec fins de ligne Windows, guide PDF de 5 pages relu |
+| Installation | ⏳ non faite : ni sur le poste (la 0.5.0 y est installée), ni sur un autre PC |
 
 ### Version 0.5.0
 

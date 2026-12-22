@@ -541,4 +541,11 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Vérifié dans l'application réelle, données fictives isolées (glisser-déposer déclenché par événements simulés, pas à la souris)
 - [x] Tests : Rust 147 · Vitest 406 · e2e simulés 162 (des échecs sous charge, tous réussis relancés seuls) · e2e application réelle 21/21 · lint, types, Clippy OK
 - [ ] Glisser-déposer à la souris, à la main, dans l'application installée
-- [ ] À livrer dans une prochaine version (0.5.1)
+- [x] Livré dans la 0.5.1
+
+### L34 — Version 0.5.1 à envoyer aux camarades (D-042)
+- [x] Version 0.5.1 : finitions L33 incluses
+- [x] Installateurs NSIS et MSI construits ; MSI extrait sans installation : exécutable 0.5.1, licences tierces, aucune variable de test
+- [x] `npm run livraison` : dossier et `.zip` (installateur, `LISEZ-MOI.txt` avec empreinte, guide PDF imprimé par Edge) ; archive rouverte : 3 fichiers, installateur identique
+- [ ] Installation de la 0.5.1 sur le poste de l'auteur (la 0.5.0 y reste installée)
+- [ ] Installation sur le PC d'un camarade, signature de l'installateur

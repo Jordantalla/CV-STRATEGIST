@@ -1,0 +1,73 @@
+CV Strategist {VERSION}
+=====================
+
+CV Strategist vous aide à faire vos CV : vous saisissez votre parcours une
+seule fois, puis vous créez autant de CV que vous voulez, adaptés à chaque
+offre, en PDF ou en Word. Vous pouvez aussi suivre vos candidatures.
+
+Gratuit, sans compte, sans publicité. Tout reste sur votre ordinateur :
+rien n'est envoyé sur Internet, ni à l'auteur, ni à personne.
+
+
+1. INSTALLER
+------------
+Il faut Windows 10 ou 11.
+
+  1. Double-cliquez sur « {SETUP} ».
+  2. Si Windows affiche « Windows a protégé votre ordinateur » :
+     cliquez sur « Informations complémentaires », puis sur
+     « Exécuter quand même ». Ce message vient du fait que l'application
+     n'est pas signée (un certificat payant) ; elle ne contient rien de
+     dangereux.
+  3. Ouvrez « CV Strategist » depuis le menu Démarrer.
+
+Pas besoin d'être administrateur.
+
+Si Windows bloque complètement le fichier (« Une stratégie de contrôle
+d'application a bloqué ce fichier »), l'installation n'est pas possible
+sur cet ordinateur : c'est souvent le cas des PC d'école ou d'entreprise,
+et de certains PC neufs. Ne désactivez pas cette protection de Windows.
+
+
+2. PAR OÙ COMMENCER
+-------------------
+  1. Menu « Profil » : remplissez votre parcours (formations,
+     expériences, compétences...). Vous avez déjà un CV en PDF ou en Word ?
+     Utilisez « Importer un CV », puis vérifiez ce qui a été lu.
+  2. Menu « Mes CV » : créez un CV et choisissez un modèle.
+  3. Lisez le « contrôle ATS » sous l'aperçu et corrigez ce qui est signalé.
+  4. Exportez en PDF pour l'envoyer.
+
+Le guide complet est dans « Guide d'utilisation - CV Strategist.pdf ».
+
+L'orthographe n'est pas vérifiée : relisez-vous avant d'envoyer un CV.
+
+
+3. SAUVEGARDEZ VOS DONNÉES
+--------------------------
+Vos données n'existent que sur votre ordinateur. S'il tombe en panne,
+elles sont perdues. De temps en temps :
+Paramètres > Vos données > Enregistrer une sauvegarde, et rangez le
+fichier ailleurs (clé USB, cloud...).
+
+
+4. NOUVELLE VERSION
+-------------------
+L'application ne se met pas à jour toute seule. Quand on vous envoie une
+nouvelle version : faites une sauvegarde, fermez l'application, puis
+lancez le nouvel installateur. Vos données sont gardées.
+
+
+5. LICENCE
+----------
+© 2026 Jordantalla. L'application est gratuite pour votre usage. Vos CV
+vous appartiennent. Merci de ne pas redonner l'installateur à d'autres
+personnes : demandez à l'auteur. Licence et conditions complètes :
+dans l'application, Paramètres > À propos.
+
+
+Vérification du fichier (facultatif)
+------------------------------------
+Empreinte SHA-256 de l'installateur :
+{SHA256}
+Dans PowerShell : Get-FileHash ".\{SETUP}"

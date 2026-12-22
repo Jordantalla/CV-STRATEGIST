@@ -6,7 +6,7 @@ CV Strategist sert à préparer plusieurs CV à partir d'un seul profil, puis à
 
 Il faut Windows 10 ou 11, 64 bits.
 
-1. Lancez `CV Strategist_0.5.0_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
+1. Lancez `CV Strategist_0.5.1_x64-setup.exe`. Les droits d'administrateur ne sont pas nécessaires.
 2. Windows peut afficher « Windows a protégé votre ordinateur » : l'installateur n'est pas signé. Vérifiez que le fichier vient bien de la source prévue, puis cliquez sur **Informations complémentaires** et **Exécuter quand même**. Sur un ordinateur d'entreprise, l'installation peut être bloquée.
 3. Ouvrez **CV Strategist** depuis le menu Démarrer.
 

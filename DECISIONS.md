@@ -488,3 +488,14 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Langue par CV** (français ou anglais), pas par profil : on décline le même profil en plusieurs CV, comme pour les modèles. L'application traduit les libellés fixes ; l'utilisateur écrit ses textes en anglais comme textes propres au CV (D-035), étendus aux intitulés des entrées, aux compétences et aux langues. Pas de champ anglais dans le profil : il faudrait doubler chaque champ de chaque rubrique, pour un seul usage.
 - **Modèles 4 à 7** ajoutés à la liste fermée des modèles. La contrainte de la base sur le modèle oblige à reconstruire la table `cv_document` : la migration le fait clés étrangères suspendues, puis vérifie toutes les références avant de valider.
 - **Modèle International** : une colonne, sans photo ni date de naissance, ordre anglo-saxon ; il conseille l'anglais mais ne l'impose pas.
+
+## D-042 — Diffusion à des camarades, sans signature (22/12/2026)
+
+**Statut :** décidée par l'utilisateur : faire utiliser l'application par des camarades, sans acheter de certificat de signature.
+
+**Décision :**
+- L'auteur envoie lui-même un `.zip` : installateur NSIS, `LISEZ-MOI.txt`, guide en PDF. `npm run livraison` le produit dans `livraison/`, ignoré par git : aucun binaire dans le dépôt.
+- La licence (D-039) le permet : l'auteur diffuse ; les utilisateurs installent et utilisent, mais ne redistribuent pas. Le LISEZ-MOI le rappelle.
+- Installateur non signé : le LISEZ-MOI explique « Exécuter quand même » et dit de ne jamais désactiver le contrôle des applications de Windows.
+- Pas de mise à jour automatique (pas d'Internet, D-033) : chaque nouvelle version est renvoyée, installée par-dessus, données gardées.
+- Aucune publication en ligne (page GitHub « Releases ») sans accord explicite de l'utilisateur.

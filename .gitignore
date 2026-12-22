@@ -31,3 +31,6 @@ Thumbs.db
 # Playwright
 test-results/
 playwright-report/
+
+# Dossiers à envoyer aux utilisateurs (scripts/livraison.mjs)
+livraison/

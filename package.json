@@ -2,7 +2,7 @@
   "name": "cv-strategist",
   "private": true,
   "license": "UNLICENSED",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +15,7 @@
     "e2e:app": "cd src-tauri && cargo build && cd .. && playwright test --project=app",
     "test:watch": "vitest",
     "licences": "node scripts/licences.mjs",
+    "livraison": "node scripts/livraison.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

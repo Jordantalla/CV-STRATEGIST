@@ -2,7 +2,7 @@
 
 Application de bureau Windows pour concevoir, adapter et optimiser ses CV à partir d'un **profil maître**, sans jamais inventer d'information. Local-first, sans IA.
 
-> **État :** version 0.5.0. Phases 1 à 4 terminées : profil, CV, import, export, sauvegarde ; offres, correspondance et score, CV ciblé, contrôle ATS avancé, comparaison des versions, parcours guidé ; suivi des candidatures (tableau, Kanban, relances) et tableau de bord ; CV en anglais et sept modèles. Aucune IA (D-033).
+> **État :** version 0.5.1. Phases 1 à 4 terminées : profil, CV, import, export, sauvegarde ; offres, correspondance et score, CV ciblé, contrôle ATS avancé, comparaison des versions, parcours guidé ; suivi des candidatures (tableau, Kanban, relances) et tableau de bord ; CV en anglais et sept modèles. Aucune IA (D-033).
 >
 > **Licence :** propriétaire, © 2026 Jordantalla, tous droits réservés ([`LICENSE.txt`](LICENSE.txt)). Le code est consultable ; il ne peut être copié, modifié ni redistribué sans accord écrit.
 
