@@ -150,6 +150,8 @@ export function useEntries<T extends { id: string }>(api: EntriesApi<T>, labels:
 
   return {
     load,
+    /** Relit la liste après une modification faite hors du formulaire (déplacement d'une carte). */
+    reload: async () => setLoad(await fetchList()),
     editing,
     open,
     close,

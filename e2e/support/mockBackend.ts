@@ -304,6 +304,13 @@ export class MockBackend {
         return upsert(this.applications, id, { ...input, cvLabel, cvId: version?.cvId ?? null, history, id: id ?? uuid(), createdAt: now, updatedAt: now });
       },
     );
+    // Ouverture du lien : seulement par identifiant ; rien ne s'ouvre réellement dans les tests.
+    this.on("application_open_url", ({ id }) => {
+      const app = this.applications.find((x) => x.id === id);
+      if (!app) throw new IpcError({ kind: "not_found" });
+      if (!app.offerUrl) throw new IpcError({ kind: "validation", field: "offerUrl", code: "required" });
+      return null;
+    });
     this.on("offer_import_pick", () => ({ kind: "cancelled" }));
     // Vérification des exigences (L16).
     const offerOf = (id: unknown) => {

@@ -8,6 +8,7 @@ mod export;
 mod import;
 mod render;
 mod secrets;
+mod web_link;
 
 use std::sync::Mutex;
 
@@ -126,6 +127,7 @@ pub fn run() {
             commands::application_create,
             commands::application_update,
             commands::application_delete,
+            commands::application_open_url,
             commands::job_offer_list,
             commands::job_offer_create,
             commands::job_offer_update,

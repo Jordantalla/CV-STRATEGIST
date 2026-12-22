@@ -820,7 +820,11 @@ const applicationSchema = z.object({
 export type Application = z.infer<typeof applicationSchema>;
 export type ApplicationInput = Omit<Application, "id" | "cvLabel" | "cvId" | "history" | "createdAt" | "updatedAt">;
 
-export const applications = crud<Application, ApplicationInput>("application", applicationSchema);
+export const applications = {
+  ...crud<Application, ApplicationInput>("application", applicationSchema),
+  /** Ouvre le lien enregistré dans le navigateur par défaut ; Rust relit et revérifie l'adresse. */
+  openUrl: (id: string) => call("application_open_url", z.null(), { id }),
+};
 
 // --- Import d'un CV ---------------------------------------------------------------
 

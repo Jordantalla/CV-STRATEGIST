@@ -51,6 +51,8 @@ export const test = base.extend<{}, { app: RealApp }>({
           WEBVIEW2_USER_DATA_FOLDER: join(root, "webview"),
           CV_STRATEGIST_DATA_DIR: dataDir,
           CV_STRATEGIST_SECRET_NAMESPACE: secretNamespace,
+          // Lien d'offre : contrôlé et accepté, mais aucun navigateur n'est ouvert pendant les tests.
+          CV_STRATEGIST_NO_BROWSER: "1",
         },
         stdio: "ignore",
       });

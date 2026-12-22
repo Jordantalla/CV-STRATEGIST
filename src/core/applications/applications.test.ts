@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Application } from "../../lib/ipc";
-import { applyFilters, followUpOf, isDate, isOfferUrl, NO_FILTERS, validateApplication, type ApplicationValues } from "./applications";
+import { applyFilters, dueFollowUps, followUpOf, withStatus, isDate, isOfferUrl, NO_FILTERS, validateApplication, type ApplicationValues } from "./applications";
 
 const values = (v: Partial<ApplicationValues> = {}): ApplicationValues => ({
   company: "Société fictive",
@@ -84,5 +84,23 @@ describe("relances et filtres", () => {
     expect(ids({ position: "grc", status: "interview" })).toEqual(["2"]);
     expect(ids({ from: "2026-12-01", to: "2026-12-01" })).toEqual(["1"]);
     expect(ids({ from: "2026-12-02" })).toEqual(["2"]);
+  });
+});
+
+describe("Kanban et relances à faire", () => {
+  it("changer de statut garde tout le reste", () => {
+    const a = app({ notes: "Note", coverLetter: "Lettre", followUpOn: "2026-12-30", cvVersionId: "v" });
+    expect(withStatus(a, "interview")).toMatchObject({ status: "interview", notes: "Note", coverLetter: "Lettre", followUpOn: "2026-12-30", cvVersionId: "v" });
+    expect(withStatus(a, "interview")).not.toHaveProperty("history");
+  });
+
+  it("relances dues, les plus anciennes d'abord, sans les candidatures closes", () => {
+    const list = [
+      app({ id: "1", followUpOn: "2026-12-22" }),
+      app({ id: "2", followUpOn: "2026-12-01" }),
+      app({ id: "3", followUpOn: "2026-11-01", status: "abandoned" }),
+      app({ id: "4", followUpOn: "2027-01-01" }),
+    ];
+    expect(dueFollowUps(list, "2026-12-22").map((a) => a.id)).toEqual(["2", "1"]);
   });
 });

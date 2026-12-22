@@ -2,7 +2,7 @@
  * Candidatures (§8, L24) : règles de saisie, filtres, relances.
  * Les mêmes limites sont vérifiées par le processus natif (db/application.rs).
  */
-import type { Application, ApplicationStatus } from "../../lib/ipc";
+import type { Application, ApplicationInput, ApplicationStatus } from "../../lib/ipc";
 
 export const APPLICATION_LIMITS = { company: 120, position: 160, location: 120, offerUrl: 2000, coverLetter: 20_000, notes: 10_000, nextAction: 300 } as const;
 
@@ -70,6 +70,30 @@ export function validateApplication(v: ApplicationValues): { errors: Record<stri
     if (v[key] !== "" && !isDate(v[key])) errors[key] = "format";
   }
   return { errors };
+}
+
+/** Données à renvoyer pour changer le seul statut d'une candidature. */
+export function withStatus(a: Application, status: ApplicationStatus): ApplicationInput {
+  return {
+    company: a.company,
+    position: a.position,
+    location: a.location,
+    contractType: a.contractType,
+    offerUrl: a.offerUrl,
+    appliedOn: a.appliedOn,
+    offerId: a.offerId,
+    cvVersionId: a.cvVersionId,
+    coverLetter: a.coverLetter,
+    status,
+    notes: a.notes,
+    followUpOn: a.followUpOn,
+    nextAction: a.nextAction,
+  };
+}
+
+/** Relances à faire, les plus anciennes d'abord. */
+export function dueFollowUps(list: readonly Application[], day: string): Application[] {
+  return list.filter((a) => ["today", "overdue"].includes(followUpOf(a, day))).sort((x, y) => (x.followUpOn ?? "").localeCompare(y.followUpOn ?? ""));
 }
 
 /** Date du jour « AAAA-MM-JJ », à l'heure locale. */

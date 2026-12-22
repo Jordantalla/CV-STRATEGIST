@@ -117,6 +117,14 @@ pub fn application_update(db: State<'_, Db>, id: String, input: ApplicationInput
     db.with(|conn| application::update(conn, &id, valid))
 }
 
+/// Ouvre le lien enregistré avec la candidature : l'interface ne transmet que
+/// l'identifiant, jamais une adresse ; elle est relue et revérifiée ici.
+#[tauri::command]
+pub fn application_open_url(db: State<'_, Db>, id: String) -> Result<(), AppError> {
+    let url = db.with(|conn| application::offer_url_of(conn, &id))?;
+    crate::web_link::open(&url)
+}
+
 #[tauri::command]
 pub fn application_delete(db: State<'_, Db>, id: String) -> Result<(), AppError> {
     db.with(|conn| application::delete(conn, &id))

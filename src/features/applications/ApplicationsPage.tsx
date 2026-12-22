@@ -1,26 +1,41 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { offerHref, versionHref } from "../../app/routing";
 import {
   applyFilters,
   dayLabel,
-  followUpOf,
+  dueFollowUps,
   NO_FILTERS,
   STATUS_LABEL,
   today,
+  withStatus,
   type Filters,
 } from "../../core/applications/applications";
 import { APPLICATION_STATUSES, applications, cvs, cvVersions, jobOffers, type Application, type ApplicationStatus, type JobOffer } from "../../lib/ipc";
 import { Button } from "../../ui/Button";
-import { SelectField, TextField } from "../../ui/Field";
+import { RadioGroup, SelectField, TextField } from "../../ui/Field";
 import { EmptyState, PageHeader } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { DesktopOnly } from "../../ui/DesktopOnly";
 import { DeleteDialog, focusKey, useEntries, type EditorCallbacks } from "../profile/entries";
 import { CONTRACT_LABEL } from "../targets/labels";
+import { userMessage } from "../../lib/errors";
 import { ApplicationEditor, type VersionGroup } from "./ApplicationEditor";
+import { ApplicationsBoard } from "./ApplicationsBoard";
+import { FollowUp } from "./FollowUp";
 
 const API = { list: applications.list, remove: applications.remove };
+
+type View = "table" | "board";
+const VIEW_KEY = "cv-strategist.candidatures.vue";
+/** Vue choisie la dernière fois ; le tableau par défaut (D-040). */
+function readView(): View {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === "board" ? "board" : "table";
+  } catch {
+    return "table";
+  }
+}
 const LINK = "text-accent underline underline-offset-2";
 const nameOf = (a: Application) => `${a.position} — ${a.company}`;
 const eventDay = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -59,13 +74,36 @@ function Cell({ label, children, className = "" }: { label: string; children: Re
   );
 }
 
-function FollowUp({ a, day }: { a: Application; day: string }) {
-  if (a.followUpOn === null) return <span className="text-ink-muted">—</span>;
-  const state = followUpOf(a, day);
-  const date = dayLabel(a.followUpOn);
-  if (state === "overdue") return <span className="font-semibold text-danger">{date}, dépassée</span>;
-  if (state === "today") return <span className="font-semibold text-warning">Aujourd'hui</span>;
-  return <span>{state === "none" ? `${date} (candidature close)` : date}</span>;
+/** Ouvre le lien de l'offre dans le navigateur ; le résultat est dit à côté du bouton. */
+function OpenUrl({ a }: { a: Application }) {
+  const [state, setState] = useState<{ busy: boolean; message: string | null; ok: boolean }>({ busy: false, message: null, ok: true });
+  const open = async () => {
+    setState({ busy: true, message: null, ok: true });
+    try {
+      await applications.openUrl(a.id);
+      setState({ busy: false, message: "Lien ouvert dans votre navigateur.", ok: true });
+    } catch (error) {
+      setState({ busy: false, message: userMessage(error), ok: false });
+    }
+  };
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Button
+        variant="tertiary"
+        size="sm"
+        icon={<ExternalLink aria-hidden="true" className="size-4" />}
+        loading={state.busy}
+        loadingLabel="Ouverture…"
+        aria-label={`Ouvrir l'offre ${nameOf(a)} dans le navigateur`}
+        onClick={() => void open()}
+      >
+        Ouvrir dans le navigateur
+      </Button>
+      <span aria-live="polite" className={state.ok ? "text-ink-muted" : "text-danger"}>
+        {state.message}
+      </span>
+    </span>
+  );
 }
 
 function Details({ a, offer }: { a: Application; offer: JobOffer | undefined }) {
@@ -95,8 +133,11 @@ function Details({ a, offer }: { a: Application; offer: JobOffer | undefined }) 
         {a.offerUrl && (
           <>
             <dt className="text-ink-muted">Lien de l'offre</dt>
-            {/* Adresse venue de l'utilisateur : affichée comme du texte ; l'ouverture arrive en L25. */}
-            <dd className="break-all select-all">{a.offerUrl}</dd>
+            {/* Adresse venue de l'utilisateur : affichée comme du texte ; ouverte seulement par Rust, après contrôle. */}
+            <dd className="break-all">
+              <span className="select-all">{a.offerUrl}</span>
+              <OpenUrl a={a} />
+            </dd>
           </>
         )}
         <dt className="text-ink-muted">CV envoyé</dt>
@@ -170,7 +211,44 @@ export function ApplicationsPage() {
   const s = useEntries(API, { saved: "Candidature enregistrée.", deleted: "Candidature supprimée." });
   const { offers, versions } = useLinks();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [view, setView] = useState<View>(readView);
+  const [moving, setMoving] = useState<string | null>(null);
+  const [moved, setMoved] = useState<{ ok: boolean; text: string } | null>(null);
   const day = useMemo(() => today(), []);
+
+  const chooseView = (v: View) => {
+    setView(v);
+    try {
+      window.localStorage.setItem(VIEW_KEY, v);
+    } catch (error) {
+      console.error("Vue des candidatures non gardée", error);
+    }
+  };
+
+  /** Déplacement d'une carte : seul le statut change ; il entre dans l'historique. */
+  const move = async (a: Application, status: ApplicationStatus) => {
+    if (moving || status === a.status) return;
+    followFocus.current = a.id;
+    setMoving(a.id);
+    setMoved(null);
+    try {
+      await applications.update(a.id, withStatus(a, status));
+      await s.reload();
+      setMoved({ ok: true, text: `« ${nameOf(a)} » : statut ${STATUS_LABEL[status]}.` });
+    } catch (error) {
+      setMoved({ ok: false, text: `« ${nameOf(a)} » n'a pas changé de statut. ${userMessage(error)}` });
+    } finally {
+      setMoving(null);
+    }
+  };
+
+  // La carte déplacée change de colonne : le focus la suit, sur sa liste « Statut », une fois réactivée.
+  const followFocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!followFocus.current || moving) return;
+    document.querySelector<HTMLElement>(`[data-focus="statut-${followFocus.current}"]`)?.focus();
+    followFocus.current = null;
+  });
 
   const header = (
     <PageHeader
@@ -199,11 +277,27 @@ export function ApplicationsPage() {
   const shown = applyFilters(all, filters);
   const callbacks: EditorCallbacks<Application> = { onDirtyChange: s.setDirty, onCancel: s.close, onSaved: (item) => void s.saved(item) };
   const editing = s.editing === null ? null : s.editing === "new" ? "new" : all.find((a) => a.id === s.editing) ?? null;
+  const due = dueFollowUps(all, day);
 
   return (
     <>
       {header}
-      {/* Niveau 2 pour l'ordre des titres : le formulaire a un titre de niveau 3. */}
+      {due.length > 0 && (
+        <section aria-labelledby="a-relancer" className="mb-6 max-w-3xl rounded-md border border-warning/40 bg-warning-subtle p-4">
+          <h2 id="a-relancer" className="font-semibold text-ink">
+            À relancer : {due.length}
+          </h2>
+          <ul className="mt-2 flex flex-col gap-1">
+            {due.map((a) => (
+              <li key={a.id} className="break-words">
+                <span className="font-semibold">{nameOf(a)}</span> — <FollowUp a={a} day={day} />
+                {a.nextAction && <span className="text-ink-muted"> · {a.nextAction}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {/* Niveau 2 pour l'ordre des titres : formulaire et colonnes ont un titre de niveau 3. */}
       <h2 className="sr-only">Vos candidatures</h2>
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -240,12 +334,39 @@ export function ApplicationsPage() {
         ) : (
           <>
             <FiltersForm filters={filters} onChange={setFilters} />
+            <RadioGroup<View>
+              legend="Vue"
+              name="vue"
+              options={[
+                { value: "table", label: "Tableau" },
+                { value: "board", label: "Kanban, par statut" },
+              ]}
+              value={view}
+              onChange={chooseView}
+            />
+            <div aria-live="polite" className="empty:hidden">
+              {moved && (
+                <Notice tone={moved.ok ? "success" : "danger"} role={moved.ok ? "status" : "alert"}>
+                  {moved.text}
+                </Notice>
+              )}
+            </div>
             <p role="status" className="text-ink-muted">
               {shown.length === all.length
                 ? `${all.length} candidature${all.length > 1 ? "s" : ""}.`
                 : `${shown.length} candidature${shown.length > 1 ? "s" : ""} sur ${all.length}, d'après les filtres.`}
             </p>
-            {shown.length > 0 && (
+            {shown.length > 0 && view === "board" && (
+              <ApplicationsBoard
+                items={shown}
+                day={day}
+                locked={s.editing !== null}
+                moving={moving}
+                onMove={(a, status) => void move(a, status)}
+                onEdit={(a) => s.open(a.id)}
+              />
+            )}
+            {shown.length > 0 && view === "table" && (
               <div className="@container">
                 <table className="w-full border-collapse text-left">
                   <caption className="sr-only">Candidatures, de la plus récemment modifiée à la plus ancienne</caption>

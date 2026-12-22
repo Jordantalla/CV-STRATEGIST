@@ -55,6 +55,8 @@ tempfile = "3"
 
 [target."cfg(windows)".dependencies]
 windows-native-keyring-store = "1.1.0"
+# Déjà utilisé par Tauri : ShellExecuteW ouvre un lien d'offre dans le navigateur par défaut (D-040).
+windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 # Typst est très lent sans optimisation : on optimise les dépendances en mode
 # développement pour que l'aperçu reste représentatif (le code du projet reste

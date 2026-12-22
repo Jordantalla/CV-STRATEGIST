@@ -122,6 +122,8 @@ export function fieldMessage(field: string, code: string, maxChars?: number): st
       if (field === "appliedOn" || field === "followUpOn") return `${label} n'est pas valide : choisissez un jour du calendrier.`;
       if (field === "startDate" || field === "endDate" || field === "date") return `${label} n'est pas valide : l'année s'écrit avec 4 chiffres (exemple : 2023).`;
       break;
+    case "open_failed":
+      return "Le lien n'a pas pu être ouvert : aucun navigateur ne semble configuré. Copiez l'adresse et collez-la dans votre navigateur.";
     case "scheme":
       return `${label} doit être une adresse web commençant par https:// ou http://.`;
     case "domain":

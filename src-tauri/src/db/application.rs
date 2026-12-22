@@ -342,6 +342,12 @@ pub fn update(conn: &mut Connection, id: &str, input: ValidApplication) -> Resul
     Ok(updated)
 }
 
+/// Lien de l'offre enregistré ; absent → refus explicite.
+pub fn offer_url_of(conn: &Connection, id: &str) -> Result<String, AppError> {
+    let id = parse_id(id)?.to_string();
+    get(conn, &id)?.offer_url.ok_or(AppError::Validation { field: "offerUrl", code: "required" })
+}
+
 pub fn delete(conn: &Connection, id: &str) -> Result<(), AppError> {
     super::text::delete_row(conn, "application", id)
 }

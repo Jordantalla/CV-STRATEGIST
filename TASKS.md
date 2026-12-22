@@ -457,9 +457,21 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [x] Comprise dans la sauvegarde, l'export JSON et la suppression totale
 - [x] Vérifié dans l'application réelle, données fictives isolées
 - [x] Tests : Rust 144 · Vitest 383 · e2e simulés 148/148 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint, types et Clippy OK
-- [ ] Lien de l'offre affiché comme texte : son ouverture dans le navigateur arrive en L25
+- [x] Lien de l'offre : ouvert en L25
+- [ ] Pas encore dans l'application installée (0.3.0)
+
+### L25 — Kanban, relances et lien de l'offre
+- [x] Vue Kanban : neuf colonnes par statut, passant à la ligne (jamais de défilement horizontal) ; filtres communs ; vue choisie gardée
+- [x] Déplacement par la liste « Statut » de chaque carte, au clavier comme à la souris ; le focus suit la carte ; inscrit dans l'historique ; un refus laisse la carte en place et le dit ; aucun déplacement pendant une saisie
+- [x] Bloc « À relancer » en tête : relances du jour et dépassées, les plus anciennes d'abord, avec la prochaine action ; jamais pour une candidature close
+- [x] Lien de l'offre ouvert dans le navigateur par défaut (`ShellExecuteW`) : l'interface ne transmet que l'identifiant ; Rust relit l'adresse en base et revérifie http(s), hôte, absence d'identifiants
+- [x] Tests de l'application réelle sans navigateur ouvert (variable réservée au mode développement)
+- [x] Vérifié dans l'application réelle, données fictives isolées
+- [x] Tests : Rust 145 · Vitest 385 · e2e simulés 151/151 · e2e application réelle 21/21 · axe 0 violation à trois largeurs · lint, types et Clippy OK
+- [ ] Ouverture réelle d'un navigateur : le code est le même, mais elle n'a pas été déclenchée à la main
+- [ ] Pas de glisser-déposer : la liste « Statut » suffit au clavier et à la souris
 - [ ] Pas encore dans l'application installée (0.3.0)
 
 ### Périmètre après la phase 2 (D-033)
-- [ ] Kanban, relances, lien de l'offre (L25), tableau de bord (L26), livraison 0.4.0 (L27)
+- [ ] Tableau de bord (L26), livraison 0.4.0 (L27)
 - [ ] CV en anglais, textes saisis par l'utilisateur : à découper

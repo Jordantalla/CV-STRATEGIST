@@ -645,6 +645,19 @@ test("candidatures : liée à l'offre et à la version envoyée dans SQLite, his
       .catch((e: unknown) => e),
   );
   expect(refused).toEqual({ kind: "validation", field: "offerUrl", code: "format" });
+
+  // L25 : lien ouvert par Rust après relecture en base (aucun navigateur pendant les tests), Kanban.
+  await open(page, "Candidatures");
+  const again = page.getByRole("row").filter({ hasText: "Analyste fictif" });
+  await again.getByText("Détails").click();
+  await again.getByRole("button", { name: /^Ouvrir l'offre/ }).click();
+  await expect(again.getByText("Lien ouvert dans votre navigateur.")).toBeVisible();
+  await page.getByRole("radio", { name: "Kanban, par statut" }).check();
+  await page.getByLabel(/^Statut de Analyste fictif/).selectOption("offer_received");
+  await expect(page.getByRole("region", { name: /^Offre reçue / })).toContainText("Analyste fictif");
+  await page.reload();
+  await expect(page.getByRole("region", { name: /^Offre reçue / })).toContainText("Analyste fictif");
+  await page.getByRole("radio", { name: "Tableau" }).check();
 });
 
 test("suppression totale : refusée sans le mot exact, puis base vide", async ({ app }) => {
