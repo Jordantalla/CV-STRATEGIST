@@ -1,5 +1,6 @@
-import { Eye, History, RotateCcw, Save, Trash2 } from "lucide-react";
+import { ArrowRightLeft, Eye, History, RotateCcw, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import type { CvSide } from "../../core/cv/compare";
 import { versionDate } from "../../core/cv/versions";
 import { userMessage } from "../../lib/errors";
 import { cvVersions, VERSION_LABEL_MAX, VERSIONS_MAX, type AtsReport, type CvRenderData, type CvVersion, type CvVersionSummary } from "../../lib/ipc";
@@ -8,6 +9,7 @@ import { TextField } from "../../ui/Field";
 import { Section } from "../../ui/Layout";
 import { Notice } from "../../ui/Notice";
 import { DeleteDialog } from "../profile/entries";
+import { CvCompare } from "./CvCompare";
 
 type List = { kind: "loading" } | { kind: "ready"; items: CvVersionSummary[] } | { kind: "error"; message: string };
 
@@ -19,6 +21,7 @@ type List = { kind: "loading" } | { kind: "ready"; items: CvVersionSummary[] } |
 export function CvVersions({
   cvId,
   render,
+  current,
   report,
   saved,
   suggestion,
@@ -30,6 +33,8 @@ export function CvVersions({
   cvId: string;
   /** Contenu résolu actuel : figé dans la version. */
   render: CvRenderData | null;
+  /** CV en cours tel qu'il s'affiche, pour la comparaison ; `null` s'il ne peut pas être rendu. */
+  current: CvSide | null;
   /** Contrôle ATS de ce contenu, gardé avec la version. */
   report: () => AtsReport;
   /** Le CV affiché est entièrement enregistré (sinon la version ne refléterait pas l'écran). */
@@ -48,6 +53,7 @@ export function CvVersions({
   const [failure, setFailure] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<CvVersionSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [comparing, setComparing] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -117,6 +123,7 @@ export function CvVersions({
     try {
       await cvVersions.remove(toDelete.id);
       if (viewingId === toDelete.id) onView(null);
+      if (comparing === toDelete.id) setComparing(null);
       announce(`Version « ${toDelete.label} » supprimée.`);
       setToDelete(null);
       await refresh();
@@ -224,6 +231,15 @@ export function CvVersions({
                     </Button>
                     <Button
                       size="sm"
+                      variant="secondary"
+                      aria-label={`Comparer la version ${v.label}`}
+                      icon={<ArrowRightLeft aria-hidden="true" className="size-4" />}
+                      onClick={() => setComparing(v.id)}
+                    >
+                      Comparer
+                    </Button>
+                    <Button
+                      size="sm"
                       variant="danger-tertiary"
                       aria-label={`Supprimer la version ${v.label}`}
                       icon={<Trash2 aria-hidden="true" className="size-4" />}
@@ -236,6 +252,9 @@ export function CvVersions({
               );
             })}
           </ol>
+        )}
+        {comparing && list.kind === "ready" && list.items.some((v) => v.id === comparing) && (
+          <CvCompare key={comparing} versions={list.items} first={comparing} current={current} onClose={() => setComparing(null)} />
         )}
       </div>
       {toDelete && (

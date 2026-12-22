@@ -1,6 +1,6 @@
 # Documentation technique
 
-État au 21/12/2026 : version 0.2.1, qui comprend les lots L15 à L17 de la phase 2 ; L18 (score), L19 (textes propres à un CV), L20 (CV ciblé) et L21 (contrôle ATS face à une offre) sont dans le code, pas encore dans un installateur. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
+État au 21/12/2026 : version 0.2.1, qui comprend les lots L15 à L17 de la phase 2 ; L18 (score), L19 (textes propres à un CV), L20 (CV ciblé), L21 (contrôle ATS face à une offre) et L22 (comparaison des versions) sont dans le code, pas encore dans un installateur. Le raisonnement complet est dans [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) (prévision) et [`DECISIONS.md`](../DECISIONS.md) (choix retenus) ; ce document décrit ce qui existe.
 
 ## Architecture
 

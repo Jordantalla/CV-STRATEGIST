@@ -340,6 +340,13 @@ test("versions et duplication : instantané figé dans SQLite, rendu Typst de la
   await expect(render.getByText(/Texte lisible : \d+ éléments retrouvés dans l'ordre/)).toBeVisible();
   await render.getByRole("button", { name: "Revenir au CV en cours" }).click();
 
+  // Comparer (L22) : la version relue dans SQLite face au CV en cours.
+  await versions.getByRole("button", { name: "Comparer la version Envoyée à Société fictive" }).click();
+  const compare = page.getByRole("region", { name: "Comparer" });
+  await expect(compare.getByText(/^1 différence de la version « Envoyée à Société fictive » au CV en cours\.$/)).toBeVisible();
+  await expect(compare.getByRole("listitem")).toContainText("Modifié : Police — avant : ");
+  await compare.getByRole("button", { name: "Fermer la comparaison" }).click();
+
   // Restaurer : la police d'origine revient et s'enregistre dans SQLite.
   await versions.getByRole("button", { name: "Restaurer la version Envoyée à Société fictive" }).click();
   await expect(layout.getByLabel("Police du texte")).toHaveValue("sans");

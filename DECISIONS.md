@@ -446,3 +446,16 @@ Format : une entrée par décision, la plus récente en bas. Une décision révi
 - **Les seuils sont des choix de l'application**, pas des normes d'ATS.
 - **Rapport figé avec la version** (migration 15) : calculé par l'interface, forme et taille vérifiées par Rust, contenu vérifié à la lecture. Un rapport illisible est traité comme absent : le CV figé s'ouvre toujours. Une version plus ancienne affiche un rapport calculé sur le moment, et le dit.
 - **Offre comparée** : celle du CV ciblé, ou une autre au choix. Ce choix n'est pas enregistré avec le CV.
+
+## D-038 — Comparer des versions : ce qui s'affiche, écrit en mots (22/12/2026)
+
+**Statut :** validée (L22).
+
+**Décision :**
+- **Comparer le contenu affiché**, pas l'état interne : c'est ce que le recruteur a reçu, et une version figée le garde même si le profil a changé depuis.
+- **Deux états au choix** : deux versions, ou une version et le CV en cours tel qu'il s'affiche, même pas encore enregistré. Par défaut : la version choisie, puis le CV en cours.
+- **Rubriques rapprochées par nature** (un titre renommé reste la même rubrique) ; **entrées par intitulé et organisation**. Une entrée renommée apparaît donc comme retirée puis ajoutée.
+- **Lignes et éléments comparés comme des listes** : ajouts, retraits (doublons comptés) et ordre modifié, signalé seulement si des éléments restés en place ont changé de place.
+- **Un texte modifié est montré en entier, avant puis après**, sans surlignage mot à mot : plus sûr à lire, et sans dépendre de la couleur.
+- **Sans couleur** : chaque différence commence par un mot ; `del` et `ins` donnent le sens aux lecteurs d'écran.
+- **Lecture seule** : rien n'est enregistré ni modifié.

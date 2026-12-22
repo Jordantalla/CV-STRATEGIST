@@ -1,6 +1,6 @@
 # Phase 2 — Adapter un CV à une offre : découpage proposé
 
-**Statut : découpage validé le 21/12/2026, avec les trois recommandations ci-dessous. L15 à L21 sont terminés ; l'avancement est dans [`TASKS.md`](../TASKS.md).**
+**Statut : découpage validé le 21/12/2026, avec les trois recommandations ci-dessous. L15 à L22 sont terminés ; l'avancement est dans [`TASKS.md`](../TASKS.md).**
 
 Sources : cahier des charges §4.4 à §4.6, §7, §10.3 et §16 ; [`PROPOSITION_TECHNIQUE.md`](../PROPOSITION_TECHNIQUE.md) §6.2 et §7.1.
 

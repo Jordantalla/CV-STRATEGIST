@@ -423,6 +423,14 @@ Découpage validé le 21/12/2026 : [`docs/PHASE_2.md`](docs/PHASE_2.md) (lots L1
 - [ ] Offre choisie dans le contrôle non enregistrée avec le CV (sauf CV créé depuis une offre)
 - [ ] Pas encore dans l'application installée (0.2.1)
 
+### L22 — Comparer les versions
+- [x] Deux versions, ou une version et le CV en cours : en-tête, mise en page, ordre et titres des rubriques, textes, entrées, lignes, éléments de liste
+- [x] Chaque différence est écrite en mots (Ajouté, Retiré, Modifié, ordre modifié) ; la couleur ne fait que la doubler
+- [x] Lecture seule : comparer ne modifie ni le CV ni les versions
+- [x] Tests : Rust 142 · Vitest 372 · e2e simulés 143/143 · e2e application réelle 19/19 · axe 0 violation à trois largeurs · lint, types et Clippy OK
+- [ ] Une entrée renommée apparaît comme retirée puis ajoutée ; un texte modifié est montré en entier, avant et après, sans détail mot à mot
+- [ ] Pas encore dans l'application installée (0.2.1)
+
 ### Périmètre après la phase 2 (D-033)
 - [ ] Suivi des candidatures et tableau de bord, sans IA ni Internet : à découper
 - [ ] CV en anglais, textes saisis par l'utilisateur : à découper

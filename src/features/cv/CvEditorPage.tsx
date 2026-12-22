@@ -211,6 +211,7 @@ function Editor({
   }, []);
   const reportNow = () =>
     checked.current?.data === render ? checked.current.report : buildReport({ draft, render, profile: data, review: offers.review, now: thisMonth() });
+  const currentSide = useMemo(() => (name ? { state: draft, render } : null), [name, draft, render]);
   const [restored, setRestored] = useState<{ message: string; draft: CvDraft } | null>(null);
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
@@ -432,6 +433,7 @@ function Editor({
               cvId={id}
               render={name ? render : null}
               report={reportNow}
+              current={currentSide}
               saved={autosave.status.kind === "saved"}
               suggestion={suggestedLabel(target?.title)}
               viewingId={viewing?.id ?? null}
